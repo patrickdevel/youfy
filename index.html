@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Youfy</title>
+<meta name="description" content="YouTube Music Web-App mit Suche, Playlists, Mediathek, Queue und Hintergrund-Wiedergabe.">
+<meta property="og:title" content="Youfy">
+<meta property="og:description" content="YouTube Music Web-App mit Suche, Playlists, Mediathek, Queue und Hintergrund-Wiedergabe.">
 <meta name="theme-color" content="#0b0b0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,7 +38,7 @@ img{display:block;object-fit:cover;background:#1c1c22}
 .wrap{max-width:720px;margin:0 auto}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
 .brand{display:flex;align-items:center;gap:12px}
-.brand img{width:44px;height:44px;border-radius:12px;box-shadow:0 8px 24px rgba(125,122,255,.35)}
+.brand img{width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:0 6px 20px rgba(255,0,0,.32)}
 h1{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.15}
 h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
@@ -175,7 +178,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 #sheet .btn{width:100%}
 #toast{position:fixed;z-index:40;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
-#ytWrap{position:fixed;left:-10px;top:-10px;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
+#ytWrap{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1;contain:strict}
+#ytWrap iframe{width:200px;height:200px;transform:scale(.005);transform-origin:0 0;border:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -534,8 +538,20 @@ function nameSheet(title, value, onDone) {
 }
 
 /* ---------- Player ---------- */
-let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false;
+let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0;
 const cur = () => queue[pos];
+
+function hardenIframe(p) {
+  try {
+    const f = p?.getIframe?.();
+    if (!f) return;
+    f.removeAttribute('allowfullscreen');
+    f.setAttribute('allow', 'autoplay; encrypted-media');
+    f.setAttribute('tabindex', '-1');
+    f.setAttribute('aria-hidden', 'true');
+    f.setAttribute('disablepictureinpicture', '');
+  } catch (_) {}
+}
 
 const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
@@ -544,16 +560,44 @@ document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady = () => {
   const p = new YT.Player('yt', {
     width: 200, height: 200,
-    playerVars: { playsinline: 1, controls: 0, rel: 0 },
+    playerVars: {
+      playsinline: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      modestbranding: 1,
+      rel: 0,
+      origin: location.origin
+    },
     events: {
-      onReady: () => { yt = p; if (wantPlay && cur()) loadCurrent(); },
+      onReady: () => { yt = p; hardenIframe(p); if (wantPlay && cur()) loadCurrent(); },
       onStateChange: onState,
       onError: onError
     }
   });
+  hardenIframe(p);
 };
 
-/* Stille Tonspur: hält die Seite als Medienquelle aktiv, damit Android die Medien-Benachrichtigung zeigt */
+/* Stille Tonspur + WebAudio-Keepalive: hält Audiofokus beim Verlassen der Seite aktiv */
+let audioCtx = null;
+function ensureAudioCtx() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.00001;
+      osc.frequency.value = 1;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  } catch (_) {}
+}
 (function silent() {
   const rate = 8000, n = rate * 20, b = new DataView(new ArrayBuffer(44 + n));
   const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -562,7 +606,42 @@ window.onYouTubeIframeAPIReady = () => {
   for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
   $('keep').src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
 })();
-const keep = on => on ? $('keep').play().catch(() => {}) : $('keep').pause();
+const keep = on => {
+  if (on) {
+    ensureAudioCtx();
+    $('keep').play().catch(() => {});
+  } else {
+    $('keep').pause();
+  }
+};
+
+function kickPlayback() {
+  if (!wantPlay || userPaused || !yt || !cur()) return;
+  const now = Date.now();
+  if (now - lastBgKick < 250) return;
+  lastBgKick = now;
+  keep(true);
+  try {
+    const st = yt.getPlayerState?.();
+    if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) {
+      yt.playVideo();
+    }
+  } catch (_) {}
+}
+function scheduleBgResume() {
+  while (bgTimers.length) clearTimeout(bgTimers.pop());
+  if (!wantPlay || userPaused) return;
+  kickPlayback();
+  for (const delay of [150, 450, 1000]) {
+    bgTimers.push(setTimeout(() => { if (wantPlay && !userPaused) kickPlayback(); }, delay));
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (wantPlay && !userPaused) scheduleBgResume();
+});
+addEventListener('pagehide', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
+addEventListener('pageshow', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
+addEventListener('focus', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 
 function play(list, index = 0, from = 'Youfy') {
   if (!list?.length) return;
@@ -574,7 +653,7 @@ function play(list, index = 0, from = 'Youfy') {
 }
 function loadCurrent() {
   const t = cur(); if (!t) return;
-  wantPlay = true; triedAlt = false;
+  wantPlay = true; userPaused = false; triedAlt = false;
   keep(true);
   if (yt) { loadedId = t.id; yt.loadVideoById(t.id); }
   db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30); save();
@@ -583,23 +662,26 @@ function loadCurrent() {
 }
 function toggle() {
   if (!cur()) return;
-  if (!yt) { toast('Player lädt noch …'); wantPlay = true; return; }
+  if (!yt) { toast('Player lädt noch …'); wantPlay = true; userPaused = false; return; }
   if (loadedId !== cur().id) return loadCurrent();
-  if (wantPlay) pause(); else resume();
+  if (wantPlay && !userPaused) pause(true); else resume();
 }
-function resume() { if (!cur() || !yt) return; wantPlay = true; keep(true); yt.playVideo(); setPlaying(); }
-function pause() { wantPlay = false; yt?.pauseVideo(); keep(false); setPlaying(); }
+function resume() { if (!cur() || !yt) return; wantPlay = true; userPaused = false; keep(true); yt.playVideo(); setPlaying(); }
+function pause(byUser = true) {
+  if (byUser) userPaused = true;
+  wantPlay = false; yt?.pauseVideo(); keep(false); setPlaying();
+}
 function next(auto) {
   if (!queue.length) return;
-  if (auto && db.repeat === 'one') { yt.seekTo(0, true); yt.playVideo(); return; }
+  if (auto && db.repeat === 'one') { wantPlay = true; userPaused = false; yt.seekTo(0, true); yt.playVideo(); return; }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(); yt?.seekTo(0, true); } return; }
+  else { if (auto) { pause(true); yt?.seekTo(0, true); } return; }
   loadCurrent();
 }
 function prev() {
   if (!queue.length) return;
-  if (yt?.getCurrentTime?.() > 4 || pos === 0) { yt?.seekTo(0, true); if (!wantPlay) resume(); return; }
+  if (yt?.getCurrentTime?.() > 4 || pos === 0) { yt?.seekTo(0, true); if (!wantPlay || userPaused) resume(); return; }
   pos--; loadCurrent();
 }
 /* Autoplay: am Ende der Queue ähnliche Songs nachladen */
@@ -619,10 +701,16 @@ async function fillQueue() {
 }
 function onState(e) {
   if (e.data === YT.PlayerState.ENDED) next(true);
-  else if (e.data === YT.PlayerState.PLAYING) { wantPlay = true; fails = 0; keep(true); setPlaying(); }
+  else if (e.data === YT.PlayerState.PLAYING) { wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying(); }
   else if (e.data === YT.PlayerState.PAUSED) {
-    // Pause im Hintergrund kommt vom System, nicht vom Nutzer: Zustand trotzdem ehrlich anzeigen
-    wantPlay = false; keep(false); setPlaying();
+    if (wantPlay && !userPaused) {
+      // Browser hat beim Verlassen der Page pausiert: Audiofokus behalten und direkt fortsetzen
+      scheduleBgResume();
+    } else {
+      wantPlay = false; keep(false); setPlaying();
+    }
+  } else if (e.data === YT.PlayerState.CUED && wantPlay && !userPaused) {
+    kickPlayback();
   }
 }
 async function onError() {
@@ -637,7 +725,7 @@ async function onError() {
     } catch (_) {}
   }
   toast(`„${t.title}“ ist nicht abspielbar.`);
-  if (++fails < 4 && pos < queue.length - 1) next(false); else pause();
+  if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
 }
 function shuffleQueue() {
   unshuffled = queue.slice();
@@ -687,6 +775,10 @@ function progress(c, d) {
 }
 setInterval(() => {
   if (!yt?.getDuration || !cur() || loadedId !== cur().id) return;
+  if (wantPlay && !userPaused) {
+    const st = yt.getPlayerState?.();
+    if (st === YT.PlayerState.PAUSED || st === YT.PlayerState.CUED) kickPlayback();
+  }
   const d = yt.getDuration() || 0, c = Math.min(yt.getCurrentTime() || 0, d);
   progress(c, d);
   if (d && 'mediaSession' in navigator && navigator.mediaSession.setPositionState) {
@@ -698,7 +790,7 @@ $('seek').addEventListener('change', () => { if (yt?.getDuration) yt.seekTo($('s
 
 if ('mediaSession' in navigator) {
   const h = {
-    play: resume, pause, stop: pause,
+    play: resume, pause: () => pause(true), stop: () => pause(true),
     previoustrack: prev, nexttrack: () => next(false),
     seekto: e => yt?.seekTo(e.seekTime, true),
     seekbackward: e => yt?.seekTo(Math.max(0, yt.getCurrentTime() - (e.seekOffset || 10)), true),
@@ -788,7 +880,7 @@ const A = {
     if (i === pos) { if (queue.length === 1) return A.clearQueue(); queue.splice(i, 1); pos = Math.min(pos, queue.length - 1); loadCurrent(); }
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
   },
-  clearQueue: () => { pause(); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; $('mini').classList.remove('on'); setPlaying(); renderQueue(); },
+  clearQueue: () => { pause(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; $('mini').classList.remove('on'); setPlaying(); renderQueue(); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
   nowArtist: () => cur() && gotoArtist(cur()),
   follow: e => {

@@ -1,0 +1,5 @@
+{
+  "name": "Youfy",
+  "description": "YouTube Music Web-App mit Suche, Playlists, Mediathek, Queue und Hintergrund-Wiedergabe.",
+  "requestFramePermissions": []
+}
