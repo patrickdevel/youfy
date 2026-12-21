@@ -178,8 +178,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 #sheet .btn{width:100%}
 #toast{position:fixed;z-index:40;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
-#ytWrap{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1;contain:strict}
-#ytWrap iframe{width:200px;height:200px;transform:scale(.005);transform-origin:0 0;border:0;pointer-events:none}
+#ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
+#ytWrap iframe{width:1px;height:1px;border:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -559,7 +559,7 @@ tag.onerror = () => toast('YouTube-Player lädt nicht (Werbeblocker?).');
 document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady = () => {
   const p = new YT.Player('yt', {
-    width: 200, height: 200,
+    width: 1, height: 1,
     playerVars: {
       playsinline: 1,
       controls: 0,
@@ -579,7 +579,7 @@ window.onYouTubeIframeAPIReady = () => {
   hardenIframe(p);
 };
 
-/* Stille Tonspur + WebAudio-Keepalive: hält Audiofokus beim Verlassen der Seite aktiv */
+/* Unhörbare -90dB Keep-Alive-Tonspur + WebAudio: verhindert Tab-Einfrieren beim Verlassen der Seite */
 let audioCtx = null;
 function ensureAudioCtx() {
   try {
@@ -589,8 +589,8 @@ function ensureAudioCtx() {
       audioCtx = new AC();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      gain.gain.value = 0.00001;
-      osc.frequency.value = 1;
+      gain.gain.value = 0.00003;
+      osc.frequency.value = 24;
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
@@ -599,11 +599,13 @@ function ensureAudioCtx() {
   } catch (_) {}
 }
 (function silent() {
-  const rate = 8000, n = rate * 20, b = new DataView(new ArrayBuffer(44 + n));
+  const rate = 8000, samples = rate * 20, dataBytes = samples * 2, b = new DataView(new ArrayBuffer(44 + dataBytes));
   const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-  b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
-  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  w(0, 'RIFF'); b.setUint32(4, 36 + dataBytes, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  w(36, 'data'); b.setUint32(40, dataBytes, true);
+  for (let i = 0; i < samples; i++) b.setInt16(44 + i * 2, (i & 1) ? 1 : -1, true);
   $('keep').src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
 })();
 const keep = on => {
