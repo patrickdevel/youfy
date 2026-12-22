@@ -133,7 +133,8 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spLibEmpty svg{width:24px;height:24px}
 .spLibSub{display:flex;align-items:center;gap:5px;font-size:13px;color:#a7a7b0;margin-top:4px;min-width:0}
 .spLibSub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spPin{width:13px;height:13px;color:#1ed760;flex:none}
+.spPin{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:#1ed760;flex:none}
+.spPin svg{width:14px;height:14px;display:block}
 .spLibTitleGreen{color:#1ed760}
 .spLibGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
 .spLibCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;min-width:0;cursor:pointer;transition:opacity .15s}
@@ -606,8 +607,14 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .featureBannerClose{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.14);color:#141416;transition:transform .15s,background .15s}
 .featureBannerClose:active{transform:scale(.9);background:rgba(0,0,0,.24)}
 .featureBannerClose svg{width:15px;height:15px;stroke-width:2.4}
-#toast{position:fixed;z-index:80;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
-#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast{position:fixed;z-index:80;left:50%;bottom:calc(var(--sab) + 72px);transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
+  width:min(440px,calc(100% - 24px));min-height:48px;display:flex;align-items:center;padding:13px 16px;border-radius:4px;
+  background:#ede8ee;color:#1d1b20;font-size:14px;font-weight:500;line-height:1.35;text-align:left;
+  box-shadow:0 3px 5px -1px rgba(0,0,0,.32),0 6px 10px 0 rgba(0,0,0,.22),0 1px 18px 0 rgba(0,0,0,.18);
+  transition:opacity .2s cubic-bezier(.2,0,0,1),transform .24s cubic-bezier(.2,0,0,1),visibility .24s}
+#toast.on{opacity:1;transform:translate(-50%,0);visibility:visible}
+#mini.on ~ #toast{bottom:calc(var(--sab) + 130px)}
+#now.on ~ #toast,#lyricsModal.on ~ #toast,#authGate:not([hidden]) ~ #toast{bottom:calc(var(--sab) + 16px)}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
 #ytWrap iframe{width:1px;height:1px;border:0;pointer-events:none}
 
@@ -961,7 +968,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   </div>
 </div>
 
-<div id="toast" class="glass" role="status"></div>
+<div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="keep" loop preload="auto"></audio>
 
@@ -998,7 +1005,7 @@ const P = {
   grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
   list:'<path d="M4 7h2M9 7h11M4 12h2M9 12h11M4 17h2M9 17h11"/>',
   sort:'<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',
-  pin:'<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" fill="currentColor" stroke="none"/>',
+  pin:'<path d="M16 3l5 5-1.4 1.4-1-.6-3.2 3.2 1 3.6-1.4 1.4-3.6-3.6L5.5 19.3l-.8-.8 5.9-5.9L7 9l1.4-1.4 3.6 1 3.2-3.2-.6-1z" fill="currentColor" stroke="none"/>',
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
@@ -1158,19 +1165,38 @@ function renderSpotlight(p, spotLabel = '') {
   </div>`;
 }
 
+let lastHomeExtra = [];
+function paintHomeRecent(preserveScroll = false) {
+  const slot = $('homeRecentSlot'), vHome = $('v-home');
+  if (!slot) return;
+  const prevTop = vHome ? vHome.scrollTop : 0;
+  const prevH = slot.offsetHeight;
+  if (genre === 'Alle' && db.recent.length) {
+    lists.recent = db.recent;
+    slot.innerHTML = section('Zuletzt gehört', `<div class="scroller">${db.recent.slice(0, 12).map((t, i) => `<button class="spTile" data-act="playList" data-list="recent" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`);
+  } else {
+    slot.innerHTML = '';
+  }
+  if (preserveScroll && vHome && prevTop > 0) {
+    const diff = slot.offsetHeight - prevH;
+    if (diff !== 0) vHome.scrollTop = Math.max(0, prevTop + diff);
+  }
+  const qBox = $('homeQuick');
+  if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
+}
+
 function renderHome() {
   $('chips').innerHTML = ['Alle', ...GENRES.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
   homeObs?.disconnect();
+  lastHomeExtra = [];
   const shown = genre === 'Alle' ? GENRES : GENRES.filter(g => g.n === genre);
   if (db.recent.length) lists.recent = db.recent;
-  let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div>`;
-  if (genre === 'Alle' && db.recent.length) {
-    html += section('Zuletzt gehört', `<div class="scroller">${db.recent.slice(0, 12).map((t, i) => `<button class="spTile" data-act="playList" data-list="recent" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`);
-  }
+  let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
   html += section('Beliebte Künstler', `<div class="scroller" id="homeArtists">${'<div class="circle"><div class="skel" style="height:112px;border-radius:50%"></div></div>'.repeat(4)}</div>`);
   html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
     genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="openGenre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
+  paintHomeRecent(false);
 
   let spotTarget = shown[0];
   if (genre === 'Alle') {
@@ -1192,8 +1218,9 @@ async function homeArtists(g) {
     const d = await api({ mode:'home', q:g.q, artists:names });
     if (box.isConnected) {
       box.innerHTML = d.artists.map(circle).join('') || '<p class="hint">Keine Künstler gefunden.</p>';
+      lastHomeExtra = [...d.playlists, ...d.artists];
       const qBox = $('homeQuick');
-      if (qBox) qBox.innerHTML = buildQuickItems([...d.playlists, ...d.artists]);
+      if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
       if (d.playlists?.length && !$('homeSpot')?.firstChild) {
         let lastId = '';
         try { lastId = localStorage.getItem('youfy_last_spot_id') || ''; } catch (_) {}
@@ -1213,8 +1240,9 @@ async function loadGenre(el) {
         : `<div class="spTileGrid">${d.playlists.slice(0, 10).map(tile).join('')}</div>`)
       : '<p class="hint">Keine Playlists gefunden.</p>';
     if (genre !== 'Alle') {
+      if (d.playlists.length) lastHomeExtra = d.playlists;
       const qBox = $('homeQuick');
-      if (qBox && d.playlists.length) qBox.innerHTML = buildQuickItems(d.playlists);
+      if (qBox && d.playlists.length) qBox.innerHTML = buildQuickItems(lastHomeExtra);
       if (d.playlists?.length) {
         let lastId = '';
         try { lastId = localStorage.getItem('youfy_last_spot_id') || ''; } catch (_) {}
@@ -1991,13 +2019,13 @@ function loadCurrent() {
   keep(true);
   lastLoadAt = Date.now();
   if (yt) { loadedId = t.id; yt.loadVideoById(t.id); }
-  if (!db.settings.privateSession) { db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30); save(); }
+  if (!db.settings.privateSession) { db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30); save(); paintHomeRecent(true); }
   showTrack();
   fillQueue();
 }
 function toggle() {
   if (!cur()) return;
-  if (!yt) { toast('Player lädt noch …'); wantPlay = true; userPaused = false; return; }
+  if (!yt) { wantPlay = true; userPaused = false; return; }
   if (loadedId !== cur().id) return loadCurrent();
   if (wantPlay && !userPaused) pause(true); else resume();
 }
@@ -2567,9 +2595,9 @@ const A = {
   toggleAllSearchGenres: () => { showAllSearchGenres = !showAllSearchGenres; searchIdle(); },
   searchFor: e => { $('v-search').classList.add('searching'); $('q').value = e.dataset.q; $('qClear').hidden = false; $('v-search').scrollTop = 0; doSearch(e.dataset.q, true); },
   retrySearch: () => doSearch($('q').value, false),
-  delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); renderSearchRecent(); },
-  delRecent: e => { db.recent = db.recent.filter(t => t.id !== e.dataset.id); save(); renderSearchRecent(); },
-  clearHist: () => { db.history = []; save(); renderSearchRecent(); },
+  delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); renderSearchRecent(); toast('Aus Suchverlauf entfernt'); },
+  delRecent: e => { db.recent = db.recent.filter(t => t.id !== e.dataset.id); save(); paintHomeRecent(true); renderSearchRecent(); toast('Aus Hörverlauf entfernt'); },
+  clearHist: () => { db.history = []; save(); renderSearchRecent(); toast('Suchverlauf geleert'); },
   artist: e => openDetail('artist', e.dataset.id),
   playlist: e => openDetail('playlist', e.dataset.id),
   own: e => openDetail('own', e.dataset.id),
@@ -2610,18 +2638,20 @@ const A = {
     else openPrompt();
   },
   listMenu: e => openSheet('<h2>Playlist</h2>' + item('shareDetail', 'share', 'Teilen') + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`) + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger')),
-  rename: e => { const p = db.own.find(x => x.id === e.dataset.id); nameSheet('Umbenennen', p.name, n => { p.name = n; save(); }); },
+  rename: e => { const p = db.own.find(x => x.id === e.dataset.id); nameSheet('Umbenennen', p.name, n => { p.name = n; save(); toast('Playlist umbenannt'); }); },
   delList: e => openSheet('<h2>Wirklich löschen?</h2>' + item('delYes', 'check', 'Ja, löschen', `data-id="${esc(e.dataset.id)}"`, 'danger') + item('back', 'close', 'Abbrechen')),
   delYes: e => {
     db.own = db.own.filter(x => x.id !== e.dataset.id); save();
+    toast('Playlist gelöscht');
     const back = () => { removeEventListener('popstate', back); goBack(); setTimeout(renderLibrary, 50); };
     addEventListener('popstate', back); goBack();    // erst Sheet, dann Detailseite schließen
   },
-  removeFromList: e => { const p = db.own.find(x => x.id === detail.id); p.tracks.splice(+e.dataset.i, 1); save(); goBack(); renderDetail(); },
+  removeFromList: e => { const p = db.own.find(x => x.id === detail.id); p.tracks.splice(+e.dataset.i, 1); save(); goBack(); renderDetail(); toast('Song aus Playlist entfernt'); },
   removeQueue: e => {
     const i = +e.dataset.i; goBack();
     if (i === pos) { if (queue.length === 1) return A.clearQueue(); queue.splice(i, 1); pos = Math.min(pos, queue.length - 1); loadCurrent(); }
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
+    toast('Aus Warteschlange entfernt');
   },
   clearQueue: () => { pause(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
@@ -2704,7 +2734,7 @@ const A = {
   openPlFromSheet: e => { const id = e.dataset.id; closeAllOverlays(() => openDetail('playlist', id)); },
   playPlNow: async e => {
     if (e.closest('#sheet')) goBack();
-    const id = e.dataset.id; toast('Lädt Playlist …');
+    const id = e.dataset.id;
     try {
       const d = await api({ mode:'playlist', id });
       if (d.tracks?.length) play(d.tracks, 0, d.title || 'Playlist', { type:'playlist', id });
@@ -2843,7 +2873,6 @@ const A = {
     db.settings[k] = !db.settings[k]; save();
     if (k === 'autoplay' && db.settings.autoplay) fillQueue();
     if (k === 'dataSaver' && cur()) showTrack();
-    toast({ dataSaver: db.settings.dataSaver ? 'Data Saver aktiviert' : 'Data Saver aus', autoplay: db.settings.autoplay ? 'Autoplay aktiviert' : 'Autoplay aus', privateSession: db.settings.privateSession ? 'Private Session aktiv' : 'Private Session beendet' }[k] || 'Gespeichert');
     renderSettings();
   },
   openSetGroup: e => openSettingsGroup(e.dataset.group),
@@ -2871,7 +2900,7 @@ const A = {
   cycleLibViewSet: e => { A.toggleLibView(); openSettingsGroup(e.dataset.group, true); renderSettings(); },
   cycleLibSortSet: e => { A.toggleLibSort(); openSettingsGroup(e.dataset.group, true); renderSettings(); },
   clearCacheSet: () => { mem.clear(); lyrCache.clear(); toast('Zwischenspeicher geleert'); },
-  clearRecentSet: () => { db.recent = []; save(); renderHome(); toast('Hörverlauf geleert'); },
+  clearRecentSet: () => { db.recent = []; save(); paintHomeRecent(true); toast('Hörverlauf geleert'); },
   clearHistSet: () => { db.history = []; save(); toast('Suchverlauf geleert'); },
   exportLibSet: () => {
     const dump = JSON.stringify({ liked: db.liked, saved: db.saved, own: db.own, follows: db.follows }, null, 2);
@@ -2886,7 +2915,7 @@ const A = {
     await window.YoufyFB?.logout?.();
   },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
-  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); toast({ off:'Wiederholen aus', all:'Alles wiederholen', one:'Titel wiederholen' }[db.repeat]); }
+  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); }
 };
 
 function closeDrawer() { document.body.classList.remove('drawer-open'); }
@@ -3312,7 +3341,7 @@ window.__youfyAppBridge = {
     modes();
     refresh();
     const nextHomeSig = JSON.stringify([db.own.length, db.saved.length, db.follows.length, db.recent.slice(0, 12).map(x => x.id)]);
-    if (tab === 'home' && prevHomeSig !== nextHomeSig) renderHome();
+    if (prevHomeSig !== nextHomeSig) paintHomeRecent(true);
     if ($('v-settings').classList.contains('on')) renderSettings();
   },
   mergeRemoteState: (remote) => {
@@ -3352,7 +3381,7 @@ window.__youfyAppBridge = {
     applyRuntimeSettings();
     modes();
     refresh();
-    if (tab === 'home') renderHome();
+    paintHomeRecent(true);
     if ($('v-settings').classList.contains('on')) renderSettings();
     return { changedRemote };
   },
@@ -3370,7 +3399,10 @@ window.__youfyAppBridge = {
   },
   toast,
   onSignedIn: () => {
-    modes(); setPlaying(); renderHome(); renderQueue(); handleDeepLink();
+    modes(); setPlaying();
+    if ($('homeBody')?.children.length) paintHomeRecent(true);
+    else renderHome();
+    renderQueue(); handleDeepLink();
   }
 };
 
@@ -3756,7 +3788,6 @@ async function completeLogin(accountId, username, displayName, cleanupReqId = ''
   }
 
   enterApp({ accountId, username, displayName: accData.displayName || displayName });
-  window.__youfyAppBridge.toast(`Willkommen zurück, ${accData.displayName || displayName}!`);
 }
 
 async function logout() {
@@ -3916,7 +3947,6 @@ $('regForm').onsubmit = async (e) => {
     await batch.commit();
     setDirtySync(false);
     enterApp({ accountId, username, displayName });
-    window.__youfyAppBridge.toast(`Willkommen bei Youfy, ${displayName}!`);
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `accounts/${username}`);
     errBox.textContent = err?.code === 'auth/operation-not-allowed'
