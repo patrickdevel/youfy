@@ -24,7 +24,11 @@ def track(item):
     cover = thumbs[-1]["url"] if thumbs else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
     cover = re.sub(r"=w\d+-h\d+", "=w544-h544", cover)
     artists = ", ".join(a["name"] for a in item.get("artists") or [] if a.get("name"))
-    return {"id": vid, "title": item.get("title") or "", "artist": artists, "cover": cover}
+    album_id = (item.get("album") or {}).get("id") or ""
+    res = {"id": vid, "title": item.get("title") or "", "artist": artists, "cover": cover}
+    if album_id:
+        res["albumId"] = album_id
+    return res
 
 
 def radio(vid):
@@ -151,6 +155,7 @@ def playlist(pid):
         for t, raw in zip(tracks, [i for i in d.get("tracks") or [] if i.get("videoId") and i.get("isAvailable", True)]):
             if cover and not raw.get("thumbnails"):  # Album-Titel haben oft kein eigenes Cover
                 t["cover"] = cover
+            t.setdefault("albumId", pid)
         names = ", ".join(x["name"] for x in d.get("artists") or [] if x.get("name"))
         subtitle = " · ".join(x for x in [d.get("type") or "Album", names, str(d.get("year") or "")] if x)
     else:
@@ -162,12 +167,33 @@ def playlist(pid):
             "description": d.get("description") or "", "tracks": tracks}
 
 
+def song_info(vid, q_hint=""):
+    yt = client()
+    r = safe(lambda: yt.get_watch_playlist(videoId=vid, limit=3), {}) or {}
+    first = (r.get("tracks") or [{}])[0]
+    t = track(first) if first.get("videoId") else None
+    album_id = (t or {}).get("albumId") or ""
+    if not album_id and ((t and t.get("title")) or q_hint):
+        q = q_hint or f"{t['title']} {t.get('artist', '')}".strip()
+        hits = tracks_of(safe(lambda: yt.search(q, filter="songs", limit=3), []))
+        pick = next((x for x in hits if x["id"] == vid), hits[0] if hits else None)
+        if pick:
+            album_id = pick.get("albumId") or ""
+            if not t:
+                t = pick
+    if not t:
+        t = {"id": vid, "title": q_hint or "Song", "artist": "", "cover": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"}
+    if album_id:
+        t["albumId"] = album_id
+    return {"track": t, "albumId": album_id}
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         params = parse_qs(urlparse(self.path).query)
         get = lambda k, n=200: params.get(k, [""])[0].strip()[:n]
         mode, q, pid = get("mode"), get("q"), get("id")
-        if mode in ("artist", "playlist", "radio"):
+        if mode in ("artist", "playlist", "radio", "song"):
             if not re.fullmatch(r"[A-Za-z0-9_-]+", pid):
                 return self.reply(400, {"error": "Ungültige ID."})
         elif not q:
@@ -183,6 +209,8 @@ class handler(BaseHTTPRequestHandler):
                 result = playlist(pid)
             elif mode == "radio":
                 result = radio(pid)
+            elif mode == "song":
+                result = song_info(pid, q)
             else:
                 result = find(q)
         except Exception as e:

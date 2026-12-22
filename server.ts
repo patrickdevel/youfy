@@ -75,6 +75,7 @@ interface TrackItem {
   title: string;
   artist: string;
   cover: string;
+  albumId?: string;
 }
 
 interface CardItem {
@@ -90,12 +91,14 @@ interface RawTrack {
   name?: string;
   artist?: { name?: string | null } | null;
   artists?: { name?: string | null }[];
+  album?: { albumId?: string | null; name?: string | null } | null;
   thumbnails?: ThumbnailFull[];
 }
 
 function toTrack(
   item: RawTrack | null | undefined,
-  fallbackCover = ''
+  fallbackCover = '',
+  fallbackAlbumId = ''
 ): TrackItem | null {
   const vid = item?.videoId;
   if (!vid) return null;
@@ -107,11 +110,13 @@ function toTrack(
     ? item.artists.map((a) => cleanText(a?.name)).filter(Boolean)
     : [];
   const artist = artistsList.join(', ') || cleanText(item.artist?.name);
+  const albumId = item?.album?.albumId || fallbackAlbumId || '';
   return {
     id: vid,
     title: cleanText(item.name),
     artist,
     cover,
+    ...(albumId ? { albumId } : {}),
   };
 }
 
@@ -310,7 +315,7 @@ async function handlePlaylist(pid: string) {
   if (pid.startsWith('MPRE') || pid.startsWith('OLAK')) {
     const album = await yt.getAlbum(pid);
     const cover = bestCover(album.thumbnails, 1080);
-    const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover)));
+    const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover, album.albumId || pid)));
     const names = (album.artists || []).map((x) => x.name).filter(Boolean).join(', ');
     const subtitle = ['Album', names, album.year ? String(album.year) : ''].filter(Boolean).join(' · ');
     return {
@@ -338,6 +343,100 @@ async function handlePlaylist(pid: string) {
   };
 }
 
+async function handleSong(vid: string, qHint = '') {
+  const yt = await getClient();
+  let title = '', artist = '', cover = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, albumId = '';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const r = await fetch('https://music.youtube.com/youtubei/v1/next', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240101.01.00', hl: 'de', gl: 'DE' } },
+        videoId: vid,
+      }),
+    });
+    if (r.ok) {
+      const j = await r.json() as Record<string, unknown>;
+      const panel = (j as {
+        contents?: {
+          singleColumnMusicWatchNextResultsRenderer?: {
+            tabbedRenderer?: {
+              watchNextTabbedResultsRenderer?: {
+                tabs?: {
+                  tabRenderer?: {
+                    content?: {
+                      musicQueueRenderer?: {
+                        content?: {
+                          playlistPanelRenderer?: {
+                            contents?: { playlistPanelVideoRenderer?: Record<string, unknown> }[];
+                          };
+                        };
+                      };
+                    };
+                  };
+                }[];
+              };
+            };
+          };
+        };
+      })?.contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.musicQueueRenderer?.content?.playlistPanelRenderer?.contents?.[0]?.playlistPanelVideoRenderer;
+
+      if (panel) {
+        const titleRuns = (panel.title as { runs?: { text?: string }[] } | undefined)?.runs || [];
+        title = cleanText(titleRuns.map((x) => x.text || '').join(''));
+        type BrowseRun = { text?: string; navigationEndpoint?: { browseEndpoint?: { browseId?: string; browseEndpointContextSupportedConfigs?: { browseEndpointContextMusicConfig?: { pageType?: string } } } } };
+        const byRuns = (panel.longBylineText as { runs?: BrowseRun[] } | undefined)?.runs
+          || (panel.shortBylineText as { runs?: BrowseRun[] } | undefined)?.runs
+          || [];
+        const artistParts: string[] = [];
+        let sep = false;
+        for (const run of byRuns) {
+          const txt = cleanText(run.text);
+          if (!txt) continue;
+          if (txt.includes('•')) { sep = true; continue; }
+          const bid = run.navigationEndpoint?.browseEndpoint?.browseId || '';
+          const pt = run.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType || '';
+          if (bid.startsWith('MPRE') || bid.startsWith('OLAK') || pt === 'MUSIC_PAGE_TYPE_ALBUM') {
+            if (!albumId) albumId = bid;
+          } else if (!sep && !/^[&,·]+$/.test(txt)) {
+            artistParts.push(txt);
+          }
+        }
+        artist = artistParts.join(', ');
+        if (!albumId) {
+          const m = JSON.stringify(panel).match(/MPRE[A-Za-z0-9_-]+/);
+          if (m) albumId = m[0];
+        }
+        const thumbs = (panel.thumbnail as { thumbnails?: ThumbnailFull[] } | undefined)?.thumbnails;
+        const c = bestCover(thumbs, 1080);
+        if (c) cover = c;
+      }
+    }
+  } catch (_) {} finally {
+    clearTimeout(timer);
+  }
+
+  const searchQuery = qHint || [title, artist].filter(Boolean).join(' ');
+  if (!albumId && searchQuery) {
+    const songs = await safe(() => yt.searchSongs(searchQuery, { limit: 3 }), []);
+    const pick = songs.find((s) => s.videoId === vid) || songs[0];
+    if (pick) {
+      if (!title) title = cleanText(pick.name);
+      if (!artist) artist = cleanText(pick.artist?.name);
+      if (pick.album?.albumId) albumId = pick.album.albumId;
+      const c = bestCover(pick.thumbnails, 1080);
+      if (c && cover.includes('ytimg.com')) cover = c;
+    }
+  }
+
+  if (!title && !albumId) return null;
+  const track: TrackItem = { id: vid, title: title || 'Song', artist, cover, ...(albumId ? { albumId } : {}) };
+  return { track, albumId };
+}
+
 const app = express();
 app.disable('x-powered-by');
 
@@ -351,7 +450,7 @@ app.get('/api/music', async (req: Request, res: Response) => {
   const q = get('q');
   const pid = get('id');
 
-  if (mode === 'artist' || mode === 'playlist' || mode === 'radio') {
+  if (mode === 'artist' || mode === 'playlist' || mode === 'radio' || mode === 'song') {
     if (!/^[A-Za-z0-9_-]+$/.test(pid)) {
       res.status(400).json({ error: 'Ungültige ID.' });
       return;
@@ -378,6 +477,8 @@ app.get('/api/music', async (req: Request, res: Response) => {
       result = await handlePlaylist(pid);
     } else if (mode === 'radio') {
       result = await handleRadio(pid);
+    } else if (mode === 'song') {
+      result = await handleSong(pid, q);
     } else {
       result = await handleFind(q);
     }

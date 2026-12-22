@@ -1147,7 +1147,7 @@ function swapScreen(fn) {
   }, 75);
 }
 function detailReq(type, id) {
-  if (type === 'own' || type === 'liked') return null;
+  if (type === 'own' || type === 'liked' || type === 'shared') return null;
   if (type === 'genre') {
     const g = findGenre(id);
     return api({ mode:'home', q:g.q, artists:g.a });
@@ -1206,6 +1206,7 @@ function openDetail(type, id, replace) {
       if (detail === me) $('detailBody').innerHTML = `<div style="padding-top:90px">${errBox(e, 'retryDetail')}</div>`;
     });
   }
+  return { me, req };
 }
 function closeDetail() {
   detail = null;
@@ -1371,9 +1372,10 @@ function paintDetailView() {
     return;
   }
 
-  // Playlist / Album
-  const on = db.saved.some(p => p.id === me.id);
-  if (!items.has(me.id)) reg({ id:me.id, title:d.title, cover:d.cover, subtitle:d.subtitle });
+  // Playlist / Album / Geteilte Playlist
+  const isShared = me.type === 'shared';
+  const on = !isShared && db.saved.some(p => p.id === me.id);
+  if (!isShared && !items.has(me.id)) reg({ id:me.id, title:d.title, cover:d.cover, subtitle:d.subtitle });
   $('spTopTitle').textContent = d.title;
   lists.detail = d.tracks;
   box.innerHTML = `<div class="spHero">${img(d.cover)}<div><h1>${esc(d.title)}</h1></div></div>
@@ -1385,7 +1387,7 @@ function paintDetailView() {
     <div class="spActions">
       <div class="spActL">
         ${img(d.cover, 'class="spThumb"')}
-        <button class="spIconBtn${on ? ' saved' : ''}" data-act="savePl" data-id="${esc(me.id)}" aria-label="Speichern">${ic(on ? 'checkCircle' : 'plusCircle')}</button>
+        ${isShared ? '' : `<button class="spIconBtn${on ? ' saved' : ''}" data-act="savePl" data-id="${esc(me.id)}" aria-label="Speichern">${ic(on ? 'checkCircle' : 'plusCircle')}</button>`}
         <button class="spIconBtn" data-act="shareDetail" aria-label="Teilen">${ic('share')}</button>
         <button class="spIconBtn" data-act="detailMenu" aria-label="Mehr">${ic('moreV')}</button>
       </div>
@@ -1469,6 +1471,7 @@ function trackMenu(t, listName, i) {
     + item('playNext', 'next', 'Als Nächstes spielen', d)
     + item('enqueue', 'queue', 'Zur Queue hinzufügen', d)
     + item('pickList', 'plus', 'Zu Playlist hinzufügen', d)
+    + item('shareTrack', 'share', 'Teilen', d)
     + item('toArtist', 'search', 'Zum Künstler', d)
     + (own ? item('removeFromList', 'close', 'Aus Playlist entfernen', `data-i="${i}"`, 'danger') : '')
     + (listName === 'queue' ? item('removeQueue', 'close', 'Aus Queue entfernen', `data-i="${i}"`, 'danger') : ''));
@@ -2155,7 +2158,7 @@ const A = {
     const t = e.dataset.id ? items.get(e.dataset.id) : null;
     nameSheet('Neue Playlist', '', name => { db.own.unshift({ id:'own-' + Date.now().toString(36), name, tracks: t ? [t] : [] }); save(); toast('Playlist erstellt'); });
   },
-  listMenu: e => openSheet('<h2>Playlist</h2>' + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`) + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger')),
+  listMenu: e => openSheet('<h2>Playlist</h2>' + item('shareDetail', 'share', 'Teilen') + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`) + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger')),
   rename: e => { const p = db.own.find(x => x.id === e.dataset.id); nameSheet('Umbenennen', p.name, n => { p.name = n; save(); }); },
   delList: e => openSheet('<h2>Wirklich löschen?</h2>' + item('delYes', 'check', 'Ja, löschen', `data-id="${esc(e.dataset.id)}"`, 'danger') + item('back', 'close', 'Abbrechen')),
   delYes: e => {
@@ -2241,10 +2244,12 @@ const A = {
     const on = db.saved.some(x => x.id === p.id);
     openSheet(`<div class="spSheetHead">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Playlist')}</span></div></div>`
       + item('openPlFromSheet', 'library', 'Playlist öffnen', `data-id="${esc(p.id)}"`)
+      + item('shareSpot', 'share', 'Teilen', `data-id="${esc(p.id)}"`)
       + item('playPlNow', 'play', 'Abspielen', `data-id="${esc(p.id)}"`)
       + item('enqueuePlNow', 'queue', 'Zur Warteschlange hinzufügen', `data-id="${esc(p.id)}"`)
       + item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(p.id)}"`, on ? 'saved' : ''));
   },
+  shareSpot: e => { if (e.closest('#sheet')) goBack(); const p = items.get(e.dataset.id); if (p) shareLinkUrl(buildShareUrl('playlist', p.id)); },
   openPlFromSheet: e => { const id = e.dataset.id; closeAllOverlays(() => openDetail('playlist', id)); },
   playPlNow: async e => {
     if (e.closest('#sheet')) goBack();
@@ -2307,14 +2312,11 @@ const A = {
     save(); if (tab === 'library') renderLibrary();
     toast(`„${title}“ als eigene Playlist gespeichert`);
   },
-  shareDetail: async e => {
+  shareDetail: e => {
     if (e.closest('#sheet')) goBack();
-    const d = detail?.data; if (!d) return;
-    const title = d.title || d.name || 'Youfy';
-    try {
-      if (navigator.share) await navigator.share({ title, text: title, url: location.href });
-      else { await navigator.clipboard?.writeText(location.href); toast('Link kopiert'); }
-    } catch (_) {}
+    const me = detail; if (!me?.data) return;
+    const url = buildShareUrl(me.type, me.id, me.data);
+    if (url) shareLinkUrl(url);
   },
   detailMenu: () => {
     if (!detail?.data) return;
@@ -2337,10 +2339,11 @@ const A = {
         + item('playAll', 'play', 'Top-Songs abspielen', 'data-list="detail"')
         + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"'));
     } else {
-      const on = db.saved.some(p => p.id === me.id);
+      const isShared = me.type === 'shared';
+      const on = !isShared && db.saved.some(p => p.id === me.id);
       openSheet(`<div class="spSheetHead">${img(d.cover)}<div class="meta"><b>${esc(d.title)}</b><span>${esc(d.subtitle || 'Playlist')} · ${d.tracks.length} Songs</span></div></div>`
         + item('shareDetail', 'share', 'Teilen')
-        + item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(me.id)}"`, on ? 'saved' : '')
+        + (isShared ? '' : item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(me.id)}"`, on ? 'saved' : ''))
         + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
         + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"')
         + item('dupPlaylist', 'dup', 'Playlist duplizieren'));
@@ -2370,14 +2373,8 @@ const A = {
     renderLyrics(yt?.getCurrentTime?.() || 0);
   },
   seekLyr: e => { if (yt?.seekTo) { yt.seekTo(+e.dataset.t, true); if (!wantPlay || userPaused) resume(); } },
-  shareNow: async () => {
-    const t = cur(); if (!t) return;
-    const text = `${t.title} – ${t.artist}`;
-    try {
-      if (navigator.share) await navigator.share({ title: t.title, text, url: location.href });
-      else { await navigator.clipboard?.writeText(text); toast('Songtitel kopiert'); }
-    } catch (_) {}
-  },
+  shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
+  shareNow: () => { const t = cur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   openNow: () => { if (!cur()) return; $('now').scrollTop = 0; $('now').classList.remove('scrolled'); $('now').classList.add('on'); pushLayer(() => $('now').classList.remove('on')); requestAnimationFrame(() => updateMarquees()); },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
   repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); toast({ off:'Wiederholen aus', all:'Alles wiederholen', one:'Titel wiederholen' }[db.repeat]); }
@@ -2442,8 +2439,110 @@ function setTab(name) {
 }
 tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
+/* ---------- Teilen & Deep-Links ---------- */
+function b64uEncode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64uDecode(str) {
+  const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function buildShareUrl(type, id, data) {
+  const base = location.origin + location.pathname;
+  if (type === 'artist') return `${base}?artist=${encodeURIComponent(id)}`;
+  if (type === 'playlist') return `${base}?playlist=${encodeURIComponent(id)}`;
+  if (type === 'genre') return `${base}?genre=${encodeURIComponent(id)}`;
+  if (type === 'own' || type === 'liked' || type === 'shared') {
+    const title = data?.title || data?.name || 'Playlist';
+    const tracks = (data?.tracks || []).slice(0, 75).map(t => [t.id, t.title, t.artist]);
+    return `${base}?mix=${encodeURIComponent(b64uEncode(JSON.stringify({ n: title, t: tracks })))}`;
+  }
+  if (type === 'song') {
+    const q = new URLSearchParams({ song: id });
+    if (data?.albumId) q.set('album', data.albumId);
+    return `${base}?${q}`;
+  }
+  return base;
+}
+async function shareLinkUrl(url) {
+  try {
+    if (navigator.share) { await navigator.share({ url }); return; }
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard?.writeText(url);
+    toast('Link kopiert');
+  } catch (_) { toast('Teilen nicht möglich'); }
+}
+
+document.addEventListener('pointerdown', () => {
+  if (wantPlay && !userPaused && cur()) {
+    keep(true);
+    try { if (yt?.getPlayerState?.() !== 1) kickPlayback(); } catch (_) {}
+  }
+}, { passive: true });
+
+async function handleDeepLink() {
+  const sp = new URLSearchParams(location.search);
+  const pl = sp.get('playlist'), ar = sp.get('artist'), ge = sp.get('genre'), mix = sp.get('mix'), songId = sp.get('song'), albumParam = sp.get('album');
+  if (!pl && !ar && !ge && !mix && !songId) return;
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+
+  if (ar) return openDetail('artist', ar);
+  if (pl) return openDetail('playlist', pl);
+  if (ge) return openDetail('genre', ge);
+  if (mix) {
+    try {
+      const parsed = JSON.parse(b64uDecode(mix));
+      const tracks = (parsed.t || []).map(x => ({
+        id: x[0], title: x[1] || 'Song', artist: x[2] || '',
+        cover: `https://i.ytimg.com/vi/${x[0]}/hqdefault.jpg`
+      })).filter(x => x.id);
+      if (!tracks.length) return toast('Geteilte Playlist ist leer');
+      openDetail('shared', 'shared');
+      if (detail?.type === 'shared') {
+        detail.data = { title: parsed.n || 'Geteilte Playlist', subtitle: 'Geteilte Playlist', cover: tracks[0].cover, description: '', tracks };
+        paintDetailView();
+      }
+    } catch (_) { toast('Geteilter Link ungültig'); }
+    return;
+  }
+  if (songId) {
+    try {
+      const songRes = await api({ mode: 'song', id: songId });
+      const songTrack = songRes?.track;
+      const aid = albumParam || songRes?.albumId;
+      if (aid) {
+        const { req } = openDetail('playlist', aid);
+        try {
+          const d = await req;
+          const albumTracks = d?.tracks?.length ? d.tracks.slice() : (songTrack ? [songTrack] : []);
+          if (albumTracks.length) {
+            const norm = s => cleanSongTitle(s).toLowerCase();
+            let idx = albumTracks.findIndex(x => x.id === songId);
+            if (idx < 0 && songTrack?.title) idx = albumTracks.findIndex(x => norm(x.title) === norm(songTrack.title));
+            if (idx < 0 && songTrack) { albumTracks.unshift(songTrack); idx = 0; }
+            play(albumTracks, Math.max(0, idx), d?.title || 'Album', { type: 'playlist', id: aid });
+          }
+        } catch (_) {
+          if (songTrack) play([songTrack], 0, songTrack.title);
+        }
+      } else if (songTrack) {
+        play([songTrack], 0, songTrack.title);
+      }
+    } catch (e) { toast(e.message || 'Song konnte nicht geladen werden'); }
+  }
+}
+
 /* ---------- Start ---------- */
-modes(); setPlaying(); renderHome(); renderQueue();
+modes(); setPlaying(); renderHome(); renderQueue(); handleDeepLink();
 </script>
 </body>
 </html>
