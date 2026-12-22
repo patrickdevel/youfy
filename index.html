@@ -589,6 +589,25 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#1ed760;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important}
+#appOnlyGate{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 28px) 22px calc(var(--sab) + 28px);
+  background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto;overscroll-behavior:none}
+#appOnlyGate[hidden]{display:none!important}
+.appOnlyBox{width:min(380px,100%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.appOnlyLogo{width:76px;height:76px;border-radius:50%;box-shadow:0 12px 32px rgba(0,0,0,.5);background:transparent}
+.appOnlyBox h1{font-size:27px;font-weight:850;letter-spacing:-.55px;line-height:1.18;margin-top:18px;color:#fff}
+.appOnlyDesc{font-size:14.5px;color:#b3b3bc;line-height:1.5;margin-top:10px;max-width:330px}
+.appOnlyActions{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.appOnlyOpenBtn{width:100%;height:52px;border-radius:99px;background:#1ed760;color:#000;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .15s}
+.appOnlyOpenBtn:active{transform:scale(.97)}
+.appOnlyOpenBtn svg{width:20px;height:20px;stroke-width:2.3}
+.appOnlySecBtn{width:100%;height:46px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:14.5px;font-weight:700;transition:transform .15s,background .15s}
+.appOnlySecBtn:active{transform:scale(.97);background:rgba(255,255,255,.15)}
+.appOnlyHint{margin-top:16px;font-size:13px;line-height:1.45;color:#9b9ba4;max-width:320px}
+.appOnlyHint.warn{color:#ffb347}
+.appOnlyPreviewBtn{margin-top:22px;font-size:12.5px;font-weight:600;color:#7e7e88;text-decoration:underline;text-underline-offset:3px;padding:6px 10px}
+.appOnlyPreviewBtn:active{color:#fff}
+
 #loginAlertModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.64);display:flex;align-items:center;justify-content:center;padding:24px}
 #loginAlertModal[hidden]{display:none!important}
 .loginAlertCard{width:min(334px,100%);background:#fff;color:#121212;border-radius:16px;padding:28px 24px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center}
@@ -1048,6 +1067,23 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   </div>
 </div>
 
+<div id="appOnlyGate" role="dialog" aria-modal="true" aria-labelledby="appOnlyTitle" hidden>
+  <div class="appOnlyBox">
+    <img class="appOnlyLogo" src="icon.svg" alt="Youfy">
+    <h1 id="appOnlyTitle">In der Youfy-App öffnen</h1>
+    <p class="appOnlyDesc" id="appOnlyDesc">Diese Seite funktioniert nur direkt in der Youfy-App. Wechsle zur App, um Musik zu hören.</p>
+    <div class="appOnlyActions">
+      <button type="button" class="appOnlyOpenBtn" id="openAppBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5"/><path d="M10 14 19 5"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>
+        <span>Youfy-App öffnen</span>
+      </button>
+      <button type="button" class="appOnlySecBtn" id="copyAppLinkBtn">Link kopieren</button>
+    </div>
+    <p class="appOnlyHint" id="appOnlyHint" hidden></p>
+    <button type="button" class="appOnlyPreviewBtn" id="appOnlyPreviewBtn" hidden>Vorschau im Browser fortsetzen</button>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="keep" loop preload="auto"></audio>
@@ -1057,6 +1093,19 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 const API = '/api/music';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const YOUFY_APP_PACKAGE = 'com.patrick.youfy';
+const YOUFY_APP_HOST = 'youfymusic.vercel.app';
+const isInsideYoufyApp = () => Boolean(window.YoufyAndroid || window.AndroidMedia);
+const isDevPreviewHost = () => /^(localhost|127\.0\.0\.1)$/i.test(location.hostname) || /\.run\.app$/i.test(location.hostname);
+function hasDevBrowserPreview() {
+  if (!isDevPreviewHost()) return false;
+  try { return sessionStorage.getItem('youfy.devPreview') === '1'; } catch (_) { return false; }
+}
+window.__youfyAppBlocked = !isInsideYoufyApp() && !hasDevBrowserPreview();
+if (window.__youfyAppBlocked) {
+  document.documentElement.classList.add('app-only-locked');
+}
 
 /* ---------- Icons ---------- */
 const P = {
@@ -4031,8 +4080,111 @@ window.__youfyAppBridge = {
   }
 };
 
-/* ---------- Start ---------- */
-modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback();
+/* ---------- App-Only Browser Gate & Start ---------- */
+function buildYoufyIntentUrl() {
+  const cleanUrl = new URL((location.pathname || '/') + (location.search || ''), `https://${YOUFY_APP_HOST}`);
+  cleanUrl.searchParams.delete('app_fallback');
+  const hostAndPath = cleanUrl.host + cleanUrl.pathname + cleanUrl.search;
+  const fallbackUrl = new URL(location.href);
+  fallbackUrl.searchParams.set('app_fallback', '1');
+  return {
+    webUrl: cleanUrl.toString(),
+    hasFriendInvite: cleanUrl.searchParams.has('friend'),
+    intentUrl: `intent://${hostAndPath}#Intent;scheme=https;package=${YOUFY_APP_PACKAGE};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(fallbackUrl.toString())};end`
+  };
+}
+function setupAppOnlyGate() {
+  const gate = $('appOnlyGate');
+  if (!gate) return;
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  const curParams = new URLSearchParams(location.search);
+  const failedFallback = curParams.get('app_fallback') === '1';
+  const { webUrl, hasFriendInvite, intentUrl } = buildYoufyIntentUrl();
+  const desc = $('appOnlyDesc');
+  const hint = $('appOnlyHint');
+  const openBtn = $('openAppBtn');
+  const copyBtn = $('copyAppLinkBtn');
+  const previewBtn = $('appOnlyPreviewBtn');
+
+  if (desc) {
+    desc.textContent = hasFriendInvite
+      ? 'Öffne diesen Einladungslink direkt in der Youfy-App, um die Freundesanfrage anzunehmen und Musik zu hören.'
+      : 'Youfy ist eine reine App. Wechsle zur Youfy-App, um Musik zu hören und Freunde zu sehen.';
+  }
+  const showHint = (msg, warn = false) => {
+    if (!hint) return;
+    hint.textContent = msg;
+    hint.classList.toggle('warn', warn);
+    hint.hidden = false;
+  };
+  if (failedFallback) {
+    showHint('Die Youfy-App konnte auf diesem Gerät nicht geöffnet werden. Stelle sicher, dass Youfy installiert ist.', true);
+  } else if (!isAndroid) {
+    showHint('Die Youfy-App wird aktuell auf Android unterstützt. Öffne diesen Link auf deinem Android-Gerät in der App.');
+  }
+
+  let openFeedbackTimer = 0;
+  const triggerOpenApp = (manual = false) => {
+    if (!isAndroid) {
+      showHint('Die Youfy-App wird aktuell auf Android unterstützt. Kopiere den Link und öffne ihn auf deinem Android-Gerät.', true);
+      return;
+    }
+    clearTimeout(openFeedbackTimer);
+    try { sessionStorage.setItem('youfy.autoOpenTried', '1'); } catch (_) {}
+    location.href = intentUrl;
+    if (manual) {
+      openFeedbackTimer = setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          showHint('Falls sich die App nicht öffnet, starte Youfy über deinen Startbildschirm oder prüfe in den Android-App-Infos unter „Standardmäßig öffnen“, ob youfymusic.vercel.app aktiviert ist.', true);
+        }
+      }, 1800);
+    }
+  };
+
+  if (openBtn) openBtn.onclick = () => triggerOpenApp(true);
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(webUrl);
+        toast('Link kopiert');
+      } catch (_) {
+        showHint(`Link: ${webUrl}`);
+      }
+    };
+  }
+  if (previewBtn && isDevPreviewHost()) {
+    previewBtn.hidden = false;
+    previewBtn.onclick = () => {
+      try { sessionStorage.setItem('youfy.devPreview', '1'); } catch (_) {}
+      window.__youfyAppBlocked = false;
+      document.documentElement.classList.remove('app-only-locked');
+      gate.hidden = true;
+      window.__youfyStartClassic?.();
+      window.__youfyStartFirebase?.();
+    };
+  }
+
+  gate.hidden = false;
+  if (isAndroid && !failedFallback) {
+    let alreadyTried = false;
+    try { alreadyTried = sessionStorage.getItem('youfy.autoOpenTried') === '1'; } catch (_) {}
+    if (!alreadyTried) {
+      setTimeout(() => {
+        if (window.__youfyAppBlocked && document.visibilityState === 'visible') {
+          triggerOpenApp(false);
+        }
+      }, 120);
+    }
+  }
+}
+window.__youfyStartClassic = () => {
+  modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback();
+};
+if (window.__youfyAppBlocked) {
+  setupAppOnlyGate();
+} else {
+  window.__youfyStartClassic();
+}
 </script>
 
 <script type="module">
@@ -5214,6 +5366,7 @@ $('loginPassForm').onsubmit = async (e) => {
 
 /* ---------- Boot & Auth State ---------- */
 let booted = false;
+let firebaseBootStarted = false;
 let savedAccBoot = null;
 try { savedAccBoot = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
 
@@ -5227,90 +5380,99 @@ $('authOfflineBtn').onclick = () => {
   window.__youfyAppBridge.toast('Offline-Modus (lokaler Speicher aktiv)');
 };
 
-showAuthView('authLoadingView');
-let bootFallbackTimer = 0;
-if (savedAccBoot?.accountId && savedAccBoot?.username) {
-  bootFallbackTimer = setTimeout(() => {
-    if (!appEntered) enterApp(savedAccBoot, { offline: true });
-  }, 3500);
-}
+function startFirebaseBoot() {
+  if (firebaseBootStarted || window.__youfyAppBlocked) return;
+  firebaseBootStarted = true;
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    try {
-      await signInAnonymously(auth);
-    } catch (err) {
-      clearTimeout(bootFallbackTimer);
-      console.error('Anonymous auth failed:', err);
-      if (savedAccBoot?.accountId && savedAccBoot?.username) {
-        enterApp(savedAccBoot, { offline: true });
-        return;
-      }
-      showAuthView('authRegisterView');
-      $('authOfflineBtn').hidden = false;
-      $('regErr').textContent = err?.code === 'auth/operation-not-allowed'
-        ? 'Bitte aktiviere „Anonym“ unter Firebase Authentication → Anmeldemethode.'
-        : 'Keine Verbindung zu Firebase. Du kannst lokal weitermachen.';
-    }
-    return;
+  showAuthView('authLoadingView');
+  let bootFallbackTimer = 0;
+  if (savedAccBoot?.accountId && savedAccBoot?.username) {
+    bootFallbackTimer = setTimeout(() => {
+      if (!appEntered) enterApp(savedAccBoot, { offline: true });
+    }, 3500);
   }
-  if (booted) return;
-  booted = true;
-  testConnection();
 
-  let savedAcc = null;
-  try { savedAcc = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
-
-  if (savedAcc?.accountId && savedAcc?.username) {
-    try {
-      const sessSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId, 'sessions', user.uid));
-      if (sessSnap.exists()) {
-        const accSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId));
-        if (accSnap.exists()) {
-          clearTimeout(bootFallbackTimer);
-          const accData = accSnap.data();
-          const localState = window.__youfyAppBridge.getState();
-          const needsMerge = isDirtySync() || (window.__youfyAppBridge.hasLibraryData(localState) && !window.__youfyAppBridge.hasLibraryData(accData));
-          let changedRemote = false;
-          applyingRemote = true;
-          try {
-            if (needsMerge) {
-              const res = window.__youfyAppBridge.mergeRemoteState(accData);
-              changedRemote = !!res?.changedRemote;
-            } else {
-              window.__youfyAppBridge.applyRemoteState(accData);
-            }
-          } finally {
-            applyingRemote = false;
-          }
-          if (needsMerge && (changedRemote || isDirtySync())) setDirtySync(true);
-          else setDirtySync(false);
-
-          enterApp({
-            accountId: savedAcc.accountId,
-            username: savedAcc.username,
-            displayName: accData.displayName || savedAcc.displayName
-          });
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      try {
+        await signInAnonymously(auth);
+      } catch (err) {
+        clearTimeout(bootFallbackTimer);
+        console.error('Anonymous auth failed:', err);
+        if (savedAccBoot?.accountId && savedAccBoot?.username) {
+          enterApp(savedAccBoot, { offline: true });
           return;
         }
+        showAuthView('authRegisterView');
+        $('authOfflineBtn').hidden = false;
+        $('regErr').textContent = err?.code === 'auth/operation-not-allowed'
+          ? 'Bitte aktiviere „Anonym“ unter Firebase Authentication → Anmeldemethode.'
+          : 'Keine Verbindung zu Firebase. Du kannst lokal weitermachen.';
       }
-      clearTimeout(bootFallbackTimer);
-      saveLocalAccount(null);
-      appEntered = false;
-    } catch (err) {
-      clearTimeout(bootFallbackTimer);
-      handleFirestoreError(err, OperationType.GET, `accounts/${savedAcc.accountId}/sessions/${user.uid}`);
-      enterApp(savedAcc, { offline: true });
       return;
     }
-  }
+    if (booted) return;
+    booted = true;
+    testConnection();
 
-  clearTimeout(bootFallbackTimer);
-  if (window.__youfyAppBridge.hasLibraryData(window.__youfyAppBridge.getState())) {
-    $('authOfflineBtn').hidden = false;
-  }
-  showAuthView('authRegisterView');
-});
+    let savedAcc = null;
+    try { savedAcc = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
+
+    if (savedAcc?.accountId && savedAcc?.username) {
+      try {
+        const sessSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId, 'sessions', user.uid));
+        if (sessSnap.exists()) {
+          const accSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId));
+          if (accSnap.exists()) {
+            clearTimeout(bootFallbackTimer);
+            const accData = accSnap.data();
+            const localState = window.__youfyAppBridge.getState();
+            const needsMerge = isDirtySync() || (window.__youfyAppBridge.hasLibraryData(localState) && !window.__youfyAppBridge.hasLibraryData(accData));
+            let changedRemote = false;
+            applyingRemote = true;
+            try {
+              if (needsMerge) {
+                const res = window.__youfyAppBridge.mergeRemoteState(accData);
+                changedRemote = !!res?.changedRemote;
+              } else {
+                window.__youfyAppBridge.applyRemoteState(accData);
+              }
+            } finally {
+              applyingRemote = false;
+            }
+            if (needsMerge && (changedRemote || isDirtySync())) setDirtySync(true);
+            else setDirtySync(false);
+
+            enterApp({
+              accountId: savedAcc.accountId,
+              username: savedAcc.username,
+              displayName: accData.displayName || savedAcc.displayName
+            });
+            return;
+          }
+        }
+        clearTimeout(bootFallbackTimer);
+        saveLocalAccount(null);
+        appEntered = false;
+      } catch (err) {
+        clearTimeout(bootFallbackTimer);
+        handleFirestoreError(err, OperationType.GET, `accounts/${savedAcc.accountId}/sessions/${user.uid}`);
+        enterApp(savedAcc, { offline: true });
+        return;
+      }
+    }
+
+    clearTimeout(bootFallbackTimer);
+    if (window.__youfyAppBridge.hasLibraryData(window.__youfyAppBridge.getState())) {
+      $('authOfflineBtn').hidden = false;
+    }
+    showAuthView('authRegisterView');
+  });
+}
+window.__youfyStartFirebase = startFirebaseBoot;
+if (!window.__youfyAppBlocked) {
+  startFirebaseBoot();
+}
 </script>
 </body>
 </html>
