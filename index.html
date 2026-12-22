@@ -22,6 +22,7 @@
   --spring:cubic-bezier(.32,1.28,.5,1); --ease:cubic-bezier(.22,.9,.3,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit;border:0;background:none;outline:none}
@@ -51,7 +52,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
   background:radial-gradient(70% 100% at 15% 0%,rgba(125,122,255,.22),transparent 70%),radial-gradient(60% 80% at 95% 0%,rgba(255,106,136,.13),transparent 70%)}
 
 /* Chips & Spotify Startseite */
-.scroller{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}
+.scroller{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}
 .scroller::-webkit-scrollbar{display:none}
 .chips{margin-top:18px;gap:10px}
 .chip{flex:none;padding:11px 20px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:15px;color:#d0d0d6;transition:background .25s,transform .15s}
@@ -66,13 +67,13 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spChips .chip{padding:0 15px;height:34px;display:inline-flex;align-items:center;border:0;background:#26262d;color:#f3f3f7;font-size:13.5px;font-weight:600}
 .spChips .chip.on{background:#1ed760;color:#000;font-weight:750}
 
-.spQuickGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-.spQuick{height:54px;border-radius:6px;background:#23232a;display:flex;align-items:center;gap:10px;padding-right:10px;overflow:hidden;text-align:left;transition:background .15s,transform .15s}
+.spQuickGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:14px}
+.spQuick{height:54px;width:100%;min-width:0;border-radius:6px;background:#23232a;display:flex;align-items:center;gap:10px;padding-right:10px;overflow:hidden;text-align:left;transition:background .15s,transform .15s}
 .spQuick:active{transform:scale(.97);background:#2e2e37}
 .spQuick img,.spQuickHeart{width:54px;height:54px;flex:none}
 .spQuickHeart{display:grid;place-items:center;background:linear-gradient(135deg,#450af5 0%,#8e8ee5 65%,#c4efd9 100%);color:#fff}
-.spQuickHeart svg{width:22px;height:22px;fill:currentColor}
-.spQuick span{font-size:13px;font-weight:700;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.spQuickHeart svg{width:22px;height:22px;fill:currentColor;margin:auto}
+.spQuick>span:last-child{flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
 .spQuickSkel{height:54px;border-radius:6px;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 70%) 0 0/300% 100%;animation:sk 1.2s linear infinite}
 
 .spSpot{margin-top:22px;border-radius:14px;padding:16px;background:linear-gradient(145deg,#0d5049 0%,#122f2d 55%,#16181e 100%);border:1px solid rgba(255,255,255,.06)}
@@ -91,14 +92,56 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spSpotPlay:active{transform:scale(.9)}
 .spSpotPlay svg{width:19px;height:19px}
 
-.spTile{flex:none;width:144px;cursor:pointer;text-align:left}
-.spTile img{width:144px;height:144px;border-radius:6px;transition:transform .2s var(--ease)}
+.spTile{flex:none;width:144px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;cursor:pointer;text-align:left}
+.spTile img{width:144px;height:144px;flex:none;border-radius:6px;transition:transform .2s var(--ease)}
 .spTile:active img{transform:scale(.95)}
 .spTile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.25;margin-top:8px}
 .spTile span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a7a7b0;font-size:12.5px;margin-top:3px}
-.spTileGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
-.spTileGrid .spTile{width:100%}
-.spTileGrid .spTile img{width:100%;height:auto;aspect-ratio:1}
+.spTileGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px}
+.spTileGrid .spTile{width:100%;min-width:0}
+.spTileGrid .spTile img{width:100%;height:auto;aspect-ratio:1;flex:none}
+.spGenreHero{margin:0 -18px 8px;padding:calc(var(--sat) + 66px) 18px 20px}
+.spGenreHero h1{font-size:clamp(30px,8vw,40px);font-weight:850;letter-spacing:-.8px;line-height:1.08}
+.spGenreHero p{color:#d8d8e2;font-size:13.5px;margin-top:6px}
+
+/* Spotify Bibliothek */
+.spLibHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px;margin-bottom:14px}
+.spLibL{display:flex;align-items:center;gap:12px;min-width:0}
+.spLibL h1{font-size:24px;font-weight:800;letter-spacing:-.4px}
+.spLibR{display:flex;align-items:center;gap:4px;flex:none}
+.spLibR .iconBtn{color:#fff}
+.spLibBar{display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px}
+.spLibSort{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;color:#fff;padding:4px 0}
+.spLibSort svg,.spLibViewBtn svg{width:18px;height:18px}
+.spLibViewBtn{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#d6d6de}
+.spLibViewBtn:active,.spLibSort:active{opacity:.7}
+.spLibRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px 0;cursor:pointer;transition:opacity .15s}
+.spLibRow:active{opacity:.75}
+.spLibArt{width:64px;height:64px;border-radius:6px;flex:none;overflow:hidden;background:#23232a;display:grid;place-items:center}
+.spLibArt img{width:100%;height:100%;object-fit:cover}
+.spLibArt.round{border-radius:50%}
+.spLibHeart{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#450af5 0%,#8e8ee5 65%,#c4efd9 100%);color:#fff}
+.spLibHeart svg{width:26px;height:26px;fill:currentColor}
+.spLibCard .spLibHeart svg{width:38px;height:38px}
+.spThumbHeart{width:30px;height:38px;border-radius:5px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;background:linear-gradient(135deg,#450af5 0%,#8e8ee5 65%,#c4efd9 100%);color:#fff;flex:none}
+.spThumbHeart svg{width:15px;height:15px;fill:currentColor}
+.spLibEmpty{width:100%;height:100%;display:grid;place-items:center;background:#23232a;color:#9b9ba4}
+.spLibEmpty svg{width:24px;height:24px}
+.spLibSub{display:flex;align-items:center;gap:5px;font-size:13px;color:#a7a7b0;margin-top:4px;min-width:0}
+.spLibSub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spPin{width:13px;height:13px;color:#1ed760;flex:none}
+.spLibTitleGreen{color:#1ed760}
+.spLibGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
+.spLibCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;min-width:0;cursor:pointer;transition:opacity .15s}
+.spLibCard:active{opacity:.75}
+.spLibCard .spLibArt{width:100%;height:auto;aspect-ratio:1;border-radius:6px}
+.spLibCard .spLibArt.round{border-radius:50%}
+.spLibCard b{display:block;font-size:13px;font-weight:650;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spLibCard .spLibSub{font-size:11.5px;margin-top:2px}
+.spLikedHero{background:linear-gradient(160deg,#450af5 0%,#6344d4 52%,var(--bg) 100%)}
+.spLikedHero::after{display:none}
+.spLikedHeroHeart{position:absolute;right:20px;top:52%;transform:translateY(-50%);width:96px;height:96px;color:rgba(255,255,255,.18);pointer-events:none}
+.spLikedHeroHeart svg{width:96px;height:96px;fill:currentColor}
 
 /* Karten & Zeilen */
 .row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 12px;border-radius:22px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;transition:transform .2s var(--ease),background .2s;cursor:pointer}
@@ -340,9 +383,15 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     <div id="searchBody"></div>
   </div></section>
 
-  <section class="view" id="v-library"><div class="glowTop"></div><div class="wrap">
-    <div class="head"><h1>Mediathek</h1><button class="iconBtn" data-act="newList" id="newBtn" aria-label="Neue Playlist"></button></div>
-    <div class="scroller chips" id="libChips"></div>
+  <section class="view" id="v-library"><div class="wrap">
+    <div class="spLibHead">
+      <div class="spLibL"><span class="spAvatar"><img src="icon.svg" alt="Youfy"></span><h1>Bibliothek</h1></div>
+      <div class="spLibR">
+        <button class="iconBtn" data-act="goSearch" id="libSearchBtn" aria-label="Suchen"></button>
+        <button class="iconBtn" data-act="newList" id="newBtn" aria-label="Neue Playlist"></button>
+      </div>
+    </div>
+    <div class="scroller spChips" id="libChips" style="margin:0 -18px;padding:2px 18px"></div>
     <div id="libBody"></div>
   </div></section>
 
@@ -441,12 +490,18 @@ const P = {
   checkCircle:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m8 12.2 2.8 2.8L16.5 9.2" stroke="#000" stroke-width="2.3"/>',
   share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
-  verified:'<path d="M12 2l2.4 2 3.1-.3 1.1 2.9 2.7 1.6-.6 3.1 1.6 2.7-2.2 2.2.2 3.1-3 .7-1.9 2.5-2.9-1-2.9 1-1.9-2.5-3-.7.2-3.1L2 14l1.6-2.7-.6-3.1 2.7-1.6 1.1-2.9 3.1.3z" fill="currentColor" stroke="none"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6" stroke="#000" stroke-width="2.1"/>'
+  verified:'<path d="M12 2l2.4 2 3.1-.3 1.1 2.9 2.7 1.6-.6 3.1 1.6 2.7-2.2 2.2.2 3.1-3 .7-1.9 2.5-2.9-1-2.9 1-1.9-2.5-3-.7.2-3.1L2 14l1.6-2.7-.6-3.1 2.7-1.6 1.1-2.9 3.1.3z" fill="currentColor" stroke="none"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6" stroke="#000" stroke-width="2.1"/>',
+  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
+  list:'<path d="M4 7h2M9 7h11M4 12h2M9 12h11M4 17h2M9 17h11"/>',
+  sort:'<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',
+  pin:'<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" fill="currentColor" stroke="none"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
 document.querySelector('.back').innerHTML = ic('back');
 $('spTopMore').innerHTML = ic('moreV');
+$('libSearchBtn').innerHTML = ic('search');
 $('newBtn').innerHTML = ic('plus'); $('qClear').innerHTML = ic('close'); $('qGo').innerHTML = ic('search');
 
 /* ---------- Speicher ---------- */
@@ -558,7 +613,7 @@ function renderSpotlight(p) {
     <div class="spSpotTop" role="button" tabindex="0" data-act="playlist" data-id="${esc(p.id)}">
       ${img(p.cover)}
       <div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || `${genre === 'Alle' ? 'Für dich empfohlen' : genre} · Playlist`)}</span></div>
-      <span class="spMoreBtn" aria-hidden="true">${ic('moreV')}</span>
+      <button class="spMoreBtn" data-act="spotMenu" data-id="${esc(p.id)}" aria-label="Mehr">${ic('moreV')}</button>
     </div>
     <p class="spSpotDesc">Ausgewählte Tracks aus ${esc(p.title)} – direkt starten oder in deiner Mediathek speichern.</p>
     <div class="spSpotFoot">
@@ -582,7 +637,7 @@ function renderHome() {
   }
   html += section('Beliebte Künstler', `<div class="scroller" id="homeArtists">${'<div class="circle"><div class="skel" style="height:112px;border-radius:50%"></div></div>'.repeat(4)}</div>`);
   html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
-    genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="genre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
+    genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="openGenre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
 
   homeArtists(shown[0]);
@@ -660,27 +715,83 @@ $('q').addEventListener('input', () => {
 });
 $('searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typeTimer); $('q').blur(); doSearch($('q').value, true); });
 
-/* ---------- Mediathek ---------- */
-let libTab = 'Playlists';
+/* ---------- Bibliothek (Spotify-Design) ---------- */
+let libTab = 'Alle';
+let libView = localStorage.getItem('youfy.libView') || 'list';
+let libSort = localStorage.getItem('youfy.libSort') || 'recent';
 function renderLibrary() {
-  $('libChips').innerHTML = ['Playlists', 'Künstler', 'Songs'].map(n => `<button class="chip${n === libTab ? ' on' : ''}" data-act="lib" data-name="${n}">${n}</button>`).join('');
-  let html = '';
-  if (libTab === 'Playlists') {
-    html += section('Eigene Playlists', db.own.map(p => `<button class="row" data-act="own" data-id="${esc(p.id)}">${img(p.tracks[0]?.cover)}<div class="meta"><b>${esc(p.name)}</b><span>${p.tracks.length} ${p.tracks.length === 1 ? 'Song' : 'Songs'}</span></div>${ic('chev')}</button>`).join('')
-      || '<p class="hint">Noch keine. Tippe oben auf das Plus.</p>');
-    html += section('Gespeichert', db.saved.map(listRow).join('') || '<p class="hint">Öffne eine Playlist und tippe auf „Speichern“.</p>');
-  } else if (libTab === 'Künstler') {
-    html += '<div style="height:18px"></div>' + (db.follows.map(a => `<button class="row round" data-act="artist" data-id="${esc(reg(a))}">${img(a.cover)}<div class="meta"><b>${esc(a.name)}</b><span>Gefolgt</span></div>${ic('chev')}</button>`).join('')
-      || '<p class="hint">Du folgst noch niemandem. Öffne ein Künstlerprofil und tippe auf „Folgen“.</p>');
-  } else {
-    html += db.liked.length ? `<div class="actions" style="margin-top:18px"><button class="btn primary" data-act="playAll" data-list="liked">${ic('play')}Abspielen</button></div>` + trackList(db.liked, 'liked')
-      : '<p class="hint" style="margin-top:18px">Tippe bei einem Song auf das Herz, dann landet er hier.</p>';
+  $('libChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n => `<button class="chip${n === libTab ? ' on' : ''}" data-act="lib" data-name="${n}">${n}</button>`).join('');
+  const entries = [];
+  if (libTab === 'Alle' || libTab === 'Playlists') {
+    entries.push({
+      pinned: true,
+      title: 'Lieblingssongs',
+      sub: `Playlist · ${db.liked.length} ${db.liked.length === 1 ? 'Song' : 'Songs'}`,
+      heart: true,
+      act: 'openLiked',
+      data: ''
+    });
+    for (const p of db.own) {
+      entries.push({
+        title: p.name,
+        sub: `Playlist · ${p.tracks.length} ${p.tracks.length === 1 ? 'Song' : 'Songs'}`,
+        cover: p.tracks[0]?.cover || '',
+        act: 'own',
+        data: `data-id="${esc(p.id)}"`
+      });
+    }
+    for (const p of db.saved) {
+      entries.push({
+        title: p.title,
+        sub: `Playlist · ${p.subtitle || 'Gespeichert'}`,
+        cover: p.cover,
+        act: 'playlist',
+        data: `data-id="${esc(reg(p))}"`
+      });
+    }
   }
-  $('libBody').innerHTML = html;
+  if (libTab === 'Alle' || libTab === 'Künstler') {
+    for (const a of db.follows) {
+      entries.push({
+        title: a.name,
+        sub: 'Künstler · Gefolgt',
+        cover: a.cover,
+        round: true,
+        act: 'artist',
+        data: `data-id="${esc(reg(a))}"`
+      });
+    }
+  }
+  const rest = entries.filter(x => !x.pinned);
+  if (libSort === 'alpha') rest.sort((a, b) => a.title.localeCompare(b.title, 'de'));
+  const ordered = [...entries.filter(x => x.pinned), ...rest];
+
+  const bar = `<div class="spLibBar">
+    <button class="spLibSort" data-act="toggleLibSort">${ic('sort')}<span>${libSort === 'recent' ? 'Zuletzt' : 'A–Z'}</span></button>
+    <button class="spLibViewBtn" data-act="toggleLibView" aria-label="Ansicht wechseln">${ic(libView === 'list' ? 'grid' : 'list')}</button>
+  </div>`;
+  const artHtml = x => `<span class="spLibArt${x.round ? ' round' : ''}">${x.heart ? `<span class="spLibHeart">${ic('heart')}</span>` : (x.cover ? img(x.cover) : `<span class="spLibEmpty">${ic('music')}</span>`)}</span>`;
+  const subHtml = x => `<div class="spLibSub">${x.pinned ? `<span class="spPin">${ic('pin')}</span>` : ''}<span>${esc(x.sub)}</span></div>`;
+
+  const body = libView === 'grid'
+    ? `<div class="spLibGrid">${ordered.map(x => `<button class="spLibCard" data-act="${x.act}" ${x.data}>
+        ${artHtml(x)}
+        <b${x.pinned ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
+        ${subHtml(x)}
+      </button>`).join('')}</div>`
+    : ordered.map(x => `<button class="spLibRow" data-act="${x.act}" ${x.data}>
+        ${artHtml(x)}
+        <div class="meta">
+          <b${x.pinned ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
+          ${subHtml(x)}
+        </div>
+      </button>`).join('');
+
+  $('libBody').innerHTML = bar + body;
 }
 
 /* ---------- Detailseiten (Playlist & Künstler im Spotify-Stil) ---------- */
-let detail = null, veilSeq = 0;    // { type, id, data, tab, expanded, bioOpen }
+let detail = null, detailStack = [], veilSeq = 0;    // { type, id, data, tab, expanded, bioOpen }
 function swapScreen(fn) {
   const seq = ++veilSeq, v = $('veil');
   v.classList.remove('out');
@@ -696,25 +807,55 @@ function swapScreen(fn) {
     }));
   }, 75);
 }
+function detailReq(type, id) {
+  if (type === 'own' || type === 'liked') return null;
+  if (type === 'genre') {
+    const g = GENRES.find(x => x.n === id) || GENRES[0];
+    return api({ mode:'home', q:g.q, artists:g.a });
+  }
+  return api({ mode:type, id });
+}
+function popDetail() {
+  const prev = detailStack.pop();
+  if (!prev) return closeDetail();
+  detail = prev;
+  swapScreen(() => {
+    $('spTop').classList.remove('scrolled');
+    $('spTopMore').hidden = prev.type === 'genre';
+    $('detail').classList.add('on');
+    $('detail').scrollTop = 0;
+    if (prev.data) paintDetailView(); else renderDetail();
+  });
+}
 function openDetail(type, id, replace) {
+  const el = $('detail');
+  const wasOpen = el.classList.contains('on');
+  if (!replace) {
+    if (wasOpen && detail) { detailStack.push(detail); pushLayer(popDetail); }
+    else if (!wasOpen) { detailStack = []; pushLayer(closeDetail); }
+  }
   const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false };
   detail = me;
-  const el = $('detail');
-  if (!el.classList.contains('on') && !replace) pushLayer(closeDetail);
-  const req = type === 'own' ? null : api({ mode:type, id });
+  const req = detailReq(type, id);
   swapScreen(() => {
     if (detail !== me) return;
     $('spTop').classList.remove('scrolled');
     $('spTopTitle').textContent = '';
+    $('spTopMore').hidden = type === 'genre';
     el.classList.add('on');
     el.scrollTop = 0;
     if (type === 'own') {
       const p = db.own.find(x => x.id === id);
       if (p) { me.data = p; paintDetailView(); }
+    } else if (type === 'liked') {
+      me.data = { name:'Lieblingssongs', tracks: db.liked };
+      paintDetailView();
     } else if (me.data) {
       paintDetailView();
     } else {
-      $('detailBody').innerHTML = `<div class="spHero"><div></div></div>${skel(5)}`;
+      $('detailBody').innerHTML = type === 'genre'
+        ? `<div class="spGenreHero"><h1>${esc(id)}</h1><p>Playlists & Künstler</p></div>${skel(4)}`
+        : `<div class="spHero"><div></div></div>${skel(5)}`;
     }
   });
   if (req) {
@@ -729,13 +870,15 @@ function openDetail(type, id, replace) {
 }
 function closeDetail() {
   detail = null;
+  detailStack = [];
   swapScreen(() => {
     $('detail').classList.remove('on');
     $('spTop').classList.remove('scrolled');
+    $('spTopMore').hidden = false;
   });
 }
 $('detail').addEventListener('scroll', () => {
-  $('spTop').classList.toggle('scrolled', $('detail').scrollTop > 170);
+  $('spTop').classList.toggle('scrolled', $('detail').scrollTop > (detail?.type === 'genre' ? 80 : 170));
 });
 
 function spTrackRow(t, listName, i, num = null) {
@@ -760,6 +903,46 @@ function spReleaseRow(p) {
 function paintDetailView() {
   if (!detail || !detail.data) return;
   const me = detail, d = me.data, box = $('detailBody');
+  $('spTopMore').hidden = me.type === 'genre';
+  if (me.type === 'genre') {
+    const g = GENRES.find(x => x.n === me.id) || GENRES[0];
+    $('spTopTitle').textContent = g.n;
+    box.innerHTML = `<div class="spGenreHero" style="background:linear-gradient(160deg,${g.c}cc 0%,${g.c}38 58%,var(--bg) 100%)">
+        <h1>${esc(g.n)}</h1>
+        <p>${d.playlists.length} Playlists · Beliebte Künstler</p>
+      </div>`
+      + (d.artists?.length ? section('Beliebte Künstler', `<div class="scroller">${d.artists.map(circle).join('')}</div>`) : '')
+      + section(`${g.n} Playlists`, d.playlists.length
+        ? `<div class="spTileGrid">${d.playlists.map(tile).join('')}</div>`
+        : '<p class="hint">Keine Playlists gefunden.</p>');
+    return;
+  }
+  if (me.type === 'liked') {
+    $('spTopTitle').textContent = 'Lieblingssongs';
+    lists.detail = db.liked;
+    box.innerHTML = `<div class="spHero spLikedHero"><span class="spLikedHeroHeart">${ic('heart')}</span><div><h1>Lieblingssongs</h1></div></div>
+      <div class="spMeta">
+        <div class="spCreator"><img src="icon.svg" alt=""><span>Youfy · Immer verfügbar</span></div>
+        <div class="spStats">${db.liked.length} ${db.liked.length === 1 ? 'Song' : 'Songs'}</div>
+      </div>
+      <div class="spActions">
+        <div class="spActL">
+          <span class="spThumbHeart">${ic('heart')}</span>
+          <button class="spIconBtn" data-act="shareDetail" aria-label="Teilen">${ic('share')}</button>
+          <button class="spIconBtn" data-act="detailMenu" aria-label="Mehr">${ic('moreV')}</button>
+        </div>
+        <div class="spActR">
+          <button class="spIconBtn${db.shuffle ? ' on' : ''}" data-act="toggleDetailShuffle" aria-label="Zufällig">${ic('shuffle')}</button>
+          <button class="spPlayFab" data-act="playDetailFab" data-list="detail" aria-label="Abspielen">${ic('play')}</button>
+        </div>
+      </div>
+      <div class="spPills">
+        <button class="spPill" data-act="enqueueAll" data-list="detail">${ic('queue')}Zur Queue</button>
+        <button class="spPill" data-act="playNextAll" data-list="detail">${ic('next')}Als Nächstes</button>
+      </div>
+      ${spTrackList(db.liked, 'detail') || '<p class="hint">Noch keine Lieblingssongs. Tippe bei einem Song auf + bzw. das Herz, dann erscheint er hier.</p>'}`;
+    return;
+  }
   if (me.type === 'own') {
     const p = d;
     $('spTopTitle').textContent = p.name;
@@ -899,6 +1082,7 @@ function renderArtistInfoCard(d, me, on) {
 async function renderDetail() {
   if (!detail) return;
   const me = detail, box = $('detailBody');
+  $('spTopMore').hidden = me.type === 'genre';
   if (me.type === 'own') {
     const p = db.own.find(x => x.id === me.id);
     if (!p) return;
@@ -906,9 +1090,16 @@ async function renderDetail() {
     paintDetailView();
     return;
   }
-  box.innerHTML = `<div class="spHero"><div></div></div>${skel(5)}`;
+  if (me.type === 'liked') {
+    me.data = { name:'Lieblingssongs', tracks: db.liked };
+    paintDetailView();
+    return;
+  }
+  box.innerHTML = me.type === 'genre'
+    ? `<div class="spGenreHero"><h1>${esc(me.id)}</h1><p>Playlists & Künstler</p></div>${skel(4)}`
+    : `<div class="spHero"><div></div></div>${skel(5)}`;
   try {
-    const d = await api({ mode:me.type, id:me.id });
+    const d = await detailReq(me.type, me.id);
     if (detail !== me) return;
     me.data = d;
     paintDetailView();
@@ -1241,7 +1432,8 @@ function like(t) {
     }
   });
   if (cur()?.id === t.id) $('nowLike').classList.toggle('liked', nowLiked);
-  if (tab === 'library' && libTab === 'Songs') renderLibrary();
+  if (tab === 'library') renderLibrary();
+  if (detail?.type === 'liked') { detail.data = { name:'Lieblingssongs', tracks: db.liked }; paintDetailView(); }
 }
 function insert(t, next_) {
   if (!queue.length) return play([t]);
@@ -1253,9 +1445,13 @@ const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data
 
 const A = {
   genre: e => { genre = e.dataset.name; renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
+  openGenre: e => openDetail('genre', e.dataset.name),
   reloadHome: () => renderHome(),
-  browse: e => { genre = e.dataset.name; renderHome(); setTab('home'); },
-  lib: e => { libTab = e.dataset.name; renderLibrary(); },
+  browse: e => openDetail('genre', e.dataset.name),
+  lib: e => { libTab = (libTab === e.dataset.name && libTab !== 'Alle') ? 'Alle' : e.dataset.name; renderLibrary(); },
+  toggleLibView: () => { libView = libView === 'list' ? 'grid' : 'list'; localStorage.setItem('youfy.libView', libView); renderLibrary(); },
+  toggleLibSort: () => { libSort = libSort === 'recent' ? 'alpha' : 'recent'; localStorage.setItem('youfy.libSort', libSort); renderLibrary(); },
+  goSearch: () => { setTab('search'); setTimeout(() => $('q').focus(), 220); },
   searchFor: e => { $('q').value = e.dataset.q; $('qClear').hidden = false; $('v-search').scrollTop = 0; doSearch(e.dataset.q, true); },
   retrySearch: () => doSearch($('q').value, false),
   delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); searchIdle(); },
@@ -1317,8 +1513,19 @@ const A = {
     if (tab === 'library') renderLibrary();
   },
   goLib: () => setTab('library'),
-  openLiked: () => { libTab = 'Songs'; setTab('library'); },
+  openLiked: () => openDetail('liked', 'liked'),
+  spotMenu: e => {
+    const p = items.get(e.dataset.id); if (!p) return;
+    const on = db.saved.some(x => x.id === p.id);
+    openSheet(`<div class="spSheetHead">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Playlist')}</span></div></div>`
+      + item('openPlFromSheet', 'library', 'Playlist öffnen', `data-id="${esc(p.id)}"`)
+      + item('playPlNow', 'play', 'Abspielen', `data-id="${esc(p.id)}"`)
+      + item('enqueuePlNow', 'queue', 'Zur Warteschlange hinzufügen', `data-id="${esc(p.id)}"`)
+      + item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(p.id)}"`, on ? 'saved' : ''));
+  },
+  openPlFromSheet: e => { const id = e.dataset.id; closeAllOverlays(() => openDetail('playlist', id)); },
   playPlNow: async e => {
+    if (e.closest('#sheet')) goBack();
     const id = e.dataset.id; toast('Lädt Playlist …');
     try {
       const d = await api({ mode:'playlist', id });
@@ -1327,6 +1534,7 @@ const A = {
     } catch (err) { toast(err.message); }
   },
   enqueuePlNow: async e => {
+    if (e.closest('#sheet')) goBack();
     const id = e.dataset.id;
     try {
       const d = await api({ mode:'playlist', id });
@@ -1340,6 +1548,9 @@ const A = {
     if (i < 0) db.saved.unshift(items.get(id)); else db.saved.splice(i, 1);
     save();
     if (e.closest('#sheet')) goBack();
+    document.querySelectorAll('#homeSpot [data-act="savePl"]').forEach(b => {
+      if (b.dataset.id === id) { b.classList.toggle('saved', i < 0); b.innerHTML = ic(i < 0 ? 'checkCircle' : 'plusCircle'); }
+    });
     if (detail?.type === 'playlist' && detail.data) paintDetailView();
     else if (e.classList.contains('spIconBtn')) { e.classList.toggle('saved', i < 0); e.innerHTML = ic(i < 0 ? 'checkCircle' : 'plusCircle'); }
     else e.innerHTML = i < 0 ? ic('check') + 'Gespeichert' : ic('plus') + 'Speichern';
@@ -1386,6 +1597,15 @@ const A = {
   detailMenu: () => {
     if (!detail?.data) return;
     const me = detail, d = me.data;
+    if (me.type === 'genre') return;
+    if (me.type === 'liked') {
+      openSheet(`<div class="spSheetHead"><span class="spLibArt" style="width:48px;height:48px"><span class="spLibHeart">${ic('heart')}</span></span><div class="meta"><b>Lieblingssongs</b><span>Playlist · ${db.liked.length} Songs</span></div></div>`
+        + item('shareDetail', 'share', 'Teilen')
+        + item('playAll', 'play', 'Abspielen', 'data-list="detail"')
+        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
+        + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"'));
+      return;
+    }
     if (me.type === 'own') return A.listMenu({ dataset: { id: me.id } });
     if (me.type === 'artist') {
       const on = db.follows.some(a => a.id === me.id);
@@ -1457,7 +1677,13 @@ function setTab(name) {
     if (name === 'queue') renderQueue();
     if (name === 'search' && !$('q').value.trim()) searchIdle();
   };
-  if (hadDetail) { applyTab(); goBack(); }
+  if (hadDetail) {
+    const extra = detailStack.length;
+    if (extra) layers.splice(-extra);
+    detailStack = [];
+    applyTab();
+    if (extra) history.go(-(extra + 1)); else goBack();
+  }
   else if (same) $('v-' + name).scrollTo({ top: 0, behavior: 'smooth' });
   else swapScreen(applyTab);
 }
