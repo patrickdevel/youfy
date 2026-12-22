@@ -545,7 +545,47 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .spCreateSubmit{height:48px;min-width:132px;padding:0 30px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800;transition:transform .15s,opacity .15s}
 .spCreateSubmit:active{transform:scale(.95)}
 .spCreateSubmit:disabled{opacity:.45}
-#toast{position:fixed;z-index:40;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
+/* Auth Gate & Cross-Device Login Alert */
+#authGate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 24px) 22px calc(var(--sab) + 28px);
+  background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto;overscroll-behavior:none}
+#authGate[hidden]{display:none!important}
+.authBox{width:min(400px,100%);display:flex;flex-direction:column}
+.authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:24px}
+.authBrand img{width:64px;height:64px;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.45);background:transparent}
+.authBrand h1{font-size:28px;font-weight:850;letter-spacing:-.6px;margin-top:14px}
+.authBrand p{font-size:14px;color:#b3b3bc;line-height:1.45;margin-top:8px;max-width:340px}
+.authTopRow{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.authBack{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;color:#fff;flex:none}
+.authBack:active{transform:scale(.9)}
+.authForm{display:flex;flex-direction:column;gap:12px}
+.authLbl{font-size:12.5px;font-weight:700;color:#d0d0d8;margin-bottom:-6px;padding-left:2px}
+.authIn{width:100%;height:50px;border-radius:12px;background:#222229;border:1px solid rgba(255,255,255,.1);padding:0 15px;font-size:15.5px;color:#fff;transition:border-color .18s}
+.authIn:focus{border-color:#1ed760;outline:none}
+.authIn.code{height:60px;font-size:28px;font-weight:850;letter-spacing:10px;text-align:center;font-variant-numeric:tabular-nums;padding:0 10px}
+.authErr{min-height:18px;font-size:13px;font-weight:600;color:#ff6b6b;line-height:1.35;text-align:center}
+.authPrimary{height:50px;border-radius:99px;background:#1ed760;color:#000;font-size:15.5px;font-weight:800;margin-top:4px;transition:transform .15s,opacity .15s}
+.authPrimary:active{transform:scale(.97)}
+.authPrimary:disabled{opacity:.55}
+.authSwitch{margin-top:16px;text-align:center;font-size:14px;color:#a7a7b0}
+.authSwitch button,.authAltBtn{color:#fff;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.authAltBtn{display:block;margin:10px auto 0;font-size:13.5px;color:#1ed760;text-decoration:none}
+.authLoading{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#b3b3bc;font-size:14px}
+.authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#1ed760;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#loginAlertModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:22px}
+#loginAlertModal[hidden]{display:none!important}
+.loginAlertCard{width:min(380px,100%);background:#202026;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:center}
+.loginAlertBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(30,215,96,.15);color:#1ed760;font-size:12px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.loginAlertCard h2{font-size:21px;font-weight:800;margin-top:12px}
+.loginAlertCard p{font-size:13.5px;color:#b8b8c2;line-height:1.45;margin-top:8px}
+.loginAlertCode{margin:16px 0 12px;padding:14px 12px;border-radius:14px;background:#141418;border:1.5px solid rgba(30,215,96,.45);font-size:34px;font-weight:850;letter-spacing:6px;color:#fff;font-variant-numeric:tabular-nums}
+.loginAlertWarn{font-size:12.5px!important;color:#9e9ea8!important;background:rgba(255,255,255,.04);padding:10px 12px;border-radius:10px}
+.loginAlertBtns{display:flex;gap:10px;margin-top:16px}
+.loginAlertBtns button{flex:1;height:44px;border-radius:99px;font-size:14px;font-weight:750}
+.loginAlertIgnore{background:rgba(255,255,255,.1);color:#fff}
+.loginAlertClose{background:#1ed760;color:#000}
+#toast{position:fixed;z-index:80;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
 #ytWrap iframe{width:1px;height:1px;border:0;pointer-events:none}
@@ -795,6 +835,94 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
     </div>
   </form>
 </div>
+<div id="authGate">
+  <div class="authBox">
+    <div id="authLoadingView" class="authLoading">
+      <div class="authBrand" style="margin-bottom:4px"><img src="icon.svg" alt="Youfy"></div>
+      <div class="authSpin"></div>
+      <span>Konto wird geladen …</span>
+    </div>
+
+    <div id="authRegisterView" hidden>
+      <div class="authBrand">
+        <img src="icon.svg" alt="Youfy">
+        <h1>Willkommen bei Youfy</h1>
+        <p>Erstelle dein Konto, um Playlists, Lieblingssongs, Künstler und deinen Verlauf auf all deinen Geräten zu speichern.</p>
+      </div>
+      <form class="authForm" id="regForm">
+        <label class="authLbl" for="regName">Name</label>
+        <input class="authIn" id="regName" maxlength="50" placeholder="z. B. Max" autocomplete="name" required>
+        <label class="authLbl" for="regUser">Benutzername</label>
+        <input class="authIn" id="regUser" maxlength="30" placeholder="z. B. max.music" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label class="authLbl" for="regPass">Passwort</label>
+        <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" autocomplete="new-password" required>
+        <div class="authErr" id="regErr"></div>
+        <button class="authPrimary" type="submit" id="regBtn">Konto erstellen</button>
+      </form>
+      <div class="authSwitch">Schon ein Konto? <button type="button" id="toLoginBtn">Anmelden</button></div>
+    </div>
+
+    <div id="authLoginUserView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToRegBtn" aria-label="Zurück"><span data-icon="back"></span></button>
+        <h2 style="font-size:22px;font-weight:800">Anmelden</h2>
+      </div>
+      <p class="hint" style="margin-bottom:16px">Gib deinen Benutzernamen ein, um dich auf diesem Gerät anzumelden.</p>
+      <form class="authForm" id="loginUserForm">
+        <label class="authLbl" for="loginUserIn">Benutzername</label>
+        <input class="authIn" id="loginUserIn" maxlength="30" placeholder="dein.benutzername" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <div class="authErr" id="loginUserErr"></div>
+        <button class="authPrimary" type="submit" id="loginUserBtn">Weiter</button>
+      </form>
+      <div class="authSwitch">Noch kein Konto? <button type="button" id="toRegBtn">Konto erstellen</button></div>
+    </div>
+
+    <div id="authLoginCodeView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToLoginUserFromCode" aria-label="Zurück"><span data-icon="back"></span></button>
+        <h2 style="font-size:22px;font-weight:800">Gerät bestätigen</h2>
+      </div>
+      <p class="hint" id="loginCodeHint" style="margin-bottom:16px"></p>
+      <form class="authForm" id="loginCodeForm">
+        <label class="authLbl" for="loginCodeIn">6-stelliger Bestätigungscode</label>
+        <input class="authIn code" id="loginCodeIn" inputmode="numeric" pattern="[0-9\s]{6,8}" maxlength="7" placeholder="000000" autocomplete="one-time-code" required>
+        <div class="authErr" id="loginCodeErr"></div>
+        <button class="authPrimary" type="submit" id="loginCodeBtn">Anmelden</button>
+      </form>
+      <button type="button" class="authAltBtn" id="switchToPassBtn">Stattdessen mit Passwort anmelden</button>
+    </div>
+
+    <div id="authLoginPassView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToLoginUserFromPass" aria-label="Zurück"><span data-icon="back"></span></button>
+        <h2 style="font-size:22px;font-weight:800">Passwort eingeben</h2>
+      </div>
+      <p class="hint" id="loginPassHint" style="margin-bottom:16px"></p>
+      <form class="authForm" id="loginPassForm">
+        <label class="authLbl" for="loginPassIn">Passwort</label>
+        <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" autocomplete="current-password" required>
+        <div class="authErr" id="loginPassErr"></div>
+        <button class="authPrimary" type="submit" id="loginPassBtn">Anmelden</button>
+      </form>
+      <button type="button" class="authAltBtn" id="switchToCodeBtn" hidden>Mit Geräte-Code anmelden</button>
+    </div>
+  </div>
+</div>
+
+<div id="loginAlertModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <span class="loginAlertBadge">Neue Anmeldung</span>
+    <h2>Anmeldeversuch</h2>
+    <p id="loginAlertDevice">Ein anderes Gerät möchte sich mit deinem Konto anmelden.</p>
+    <div class="loginAlertCode" id="loginAlertCode">000 000</div>
+    <p class="loginAlertWarn">Gib diesen Code auf dem neuen Gerät ein. Wenn du diese Anmeldung nicht gestartet hast, kannst du diesen Hinweis einfach ignorieren.</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
+      <button type="button" class="loginAlertClose" id="loginAlertCloseBtn">OK</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="glass" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="keep" loop preload="auto"></audio>
@@ -863,7 +991,10 @@ try {
     } else if (raw[k] !== undefined && Array.isArray(raw[k]) === Array.isArray(DEF[k]) && typeof raw[k] === typeof DEF[k]) db[k] = raw[k];
   }
 } catch (_) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) { toast('Speichern nicht möglich – Speicher voll?'); } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) { toast('Speichern nicht möglich – Speicher voll?'); }
+  window.YoufyFB?.scheduleSync?.();
+}
 function applyRuntimeSettings() { document.body.classList.toggle('reduce-motion', !!db.settings.reduceMotion); }
 applyRuntimeSettings();
 
@@ -2709,7 +2840,12 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); } catch (_) {} location.reload(); },
+  logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
+  logoutYes: async () => {
+    if ($('sheet').classList.contains('on')) goBack();
+    await window.YoufyFB?.logout?.();
+  },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
   repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); toast({ off:'Wiederholen aus', all:'Alles wiederholen', one:'Titel wiederholen' }[db.repeat]); }
 };
@@ -2717,6 +2853,7 @@ const A = {
 function closeDrawer() { document.body.classList.remove('drawer-open'); }
 let setSearchOpen = false, setQuery = '';
 const SET_GROUPS = [
+  { id:'account',  icon:'verified', title:'Konto & Geräte', sub:'Name • Benutzername • Cloud-Sync • Abmelden' },
   { id:'playback', icon:'speaker', title:'Wiedergabe', sub:'Autoplay • Zufall • Wiederholen • Hintergrund-Audio' },
   { id:'display',  icon:'music',   title:'Inhalte und Darstellung', sub:'Cover-Auflösung • Songtexte • Künstlerinfos • Animationen' },
   { id:'privacy',  icon:'lock',    title:'Datenschutz und Verlauf', sub:'Private Session • Hörverlauf • Suchverlauf' },
@@ -2767,7 +2904,13 @@ function openSettingsGroup(gid, refreshOnly = false) {
   const valRow = (act, title, desc, val) => `<button class="spSetOpt" data-act="${act}" data-group="${gid}">
     <div class="meta"><b>${esc(title)}</b><span>${esc(desc)}</span></div><span class="spSetVal">${esc(val)}</span></button>`;
   let html = '';
-  if (gid === 'playback') {
+  if (gid === 'account') {
+    const acc = window.YoufyFB?.getAccount?.() || {};
+    html = '<h2>Konto & Geräte</h2>'
+      + `<div class="spSetOpt"><div class="meta"><b>${esc(acc.displayName || 'Youfy Konto')}</b><span>@${esc(acc.username || '')} · Mit Firestore synchronisiert</span></div><span class="spSetVal">Aktiv</span></div>`
+      + `<div class="spSetOpt"><div class="meta"><b>Gespeicherte Inhalte</b><span>${db.own.length} Playlists · ${db.liked.length} Lieblingssongs · ${db.follows.length} Künstler</span></div><span class="spSetVal">Sync</span></div>`
+      + item('logoutConfirm', 'close', 'Auf diesem Gerät abmelden', '', 'danger');
+  } else if (gid === 'playback') {
     html = '<h2>Wiedergabe</h2>'
       + swRow('autoplay', 'Autoplay', 'Ähnliche Songs automatisch laden, wenn die Queue endet', s.autoplay)
       + swRow('keepAlive', 'Hintergrund-Audio stabilisieren', 'Hält den Audio-Kontext beim Verlassen der App aktiv', s.keepAlive !== false)
@@ -3065,8 +3208,659 @@ async function handleDeepLink() {
   }
 }
 
+/* ---------- Cloud-Hilfe für Firebase ---------- */
+window.__youfyAppBridge = {
+  getState: () => db,
+  applyRemoteState: (remote) => {
+    if (!remote || typeof remote !== 'object') return;
+    for (const k in DEF) {
+      if (k === 'settings' && remote.settings && typeof remote.settings === 'object') {
+        for (const sk in DEF_SET) if (typeof remote.settings[sk] === typeof DEF_SET[sk]) db.settings[sk] = remote.settings[sk];
+      } else if (remote[k] !== undefined && Array.isArray(remote[k]) === Array.isArray(DEF[k]) && typeof remote[k] === typeof DEF[k]) {
+        db[k] = remote[k];
+      }
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {}
+    applyRuntimeSettings();
+    modes();
+    refresh();
+    if ($('v-settings').classList.contains('on')) renderSettings();
+  },
+  resetLocalState: () => {
+    A.clearQueue();
+    db = { ...DEF, settings: { ...DEF_SET } };
+    try { localStorage.removeItem(KEY); } catch (_) {}
+    ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
+    document.body.classList.remove('drawer-open', 'create-open');
+    detail = null; detailStack = []; layers.length = 0;
+    applyRuntimeSettings();
+    modes();
+    refresh();
+    setTab('home');
+  },
+  toast,
+  onSignedIn: () => {
+    modes(); setPlaying(); renderHome(); renderQueue(); handleDeepLink();
+  }
+};
+
 /* ---------- Start ---------- */
-modes(); setPlaying(); renderHome(); renderQueue(); handleDeepLink();
+modes(); setPlaying(); renderHome(); renderQueue();
+</script>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc,
+  collection, query, where, limit, onSnapshot, writeBatch, runTransaction,
+  serverTimestamp, increment
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCNjWuAW3u2ifQYWJW4hp9bmt8scfsdOVY",
+  authDomain: "youfymusic.firebaseapp.com",
+  projectId: "youfymusic",
+  storageBucket: "youfymusic.firebasestorage.app",
+  messagingSenderId: "360797000723",
+  appId: "1:360797000723:web:dd3d6175a1b7e9ac179be6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const fsDb = getFirestore(app);
+
+const ACC_KEY = 'youfy.account';
+const OperationType = { CREATE:'create', UPDATE:'update', DELETE:'delete', LIST:'list', GET:'get', WRITE:'write' };
+
+function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo: (auth.currentUser?.providerData || []).map(p => ({ providerId: p.providerId, email: p.email }))
+    },
+    operationType,
+    path
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  return errInfo;
+}
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(fsDb, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+const $ = id => document.getElementById(id);
+const views = ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView'];
+function showAuthView(id) {
+  $('authGate').hidden = false;
+  for (const v of views) $(v).hidden = v !== id;
+  for (const e of ['regErr', 'loginUserErr', 'loginCodeErr', 'loginPassErr']) $(e).textContent = '';
+}
+
+function getDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  let os = 'Gerät';
+  if (/Android/i.test(ua)) os = 'Android';
+  else if (/iPhone|iPad/i.test(ua)) os = 'iOS';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac/i.test(ua)) os = 'Mac';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+  let br = 'Browser';
+  if (/Edg/i.test(ua)) br = 'Edge';
+  else if (/Chrome/i.test(ua)) br = 'Chrome';
+  else if (/Safari/i.test(ua)) br = 'Safari';
+  else if (/Firefox/i.test(ua)) br = 'Firefox';
+  return `${br} auf ${os}`.slice(0, 80);
+}
+
+function randomHex(bytesLen) {
+  const arr = new Uint8Array(bytesLen);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function pbkdf2Hex(password, salt) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' },
+    keyMat,
+    256
+  );
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function stripUndef(val) {
+  if (Array.isArray(val)) return val.map(stripUndef);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v !== undefined) out[k] = stripUndef(v);
+    }
+    return out;
+  }
+  return val;
+}
+
+function buildLibraryPayload(state) {
+  return {
+    liked: stripUndef((state.liked || []).slice(0, 500)),
+    follows: stripUndef((state.follows || []).slice(0, 200)),
+    saved: stripUndef((state.saved || []).slice(0, 200)),
+    own: stripUndef((state.own || []).slice(0, 100)),
+    history: stripUndef((state.history || []).slice(0, 50)),
+    recent: stripUndef((state.recent || []).slice(0, 60)),
+    shuffle: !!state.shuffle,
+    repeat: ['off', 'all', 'one'].includes(state.repeat) ? state.repeat : 'off',
+    settings: stripUndef(state.settings || {})
+  };
+}
+
+let currentAccount = null;
+let pendingLogin = null;
+let unsubAccount = null;
+let unsubRequests = null;
+let syncTimer = 0;
+let applyingRemote = false;
+let currentAlertReqId = null;
+const dismissedReqIds = new Set();
+
+function saveLocalAccount(acc) {
+  currentAccount = acc;
+  try {
+    if (acc) localStorage.setItem(ACC_KEY, JSON.stringify(acc));
+    else localStorage.removeItem(ACC_KEY);
+  } catch (_) {}
+}
+
+function stopListeners() {
+  clearTimeout(syncTimer);
+  if (unsubAccount) { unsubAccount(); unsubAccount = null; }
+  if (unsubRequests) { unsubRequests(); unsubRequests = null; }
+  $('loginAlertModal').hidden = true;
+  currentAlertReqId = null;
+}
+
+async function ensureAnonUser() {
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
+
+function attachAccountListeners(acc) {
+  stopListeners();
+  const uid = auth.currentUser?.uid;
+  if (!uid || !acc?.accountId) return;
+
+  const accRef = doc(fsDb, 'accounts', acc.accountId);
+  unsubAccount = onSnapshot(accRef, (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    if (data.displayName && data.displayName !== acc.displayName) {
+      saveLocalAccount({ ...acc, displayName: data.displayName });
+    }
+    applyingRemote = true;
+    try { window.__youfyAppBridge.applyRemoteState(data); } finally { applyingRemote = false; }
+  }, (err) => {
+    handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}`);
+  });
+
+  const reqQuery = query(
+    collection(fsDb, 'accounts', acc.accountId, 'loginRequests'),
+    where('status', 'in', ['pending', 'ready']),
+    limit(5)
+  );
+  unsubRequests = onSnapshot(reqQuery, async (snap) => {
+    let activeReq = null;
+    for (const d of snap.docs) {
+      const data = d.data();
+      if (data.requesterUid === uid || dismissedReqIds.has(d.id)) continue;
+      if (data.status === 'pending') {
+        const reqRef = doc(fsDb, 'accounts', acc.accountId, 'loginRequests', d.id);
+        try {
+          const newCode = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+          const codeHash = await sha256Hex(newCode);
+          await runTransaction(fsDb, async (tx) => {
+            const fresh = await tx.get(reqRef);
+            if (!fresh.exists() || fresh.data().status !== 'pending') return;
+            tx.update(reqRef, {
+              status: 'ready',
+              code: newCode,
+              codeHash,
+              respondedBy: uid,
+              updatedAt: serverTimestamp()
+            });
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `accounts/${acc.accountId}/loginRequests/${d.id}`);
+        }
+        return;
+      }
+      if (data.status === 'ready' && data.code) {
+        activeReq = { id: d.id, ...data };
+        break;
+      }
+    }
+    if (activeReq) {
+      currentAlertReqId = activeReq.id;
+      $('loginAlertDevice').textContent = `Ein anderes Gerät (${activeReq.deviceLabel || 'Unbekannt'}) möchte sich bei deinem Konto anmelden.`;
+      $('loginAlertCode').textContent = `${activeReq.code.slice(0, 3)} ${activeReq.code.slice(3)}`;
+      $('loginAlertModal').hidden = false;
+    } else {
+      $('loginAlertModal').hidden = true;
+      currentAlertReqId = null;
+    }
+  }, (err) => {
+    handleFirestoreError(err, OperationType.LIST, `accounts/${acc.accountId}/loginRequests`);
+  });
+}
+
+function enterApp(acc) {
+  saveLocalAccount(acc);
+  $('authGate').hidden = true;
+  attachAccountListeners(acc);
+  window.__youfyAppBridge.onSignedIn();
+}
+
+function scheduleSync() {
+  if (applyingRemote || !currentAccount?.accountId || !auth.currentUser) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    if (!currentAccount?.accountId || !auth.currentUser) return;
+    const path = `accounts/${currentAccount.accountId}`;
+    try {
+      const payload = buildLibraryPayload(window.__youfyAppBridge.getState());
+      await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId), {
+        ...payload,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  }, 600);
+}
+
+async function completeLogin(accountId, username, displayName, cleanupReqId = '') {
+  const accSnap = await getDoc(doc(fsDb, 'accounts', accountId));
+  if (!accSnap.exists()) throw new Error('Konto konnte nicht geladen werden.');
+  const accData = accSnap.data();
+
+  applyingRemote = true;
+  try { window.__youfyAppBridge.applyRemoteState(accData); } finally { applyingRemote = false; }
+
+  const uid = auth.currentUser?.uid;
+  try {
+    if (uid) {
+      await updateDoc(doc(fsDb, 'accounts', accountId, 'sessions', uid), {
+        proof: '',
+        lastSeen: serverTimestamp()
+      });
+    }
+    await updateDoc(doc(fsDb, 'usernames', username), {
+      activeDeviceCount: increment(1),
+      updatedAt: serverTimestamp()
+    });
+    if (cleanupReqId) {
+      await deleteDoc(doc(fsDb, 'accounts', accountId, 'loginRequests', cleanupReqId));
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `usernames/${username}`);
+  }
+
+  enterApp({ accountId, username, displayName: accData.displayName || displayName });
+  window.__youfyAppBridge.toast(`Willkommen zurück, ${accData.displayName || displayName}!`);
+}
+
+async function logout() {
+  const acc = currentAccount;
+  const uid = auth.currentUser?.uid;
+  stopListeners();
+  if (acc && uid) {
+    try {
+      const uRef = doc(fsDb, 'usernames', acc.username);
+      await runTransaction(fsDb, async (tx) => {
+        const uSnap = await tx.get(uRef);
+        if (!uSnap.exists()) return;
+        const curCount = Number(uSnap.data().activeDeviceCount || 0);
+        tx.update(uRef, {
+          activeDeviceCount: Math.max(0, curCount - 1),
+          updatedAt: serverTimestamp()
+        });
+      });
+    } catch (_) {}
+    try {
+      await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'sessions', uid));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `accounts/${acc.accountId}/sessions/${uid}`);
+    }
+  }
+  saveLocalAccount(null);
+  pendingLogin = null;
+  dismissedReqIds.clear();
+  for (const id of ['regName', 'regUser', 'regPass', 'loginUserIn', 'loginCodeIn', 'loginPassIn']) {
+    if ($(id)) $(id).value = '';
+  }
+  window.__youfyAppBridge.resetLocalState();
+  showAuthView('authRegisterView');
+}
+
+window.YoufyFB = {
+  scheduleSync,
+  logout,
+  getAccount: () => currentAccount
+};
+
+/* ---------- UI Event Handlers ---------- */
+$('toLoginBtn').onclick = () => showAuthView('authLoginUserView');
+$('toRegBtn').onclick = () => showAuthView('authRegisterView');
+$('backToRegBtn').onclick = () => showAuthView('authRegisterView');
+$('backToLoginUserFromCode').onclick = () => showAuthView('authLoginUserView');
+$('backToLoginUserFromPass').onclick = () => showAuthView('authLoginUserView');
+
+$('switchToPassBtn').onclick = () => {
+  if (!pendingLogin) return;
+  $('loginPassHint').textContent = `Melde dich mit deinem Passwort für @${pendingLogin.username} an.`;
+  $('switchToCodeBtn').hidden = !(pendingLogin.activeDeviceCount > 0 && pendingLogin.reqId);
+  $('loginPassIn').value = '';
+  showAuthView('authLoginPassView');
+  setTimeout(() => $('loginPassIn').focus(), 40);
+};
+
+$('switchToCodeBtn').onclick = () => {
+  if (!pendingLogin) return;
+  $('loginCodeIn').value = '';
+  showAuthView('authLoginCodeView');
+  setTimeout(() => $('loginCodeIn').focus(), 40);
+};
+
+$('loginAlertIgnoreBtn').onclick = async () => {
+  const reqId = currentAlertReqId;
+  if (!reqId || !currentAccount) return;
+  dismissedReqIds.add(reqId);
+  $('loginAlertModal').hidden = true;
+  currentAlertReqId = null;
+  try {
+    await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId, 'loginRequests', reqId), {
+      status: 'ignored',
+      updatedAt: serverTimestamp()
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `accounts/${currentAccount.accountId}/loginRequests/${reqId}`);
+  }
+};
+
+$('loginAlertCloseBtn').onclick = () => {
+  if (currentAlertReqId) dismissedReqIds.add(currentAlertReqId);
+  $('loginAlertModal').hidden = true;
+  currentAlertReqId = null;
+};
+
+$('regForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('regBtn'), errBox = $('regErr');
+  errBox.textContent = '';
+  const displayName = $('regName').value.trim();
+  const username = $('regUser').value.trim().toLowerCase();
+  const password = $('regPass').value;
+
+  if (!displayName) { errBox.textContent = 'Bitte gib deinen Namen ein.'; return; }
+  if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+    errBox.textContent = 'Benutzername: 3–30 Zeichen (nur a–z, 0–9, ., _, -).';
+    return;
+  }
+  if (password.length < 6) {
+    errBox.textContent = 'Passwort muss mindestens 6 Zeichen lang sein.';
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const user = await ensureAnonUser();
+    const uSnap = await getDoc(doc(fsDb, 'usernames', username));
+    if (uSnap.exists()) {
+      errBox.textContent = 'Dieser Benutzername ist bereits vergeben.';
+      return;
+    }
+
+    const accountId = 'acc_' + randomHex(12);
+    const salt = randomHex(16);
+    const derived = await pbkdf2Hex(password, salt);
+    const passHash = await sha256Hex(derived);
+    const lib = buildLibraryPayload(window.__youfyAppBridge.getState());
+    const batch = writeBatch(fsDb);
+
+    batch.set(doc(fsDb, 'usernames', username), {
+      accountId,
+      username,
+      displayName,
+      salt,
+      activeDeviceCount: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(fsDb, 'accounts', accountId), {
+      accountId,
+      username,
+      displayName,
+      ...lib,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(fsDb, 'accounts', accountId, 'private', 'auth'), {
+      passHash,
+      createdAt: serverTimestamp()
+    });
+    batch.set(doc(fsDb, 'accounts', accountId, 'sessions', user.uid), {
+      uid: user.uid,
+      authMethod: 'register',
+      deviceLabel: getDeviceLabel(),
+      createdAt: serverTimestamp(),
+      lastSeen: serverTimestamp()
+    });
+
+    await batch.commit();
+    enterApp({ accountId, username, displayName });
+    window.__youfyAppBridge.toast(`Willkommen bei Youfy, ${displayName}!`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `accounts/${username}`);
+    errBox.textContent = err?.code === 'auth/operation-not-allowed'
+      ? 'Anonyme Anmeldung ist in Firebase Authentication noch nicht aktiviert.'
+      : 'Konto konnte nicht erstellt werden. Prüfe Verbindung & Firebase-Regeln.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('loginUserForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('loginUserBtn'), errBox = $('loginUserErr');
+  errBox.textContent = '';
+  const username = $('loginUserIn').value.trim().toLowerCase();
+  if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+    errBox.textContent = 'Bitte gib einen gültigen Benutzernamen ein.';
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const user = await ensureAnonUser();
+    const uSnap = await getDoc(doc(fsDb, 'usernames', username));
+    if (!uSnap.exists()) {
+      errBox.textContent = 'Kein Konto mit diesem Benutzernamen gefunden.';
+      return;
+    }
+    const uData = uSnap.data();
+    pendingLogin = {
+      accountId: uData.accountId,
+      username: uData.username,
+      displayName: uData.displayName,
+      salt: uData.salt,
+      activeDeviceCount: Number(uData.activeDeviceCount || 0),
+      reqId: ''
+    };
+
+    if (pendingLogin.activeDeviceCount > 0) {
+      const reqId = 'req_' + randomHex(10);
+      await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'loginRequests', reqId), {
+        requesterUid: user.uid,
+        deviceLabel: getDeviceLabel(),
+        status: 'pending',
+        code: '',
+        codeHash: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      pendingLogin.reqId = reqId;
+      $('loginCodeHint').textContent = `Hallo ${pendingLogin.displayName}! Auf deinen angemeldeten Geräten erscheint ein Popup mit einem 6-stelligen Code.`;
+      $('loginCodeIn').value = '';
+      showAuthView('authLoginCodeView');
+      setTimeout(() => $('loginCodeIn').focus(), 40);
+    } else {
+      $('loginPassHint').textContent = `Kein aktives Gerät gefunden. Gib dein Passwort für @${pendingLogin.username} ein.`;
+      $('switchToCodeBtn').hidden = true;
+      $('loginPassIn').value = '';
+      showAuthView('authLoginPassView');
+      setTimeout(() => $('loginPassIn').focus(), 40);
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `usernames/${username}`);
+    errBox.textContent = 'Anmeldung fehlgeschlagen. Prüfe Verbindung & Firebase-Regeln.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('loginCodeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!pendingLogin?.reqId) return;
+  const btn = $('loginCodeBtn'), errBox = $('loginCodeErr');
+  errBox.textContent = '';
+  const code = $('loginCodeIn').value.replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(code)) {
+    errBox.textContent = 'Bitte gib den 6-stelligen Zahlencode ein.';
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const user = await ensureAnonUser();
+    const sessPath = `accounts/${pendingLogin.accountId}/sessions/${user.uid}`;
+    try { await deleteDoc(doc(fsDb, sessPath)); } catch (_) {}
+    await setDoc(doc(fsDb, sessPath), {
+      uid: user.uid,
+      authMethod: 'code',
+      reqId: pendingLogin.reqId,
+      proof: code,
+      deviceLabel: getDeviceLabel(),
+      createdAt: serverTimestamp(),
+      lastSeen: serverTimestamp()
+    });
+    await completeLogin(pendingLogin.accountId, pendingLogin.username, pendingLogin.displayName, pendingLogin.reqId);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `accounts/${pendingLogin.accountId}/sessions`);
+    errBox.textContent = 'Code ungültig oder abgelaufen. Prüfe das andere Gerät oder nutze dein Passwort.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('loginPassForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!pendingLogin) return;
+  const btn = $('loginPassBtn'), errBox = $('loginPassErr');
+  errBox.textContent = '';
+  const password = $('loginPassIn').value;
+  if (!password) {
+    errBox.textContent = 'Bitte gib dein Passwort ein.';
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const user = await ensureAnonUser();
+    const derived = await pbkdf2Hex(password, pendingLogin.salt);
+    const sessPath = `accounts/${pendingLogin.accountId}/sessions/${user.uid}`;
+    try { await deleteDoc(doc(fsDb, sessPath)); } catch (_) {}
+    await setDoc(doc(fsDb, sessPath), {
+      uid: user.uid,
+      authMethod: 'password',
+      proof: derived,
+      deviceLabel: getDeviceLabel(),
+      createdAt: serverTimestamp(),
+      lastSeen: serverTimestamp()
+    });
+    await completeLogin(pendingLogin.accountId, pendingLogin.username, pendingLogin.displayName, pendingLogin.reqId);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `accounts/${pendingLogin.accountId}/sessions`);
+    errBox.textContent = 'Falsches Passwort.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+/* ---------- Boot & Auth State ---------- */
+let booted = false;
+showAuthView('authLoadingView');
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    try {
+      await signInAnonymously(auth);
+    } catch (err) {
+      console.error('Anonymous auth failed:', err);
+      showAuthView('authRegisterView');
+      $('regErr').textContent = 'Bitte aktiviere „Anonym“ unter Firebase Authentication → Anmeldemethode.';
+    }
+    return;
+  }
+  if (booted) return;
+  booted = true;
+  testConnection();
+
+  let savedAcc = null;
+  try { savedAcc = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
+
+  if (savedAcc?.accountId && savedAcc?.username) {
+    try {
+      const sessSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId, 'sessions', user.uid));
+      if (sessSnap.exists()) {
+        const accSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId));
+        if (accSnap.exists()) {
+          applyingRemote = true;
+          try { window.__youfyAppBridge.applyRemoteState(accSnap.data()); } finally { applyingRemote = false; }
+          enterApp({
+            accountId: savedAcc.accountId,
+            username: savedAcc.username,
+            displayName: accSnap.data().displayName || savedAcc.displayName
+          });
+          return;
+        }
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, `accounts/${savedAcc.accountId}/sessions/${user.uid}`);
+    }
+    saveLocalAccount(null);
+  }
+
+  showAuthView('authRegisterView');
+});
 </script>
 </body>
 </html>

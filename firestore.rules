@@ -1,0 +1,246 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(u) {
+      return u is string && u.size() >= 3 && u.size() <= 30 && u.matches('^[a-z0-9_.-]+$') && !u.matches('^__.*__$');
+    }
+
+    function isAccountMember(accountId) {
+      return isSignedIn()
+        && isValidId(accountId)
+        && exists(/databases/$(database)/documents/accounts/$(accountId)/sessions/$(request.auth.uid));
+    }
+
+    function isValidUsernameDoc(data) {
+      return data.keys().hasAll(['accountId', 'username', 'displayName', 'salt', 'activeDeviceCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['accountId', 'username', 'displayName', 'salt', 'activeDeviceCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.accountId)
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+        && data.activeDeviceCount is int && data.activeDeviceCount >= 0 && data.activeDeviceCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccountDoc(data) {
+      return data.keys().hasAll([
+          'accountId', 'username', 'displayName',
+          'liked', 'follows', 'saved', 'own', 'history', 'recent',
+          'shuffle', 'repeat', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountId', 'username', 'displayName',
+          'liked', 'follows', 'saved', 'own', 'history', 'recent',
+          'shuffle', 'repeat', 'settings', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.accountId)
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.liked is list && data.liked.size() <= 500
+        && data.follows is list && data.follows.size() <= 200
+        && data.saved is list && data.saved.size() <= 200
+        && data.own is list && data.own.size() <= 100
+        && data.history is list && data.history.size() <= 50
+        && data.recent is list && data.recent.size() <= 60
+        && data.shuffle is bool
+        && data.repeat in ['off', 'all', 'one']
+        && data.settings is map && data.settings.keys().size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAuth(data) {
+      return data.keys().hasAll(['passHash', 'createdAt'])
+        && data.keys().hasOnly(['passHash', 'createdAt'])
+        && data.passHash is string && data.passHash.size() == 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSessionCreate(data) {
+      return data.keys().hasAll(['uid', 'authMethod', 'deviceLabel', 'createdAt', 'lastSeen'])
+        && data.keys().hasOnly(['uid', 'authMethod', 'deviceLabel', 'reqId', 'proof', 'createdAt', 'lastSeen'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.authMethod in ['register', 'password', 'code']
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80
+        && (!('reqId' in data) || (data.reqId is string && data.reqId.size() <= 64))
+        && (!('proof' in data) || (data.proof is string && data.proof.size() <= 64))
+        && data.createdAt is timestamp
+        && data.lastSeen is timestamp;
+    }
+
+    function isValidPasswordProof(accountId, data) {
+      return data.authMethod == 'password'
+        && ('proof' in data) && data.proof is string && data.proof.size() == 64
+        && hashing.sha256(data.proof).toHexString().lower()
+          == get(/databases/$(database)/documents/accounts/$(accountId)/private/auth).data.passHash;
+    }
+
+    function isValidCodeProof(accountId, data) {
+      let reqDoc = get(/databases/$(database)/documents/accounts/$(accountId)/loginRequests/$(data.reqId));
+      return ('proof' in data) && data.proof is string && data.proof.size() == 6
+        && reqDoc.data.requesterUid == request.auth.uid
+        && reqDoc.data.status == 'ready'
+        && hashing.sha256(data.proof).toHexString().lower() == reqDoc.data.codeHash;
+    }
+
+    function isValidLoginRequest(data) {
+      return data.keys().hasAll(['requesterUid', 'deviceLabel', 'status', 'code', 'codeHash', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['requesterUid', 'deviceLabel', 'status', 'code', 'codeHash', 'respondedBy', 'createdAt', 'updatedAt'])
+        && data.requesterUid is string && data.requesterUid.size() >= 1 && data.requesterUid.size() <= 128
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80
+        && data.status in ['pending', 'ready', 'used', 'ignored']
+        && data.code is string && data.code.size() <= 6
+        && data.codeHash is string && data.codeHash.size() <= 64
+        && (!('respondedBy' in data) || (data.respondedBy is string && data.respondedBy.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connectivity check path
+    match /test/{docId} {
+      allow get: if isSignedIn();
+    }
+
+    // Username lookup: exact get only (no list scraping)
+    match /usernames/{username} {
+      allow get: if isSignedIn() && isValidUsername(username);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && !exists(/databases/$(database)/documents/usernames/$(username))
+        && isValidUsernameDoc(incoming())
+        && incoming().username == username
+        && incoming().activeDeviceCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/accounts/$(incoming().accountId)/sessions/$(request.auth.uid));
+      allow update: if isAccountMember(existing().accountId)
+        && isValidUsernameDoc(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['activeDeviceCount', 'displayName', 'updatedAt'])
+        && incoming().accountId == existing().accountId
+        && incoming().username == existing().username
+        && incoming().salt == existing().salt
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // User accounts & synced Youfy library
+    match /accounts/{accountId} {
+      allow get: if isAccountMember(accountId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(accountId)
+        && !exists(/databases/$(database)/documents/accounts/$(accountId))
+        && isValidAccountDoc(incoming())
+        && incoming().accountId == accountId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/accounts/$(accountId)/sessions/$(request.auth.uid));
+      allow update: if isAccountMember(accountId)
+        && isValidAccountDoc(incoming())
+        && incoming().accountId == existing().accountId
+        && incoming().username == existing().username
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'liked', 'follows', 'saved', 'own',
+          'history', 'recent', 'shuffle', 'repeat', 'settings', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Write-only password hash
+      match /private/{docId} {
+        allow read: if false;
+        allow create: if isSignedIn()
+          && docId == 'auth'
+          && !exists(/databases/$(database)/documents/accounts/$(accountId)/private/auth)
+          && isValidPrivateAuth(incoming())
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/accounts/$(accountId)/sessions/$(request.auth.uid));
+        allow update, delete: if false;
+      }
+
+      // Authorized device sessions (Firebase Anonymous Auth UIDs)
+      match /sessions/{sessionUid} {
+        allow get: if isSignedIn() && (sessionUid == request.auth.uid || isAccountMember(accountId));
+        allow list: if isAccountMember(accountId);
+        allow create: if isSignedIn()
+          && isValidId(accountId)
+          && sessionUid == request.auth.uid
+          && isValidSessionCreate(incoming())
+          && incoming().createdAt == request.time
+          && incoming().lastSeen == request.time
+          && (
+            (incoming().authMethod == 'register'
+              && !exists(/databases/$(database)/documents/accounts/$(accountId))
+              && existsAfter(/databases/$(database)/documents/accounts/$(accountId)))
+            || (incoming().authMethod == 'password' && isValidPasswordProof(accountId, incoming()))
+            || (incoming().authMethod == 'code'
+              && ('reqId' in incoming())
+              && isValidId(incoming().reqId)
+              && exists(/databases/$(database)/documents/accounts/$(accountId)/loginRequests/$(incoming().reqId))
+              && isValidCodeProof(accountId, incoming()))
+          );
+        allow update: if isSignedIn()
+          && sessionUid == request.auth.uid
+          && isAccountMember(accountId)
+          && isValidSessionCreate(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['proof', 'lastSeen', 'deviceLabel'])
+          && incoming().uid == existing().uid
+          && incoming().authMethod == existing().authMethod
+          && incoming().createdAt == existing().createdAt
+          && (!('proof' in incoming()) || incoming().proof == '')
+          && incoming().lastSeen == request.time;
+        allow delete: if isSignedIn() && (sessionUid == request.auth.uid || isAccountMember(accountId));
+      }
+
+      // Cross-device login verification requests
+      match /loginRequests/{requestId} {
+        allow get, list: if isAccountMember(accountId);
+        allow create: if isSignedIn()
+          && isValidId(accountId)
+          && isValidId(requestId)
+          && exists(/databases/$(database)/documents/accounts/$(accountId))
+          && isValidLoginRequest(incoming())
+          && incoming().requesterUid == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().code == ''
+          && incoming().codeHash == ''
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isAccountMember(accountId)
+          && isValidLoginRequest(incoming())
+          && existing().status in ['pending', 'ready']
+          && incoming().requesterUid == existing().requesterUid
+          && incoming().deviceLabel == existing().deviceLabel
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'code', 'codeHash', 'respondedBy', 'updatedAt']);
+        allow delete: if isAccountMember(accountId);
+      }
+    }
+  }
+}
