@@ -32,6 +32,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/accounts/$(accountId)/sessions/$(request.auth.uid));
     }
 
+    function hasUidMap() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/uidMap/$(request.auth.uid));
+    }
+
+    function callerAccountId() {
+      return get(/databases/$(database)/documents/uidMap/$(request.auth.uid)).data.accountId;
+    }
+
     function isValidUsernameDoc(data) {
       return data.keys().hasAll(['accountId', 'username', 'displayName', 'salt', 'activeDeviceCount', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['accountId', 'username', 'displayName', 'salt', 'activeDeviceCount', 'createdAt', 'updatedAt'])
@@ -118,9 +127,88 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidFriendDoc(data, friendAccountId) {
+      return data.keys().hasAll(['accountId', 'username', 'displayName', 'inviteId', 'createdAt'])
+        && data.keys().hasOnly(['accountId', 'username', 'displayName', 'inviteId', 'createdAt'])
+        && data.accountId == friendAccountId
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && isValidId(data.inviteId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInviteFor(inviteId, targetAccountId) {
+      return isValidId(inviteId)
+        && exists(/databases/$(database)/documents/friendInvites/$(inviteId))
+        && get(/databases/$(database)/documents/friendInvites/$(inviteId)).data.fromAccountId == targetAccountId
+        && get(/databases/$(database)/documents/friendInvites/$(inviteId)).data.status == 'active';
+    }
+
+    function isValidActivityDoc(data, accountId) {
+      return data.keys().hasAll(['accountId', 'username', 'displayName', 'playing', 'track', 'updatedAt'])
+        && data.keys().hasOnly(['accountId', 'username', 'displayName', 'playing', 'track', 'updatedAt'])
+        && data.accountId == accountId
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.playing is bool
+        && (data.track == null || (
+          data.track is map
+          && data.track.keys().hasAll(['id', 'title', 'artist', 'cover'])
+          && data.track.keys().hasOnly(['id', 'title', 'artist', 'cover'])
+          && data.track.id is string && data.track.id.size() >= 1 && data.track.id.size() <= 64
+          && data.track.title is string && data.track.title.size() <= 160
+          && data.track.artist is string && data.track.artist.size() <= 160
+          && data.track.cover is string && data.track.cover.size() <= 500
+        ))
+        && data.updatedAt is timestamp;
+    }
+
     // Connectivity check path
     match /test/{docId} {
       allow get: if isSignedIn();
+    }
+
+    // Maps an anonymous Auth UID to its currently active Youfy accountId
+    match /uidMap/{uid} {
+      allow get: if isSignedIn() && uid == request.auth.uid;
+      allow list: if false;
+      allow create, update: if isSignedIn()
+        && uid == request.auth.uid
+        && incoming().keys().hasAll(['accountId', 'updatedAt'])
+        && incoming().keys().hasOnly(['accountId', 'updatedAt'])
+        && isValidId(incoming().accountId)
+        && isAccountMember(incoming().accountId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && uid == request.auth.uid;
+    }
+
+    // Shareable friend activity invites
+    match /friendInvites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(inviteId)
+        && incoming().keys().hasAll(['inviteId', 'fromAccountId', 'fromUsername', 'fromDisplayName', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['inviteId', 'fromAccountId', 'fromUsername', 'fromDisplayName', 'status', 'createdAt'])
+        && incoming().inviteId == inviteId
+        && isAccountMember(incoming().fromAccountId)
+        && isValidUsername(incoming().fromUsername)
+        && incoming().fromDisplayName is string && incoming().fromDisplayName.size() >= 1 && incoming().fromDisplayName.size() <= 50
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAccountMember(existing().fromAccountId);
+    }
+
+    // Real-time friend listening activity (only visible to self & accepted friends)
+    match /activity/{accountId} {
+      allow get: if isAccountMember(accountId)
+        || (hasUidMap() && exists(/databases/$(database)/documents/accounts/$(accountId)/friends/$(callerAccountId())));
+      allow list: if false;
+      allow create, update: if isAccountMember(accountId)
+        && isValidActivityDoc(incoming(), accountId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isAccountMember(accountId);
     }
 
     // Username lookup: exact get only (no list scraping)
@@ -170,6 +258,28 @@ service cloud.firestore {
           'history', 'recent', 'shuffle', 'repeat', 'settings', 'updatedAt'
         ]);
       allow delete: if false;
+
+      // Accepted friends for sharing listening activity
+      match /friends/{friendAccountId} {
+        allow get, list: if isAccountMember(accountId);
+        allow create: if isSignedIn()
+          && isValidId(accountId)
+          && isValidId(friendAccountId)
+          && accountId != friendAccountId
+          && isValidFriendDoc(incoming(), friendAccountId)
+          && incoming().createdAt == request.time
+          && (
+            isAccountMember(accountId)
+            || (hasUidMap()
+              && friendAccountId == callerAccountId()
+              && isValidInviteFor(incoming().inviteId, accountId))
+          );
+        allow update: if isAccountMember(accountId)
+          && isValidFriendDoc(incoming(), friendAccountId)
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isAccountMember(accountId)
+          || (hasUidMap() && friendAccountId == callerAccountId());
+      }
 
       // Write-only password hash
       match /private/{docId} {

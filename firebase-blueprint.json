@@ -176,6 +176,47 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["requesterUid", "deviceLabel", "status", "code", "codeHash", "createdAt", "updatedAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Accepted friend link allowing mutual listening activity visibility.",
+      "type": "object",
+      "properties": {
+        "accountId": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "inviteId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountId", "username", "displayName", "inviteId", "createdAt"]
+    },
+    "FriendInvite": {
+      "title": "FriendInvite",
+      "description": "Shareable friend activity invitation link document.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string" },
+        "fromAccountId": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromDisplayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["active"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteId", "fromAccountId", "fromUsername", "fromDisplayName", "status", "createdAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Current or last played track shared with accepted friends.",
+      "type": "object",
+      "properties": {
+        "accountId": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "playing": { "type": "boolean" },
+        "track": { "type": ["object", "null"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountId", "username", "displayName", "playing", "track", "updatedAt"]
     }
   },
   "firestore": {
@@ -183,9 +224,24 @@
       "schema": { "$ref": "#/entities/UsernameIndex" },
       "description": "Maps normalized usernames to account metadata and active device count."
     },
+    "/uidMap/{uid}": {
+      "description": "Maps an anonymous Auth UID to its active accountId for friend rule verification."
+    },
+    "/friendInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/FriendInvite" },
+      "description": "Shareable friend activity invites."
+    },
+    "/activity/{accountId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Real-time listening activity readable by accepted friends."
+    },
     "/accounts/{accountId}": {
       "schema": { "$ref": "#/entities/Account" },
       "description": "Stores account profile and synced Youfy playlists, liked songs, follows, search history, and recently played tracks."
+    },
+    "/accounts/{accountId}/friends/{friendAccountId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Accepted friends for an account."
     },
     "/accounts/{accountId}/private/{docId}": {
       "schema": { "$ref": "#/entities/AccountAuth" },
