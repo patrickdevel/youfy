@@ -561,6 +561,15 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .authLbl{font-size:12.5px;font-weight:700;color:#d0d0d8;margin-bottom:-6px;padding-left:2px}
 .authIn{width:100%;height:50px;border-radius:12px;background:#222229;border:1px solid rgba(255,255,255,.1);padding:0 15px;font-size:15.5px;color:#fff;transition:border-color .18s}
 .authIn:focus{border-color:#1ed760;outline:none}
+.authPassWrap{position:relative;display:flex;align-items:center}
+.authPassWrap .authIn{padding-right:48px}
+.authEye{position:absolute;right:6px;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#9b9ba4;transition:color .15s,background .15s}
+.authEye:active{background:rgba(255,255,255,.08);color:#fff}
+.authEye svg{width:20px;height:20px}
+.authEye .eyeOff{display:none}
+.authEye.shown{color:#fff}
+.authEye.shown .eyeOn{display:none}
+.authEye.shown .eyeOff{display:block}
 .authIn.code{height:60px;font-size:28px;font-weight:850;letter-spacing:10px;text-align:center;font-variant-numeric:tabular-nums;padding:0 10px}
 .authErr{min-height:18px;font-size:13px;font-weight:600;color:#ff6b6b;line-height:1.35;text-align:center}
 .authPrimary{height:50px;border-radius:99px;background:#1ed760;color:#000;font-size:15.5px;font-weight:800;margin-top:4px;transition:transform .15s,opacity .15s}
@@ -867,7 +876,15 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
         <label class="authLbl" for="regUser">Benutzername</label>
         <input class="authIn" id="regUser" maxlength="30" placeholder="z. B. max.music" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label class="authLbl" for="regPass">Passwort</label>
-        <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" autocomplete="new-password" required>
+        <div class="authPassWrap">
+          <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" autocomplete="new-password" required>
+          <button type="button" class="authEye" data-toggle-pass="regPass" aria-label="Passwort anzeigen"><span class="eyeOn" data-icon="eye"></span><span class="eyeOff" data-icon="eyeOff"></span></button>
+        </div>
+        <label class="authLbl" for="regPass2">Passwort bestätigen</label>
+        <div class="authPassWrap">
+          <input class="authIn" id="regPass2" type="password" minlength="6" maxlength="100" placeholder="Passwort wiederholen" autocomplete="new-password" required>
+          <button type="button" class="authEye" data-toggle-pass="regPass2" aria-label="Passwort anzeigen"><span class="eyeOn" data-icon="eye"></span><span class="eyeOff" data-icon="eyeOff"></span></button>
+        </div>
         <div class="authErr" id="regErr"></div>
         <button class="authPrimary" type="submit" id="regBtn">Konto erstellen</button>
       </form>
@@ -912,7 +929,10 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
       <p class="hint" id="loginPassHint" style="margin-bottom:16px"></p>
       <form class="authForm" id="loginPassForm">
         <label class="authLbl" for="loginPassIn">Passwort</label>
-        <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" autocomplete="current-password" required>
+        <div class="authPassWrap">
+          <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" autocomplete="current-password" required>
+          <button type="button" class="authEye" data-toggle-pass="loginPassIn" aria-label="Passwort anzeigen"><span class="eyeOn" data-icon="eye"></span><span class="eyeOff" data-icon="eyeOff"></span></button>
+        </div>
         <div class="authErr" id="loginPassErr"></div>
         <button class="authPrimary" type="submit" id="loginPassBtn">Anmelden</button>
       </form>
@@ -983,6 +1003,7 @@ const P = {
   expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   signal:'<path d="M5 20v-4M10 20V10M15 20V6M20 20V13"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
   eyeOff:'<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-5.5 0-9.5-5-10-8a11.7 11.7 0 0 1 3.74-5.74M9.9 4.24A9.1 9.1 0 0 1 12 4c5.5 0 9.5 5 10 8a11.8 11.8 0 0 1-2.16 3.55M14.12 14.12a3 3 0 1 1-4.24-4.24M3 3l18 18"/>',
   speaker:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -3333,11 +3354,32 @@ $('featureBannerClose')?.addEventListener('click', () => {
   if ($('featureBanner')) $('featureBanner').hidden = true;
 });
 
+function resetPasswordVisibility() {
+  document.querySelectorAll('.authEye[data-toggle-pass]').forEach(btn => {
+    const inp = $(btn.dataset.togglePass);
+    if (inp) inp.type = 'password';
+    btn.classList.remove('shown');
+    btn.setAttribute('aria-label', 'Passwort anzeigen');
+  });
+}
+document.querySelectorAll('.authEye[data-toggle-pass]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const inp = $(btn.dataset.togglePass);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.classList.toggle('shown', show);
+    btn.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+    inp.focus();
+  });
+});
+
 const views = ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView'];
 function showAuthView(id) {
   $('authGate').hidden = false;
   for (const v of views) $(v).hidden = v !== id;
   for (const e of ['regErr', 'loginUserErr', 'loginCodeErr', 'loginPassErr']) $(e).textContent = '';
+  resetPasswordVisibility();
   syncFeatureBanner(id !== 'authLoadingView');
 }
 
@@ -3587,7 +3629,7 @@ async function logout() {
   saveLocalAccount(null);
   pendingLogin = null;
   dismissedReqIds.clear();
-  for (const id of ['regName', 'regUser', 'regPass', 'loginUserIn', 'loginCodeIn', 'loginPassIn']) {
+  for (const id of ['regName', 'regUser', 'regPass', 'regPass2', 'loginUserIn', 'loginCodeIn', 'loginPassIn']) {
     if ($(id)) $(id).value = '';
   }
   window.__youfyAppBridge.resetLocalState();
@@ -3652,6 +3694,7 @@ $('regForm').onsubmit = async (e) => {
   const displayName = $('regName').value.trim();
   const username = $('regUser').value.trim().toLowerCase();
   const password = $('regPass').value;
+  const password2 = $('regPass2').value;
 
   if (!displayName) { errBox.textContent = 'Bitte gib deinen Namen ein.'; return; }
   if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
@@ -3660,6 +3703,10 @@ $('regForm').onsubmit = async (e) => {
   }
   if (password.length < 6) {
     errBox.textContent = 'Passwort muss mindestens 6 Zeichen lang sein.';
+    return;
+  }
+  if (password !== password2) {
+    errBox.textContent = 'Die Passwörter stimmen nicht überein.';
     return;
   }
 
