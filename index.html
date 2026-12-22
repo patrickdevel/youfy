@@ -170,18 +170,65 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .skel{border-radius:22px;height:84px;margin-bottom:10px;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 70%) 0 0/300% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{to{background-position:-300% 0}}
 
-/* Suche */
-.searchBox{display:flex;align-items:center;gap:10px;margin-top:16px;padding:0 8px 0 18px;height:54px;border-radius:27px;background:var(--card);border:1px solid var(--line);transition:border-color .2s}
-.searchBox:focus-within{border-color:rgba(125,122,255,.7)}
-.searchBox input{flex:1;min-width:0;height:100%;font-size:16px;outline:none!important}
-.searchBox input::-webkit-search-cancel-button{display:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.genre{height:92px;border-radius:20px;padding:14px;text-align:left;font-weight:750;font-size:17px;position:relative;overflow:hidden;transition:transform .2s var(--ease)}
-.genre:active{transform:scale(.96)}
-.genre::after{content:"";position:absolute;width:80px;height:80px;border-radius:50%;right:-18px;bottom:-24px;background:rgba(255,255,255,.2);box-shadow:0 0 0 14px rgba(255,255,255,.09)}
-.hist{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
-.hist>button:first-child{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 0;min-width:0;color:#dcdce2}
-.hist svg{width:19px;height:19px}
+/* Suche (Spotify-Design) */
+#v-search{padding-top:0}
+.spSearchHead{position:relative;z-index:5;padding-top:calc(var(--sat) + 16px);margin-bottom:calc(4px - var(--sat))}
+.spSearchSticky{position:sticky;top:0;z-index:4;margin:0 -18px 14px;padding:calc(var(--sat) + 8px) 18px 10px;background:var(--bg);display:flex;align-items:center;gap:10px}
+.spSearchBack{display:none;width:36px;height:36px;border-radius:50%;place-items:center;color:#fff;flex:none;transition:transform .15s}
+.spSearchBack:active{transform:scale(.88)}
+.spSearchBack svg{width:22px;height:22px}
+.spSearchBox{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:48px;padding:0 10px 0 14px;border-radius:6px;background:#fff;color:#121212;transition:background .18s,border-radius .18s,height .18s}
+.spSearchIc{width:22px;height:22px;display:grid;place-items:center;color:#121212;flex:none}
+.spSearchIc svg{width:21px;height:21px}
+.spSearchBox input{flex:1;min-width:0;height:100%;font-size:15.5px;font-weight:600;color:#121212;background:transparent;outline:none!important}
+.spSearchBox input::placeholder{color:#535353;font-weight:600}
+.spSearchBox input::-webkit-search-cancel-button{display:none}
+#qClear{width:34px;height:34px;color:#535353;flex:none}
+#qClear svg{width:18px;height:18px}
+
+#v-search.searching .spSearchHead{display:none}
+#v-search.searching .spSearchSticky{padding-top:calc(var(--sat) + 8px);padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}
+#v-search.searching .spSearchBack{display:grid}
+#v-search.searching .spSearchBox{height:44px;border-radius:22px;background:#2a2a32;color:#fff;padding-left:16px}
+#v-search.searching .spSearchIc{display:none}
+#v-search.searching .spSearchBox input{color:#fff;font-weight:500}
+#v-search.searching .spSearchBox input::placeholder{color:#b3b3bc;font-weight:500}
+#v-search.searching #qClear{color:#d4d4dc}
+
+.spCatGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:6px}
+.spCat{position:relative;height:94px;border-radius:6px;padding:12px 66px 12px 12px;text-align:left;display:flex;align-items:flex-start;overflow:hidden;color:#fff;transition:transform .16s var(--ease);cursor:pointer}
+.spCat:active{transform:scale(.96)}
+.spCat b{position:relative;z-index:1;font-size:15.5px;font-weight:800;line-height:1.18;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 6px rgba(0,0,0,.22)}
+.spCatThumb{position:absolute;right:-8px;bottom:-5px;width:68px;height:68px;border-radius:5px;transform:rotate(24deg);box-shadow:0 4px 12px rgba(0,0,0,.38);object-fit:cover;background:rgba(255,255,255,.16);pointer-events:none;transition:opacity .2s}
+
+.spReelRow{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 8px;padding:2px 24px 6px 18px}
+.spReelRow::-webkit-scrollbar{display:none}
+.spReelCard{position:relative;flex:none;width:142px;height:208px;text-align:left;cursor:pointer;transition:transform .18s var(--ease)}
+.spReelCard:active{transform:scale(.96)}
+.spReelCard::before{content:"";position:absolute;top:10px;bottom:10px;right:-6px;left:18px;border-radius:10px;background:#0d7a3e;opacity:.9;pointer-events:none}
+.spReelInner{position:relative;z-index:1;width:100%;height:100%;border-radius:10px;overflow:hidden;background:#1f1f26;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.spReelInner img{width:100%;height:100%;object-fit:cover}
+.spReelInner::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.26) 46%,transparent 75%)}
+.spReelTitle{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;font-size:14.5px;font-weight:800;line-height:1.18;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+
+.spHistHead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px}
+.spHistHead h2{font-size:19px;font-weight:800;letter-spacing:-.2px}
+.spHistRow{display:flex;align-items:center;gap:10px;padding:6px 0}
+.spHistMain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}
+.spHistMain:active{opacity:.75}
+.spHistMain img,.spHistIc{width:50px;height:50px;border-radius:4px;flex:none}
+.spHistMain img.round{border-radius:50%}
+.spHistIc{display:grid;place-items:center;background:#23232b;color:#b3b3bc}
+.spHistIc svg{width:20px;height:20px}
+.spHistDel{width:34px;height:34px;display:grid;place-items:center;color:#9b9ba4;flex:none}
+.spHistDel svg{width:19px;height:19px}
+
+.spResArtist{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 0;cursor:pointer}
+.spResArtist:active{opacity:.75}
+.spResArtist img{width:54px;height:54px;border-radius:50%;flex:none}
+.spResVerified{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.spResVerified b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spResVerified svg{width:15px;height:15px;color:#3d91f4;flex:none}
 
 /* Detailseite (Spotify-inspiriertes Playlist- & Artist-Design) */
 #detail{z-index:5;background:var(--bg);padding-top:0}
@@ -373,13 +420,18 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     <div id="homeBody"></div>
   </div></section>
 
-  <section class="view" id="v-search"><div class="glowTop"></div><div class="wrap">
-    <div class="head"><h1>Suche</h1></div>
-    <form class="searchBox" id="searchForm" role="search">
-      <input id="q" type="search" placeholder="Song, Künstler oder Playlist" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
-      <button type="button" class="iconBtn" id="qClear" aria-label="Eingabe löschen" hidden></button>
-      <button class="iconBtn" aria-label="Suchen" id="qGo"></button>
-    </form>
+  <section class="view" id="v-search"><div class="wrap">
+    <div class="spLibHead spSearchHead">
+      <div class="spLibL"><button class="spAvatar" data-act="goLib" aria-label="Bibliothek"><img src="icon.svg" alt="Youfy"></button><h1>Suche</h1></div>
+    </div>
+    <div class="spSearchSticky">
+      <button type="button" class="spSearchBack" data-act="exitSearch" id="qBack" aria-label="Zurück"></button>
+      <form class="spSearchBox" id="searchForm" role="search">
+        <span class="spSearchIc" id="qIc"></span>
+        <input id="q" type="search" placeholder="Was möchtest du hören?" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
+        <button type="button" class="iconBtn" id="qClear" aria-label="Eingabe löschen" hidden></button>
+      </form>
+    </div>
     <div id="searchBody"></div>
   </div></section>
 
@@ -502,7 +554,7 @@ document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset
 document.querySelector('.back').innerHTML = ic('back');
 $('spTopMore').innerHTML = ic('moreV');
 $('libSearchBtn').innerHTML = ic('search');
-$('newBtn').innerHTML = ic('plus'); $('qClear').innerHTML = ic('close'); $('qGo').innerHTML = ic('search');
+$('newBtn').innerHTML = ic('plus'); $('qClear').innerHTML = ic('close'); $('qBack').innerHTML = ic('back'); $('qIc').innerHTML = ic('search');
 
 /* ---------- Speicher ---------- */
 const KEY = 'youfy.v1';
@@ -675,43 +727,155 @@ async function loadGenre(el) {
   } catch (e) { el.innerHTML = errBox(e, 'reloadHome'); }
 }
 
-/* ---------- Suche ---------- */
-let searchSeq = 0, typeTimer = 0;
-function searchIdle() {
-  searchSeq++;
-  let html = '';
-  if (db.history.length) html += section('Suchverlauf', db.history.map(h => `<div class="hist"><button data-act="searchFor" data-q="${esc(h)}">${ic('clock')}<span>${esc(h)}</span></button><button class="iconBtn" data-act="delHist" data-q="${esc(h)}" aria-label="Aus Verlauf entfernen">${ic('close')}</button></div>`).join(''),
-    '<button class="link" data-act="clearHist">Alles löschen</button>');
-  // Empfehlungen aus dem, was man selbst mag und hört
-  const names = [...new Set([...db.follows.map(a => a.name), ...[...db.liked, ...db.recent].map(t => t.artist.split(',')[0].trim())])].filter(Boolean).slice(0, 8);
-  const picks = names.length ? names : ['Eminem', 'Daft Punk', 'The Weeknd', 'Linkin Park', 'Kordhell', 'Tiësto'];
-  html += section(names.length ? 'Für dich' : 'Empfehlungen', `<div class="scroller">${picks.map(n => `<button class="chip" data-act="searchFor" data-q="${esc(n)}">${esc(n)}</button>`).join('')}</div>`);
-  html += section('Stöbern', `<div class="grid">${GENRES.map(g => `<button class="genre" style="background:linear-gradient(135deg,${g.c},${g.c}99)" data-act="browse" data-name="${esc(g.n)}">${esc(g.n)}</button>`).join('')}</div>`);
-  html += section('Angesagte Playlists', `<div id="trend">${skel(3)}</div>`);
-  $('searchBody').innerHTML = html;
-  const box = $('trend');
-  api({ mode:'home', q:'charts deutschland' }).then(d => box.innerHTML = d.playlists.slice(0, 6).map(listRow).join(''))
-    .catch(e => box.innerHTML = `<p class="hint">${esc(e.message)}</p>`);
+/* ---------- Suche (Spotify-Design) ---------- */
+const SEARCH_CATS = [
+  { n:'Charts',         q:'charts deutschland', a:'Apache 207|Luciano|Taylor Swift|The Weeknd', c:'#dc148c', top:true },
+  { n:'Neuerscheinungen', q:'new music friday deutschland', a:'Billie Eilish|Dua Lipa|Travis Scott|Ayliva', c:'#537aa1', top:true },
+  { n:'Für dich erstellt', q:'top hits mix', a:'The Weeknd|Daft Punk|Linkin Park|Eminem', c:'#8d67ab', top:true },
+  { n:'Sommer & Party', q:'party hits deutschland', a:'David Guetta|Tiësto|Calvin Harris|Robin Schulz', c:'#8400e7', top:true },
+  { n:'Gaming',         q:'gaming musik phonk', a:'Kordhell|INTERWORLD|Imagine Dragons|League of Legends', c:'#1e3264', top:true },
+  { n:'Gym & Workout',  q:'gym workout motivation', a:'Eminem|NF|Skillet|DVRST', c:'#777777', top:true }
+];
+const findGenre = name => GENRES.find(x => x.n === name) || SEARCH_CATS.find(x => x.n === name) || GENRES[0];
+const catCovers = new Map();
+let searchSeq = 0, typeTimer = 0, showAllSearchGenres = false;
+
+function catCardHtml(g) {
+  const cov = catCovers.get(g.n) || '';
+  return `<button class="spCat" style="background:${g.c}" data-act="browse" data-name="${esc(g.n)}">
+    <b>${esc(g.n)}</b>
+    <img class="spCatThumb" data-cat-cover="${esc(g.n)}" src="${esc(cov || 'icon.svg')}" alt="" loading="lazy" referrerpolicy="no-referrer" style="opacity:${cov ? 1 : .28}">
+  </button>`;
 }
+
+function hydrateCatCovers(list) {
+  for (const g of list) {
+    if (catCovers.has(g.n)) continue;
+    api({ mode:'home', q:g.q }).then(d => {
+      const src = d.playlists?.[0]?.cover || '';
+      if (!src) return;
+      catCovers.set(g.n, src);
+      document.querySelectorAll(`[data-cat-cover="${CSS.escape(g.n)}"]`).forEach(el => {
+        el.src = src; el.style.opacity = '1';
+      });
+    }).catch(() => {});
+  }
+}
+
+function renderSearchRecent() {
+  searchSeq++;
+  const hasRecent = db.recent.length > 0, hasHist = db.history.length > 0;
+  if (!hasRecent && !hasHist) {
+    const picks = [...new Set([...db.follows.map(a => a.name), 'Eminem', 'Daft Punk', 'The Weeknd', 'Linkin Park', 'Apache 207', 'Kordhell'])].slice(0, 8);
+    $('searchBody').innerHTML = `<div class="spHistHead"><h2>Zuletzt</h2></div>
+      <p class="hint" style="margin-bottom:14px">Suche nach Songs, Künstlern oder Playlists.</p>
+      <div class="secHead"><h2>Vorschläge</h2></div>
+      <div class="scroller">${picks.map(n => `<button class="chip" data-act="searchFor" data-q="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+    return;
+  }
+  lists.searchRecent = db.recent.slice(0, 12);
+  const trackRows = lists.searchRecent.map((t, i) => {
+    reg(t);
+    const liked = db.liked.some(x => x.id === t.id);
+    return `<div class="spHistRow">
+      <div class="spHistMain" role="button" tabindex="0" data-act="playList" data-list="searchRecent" data-i="${i}">
+        ${img(t.cover)}
+        <div class="meta"><b>${esc(t.title)}</b><span>Song · ${esc(t.artist)}</span></div>
+      </div>
+      <button class="spCheck${liked ? ' liked' : ''}" data-act="like" data-id="${esc(t.id)}" aria-label="Gefällt mir">${ic(liked ? 'checkCircle' : 'plusCircle')}</button>
+      <button class="spHistDel" data-act="delRecent" data-id="${esc(t.id)}" aria-label="Aus Verlauf entfernen">${ic('close')}</button>
+    </div>`;
+  }).join('');
+  const histRows = db.history.map(h => `<div class="spHistRow">
+    <button class="spHistMain" data-act="searchFor" data-q="${esc(h)}">
+      <span class="spHistIc">${ic('clock')}</span>
+      <div class="meta"><b>${esc(h)}</b><span>Suchanfrage</span></div>
+    </button>
+    <button class="spHistDel" data-act="delHist" data-q="${esc(h)}" aria-label="Aus Verlauf entfernen">${ic('close')}</button>
+  </div>`).join('');
+  $('searchBody').innerHTML = `<div class="spHistHead"><h2>Zuletzt</h2>${hasHist ? '<button class="link" style="color:#a7a7b0" data-act="clearHist">Suche löschen</button>' : ''}</div>${trackRows}${histRows}`;
+}
+
+function searchIdle() {
+  if ($('v-search').classList.contains('searching')) return renderSearchRecent();
+  searchSeq++;
+  const topCats = SEARCH_CATS.slice(0, 6);
+  const recCats = GENRES.slice(0, 4);
+  const genreCats = showAllSearchGenres ? GENRES : GENRES.slice(4);
+  $('searchBody').innerHTML =
+    `<div class="spCatGrid">${topCats.map(catCardHtml).join('')}</div>` +
+    section('Playlists zum Entdecken', `<div class="spReelRow" id="searchReels">${'<div class="spReelCard"><div class="spReelInner spQuickSkel"></div></div>'.repeat(3)}</div>`) +
+    section('Mehr Empfehlungen für dich', `<div class="spCatGrid">${recCats.map(catCardHtml).join('')}</div>`) +
+    section('Genres', `<div class="spCatGrid">${genreCats.map(catCardHtml).join('')}</div>`,
+      `<button class="link" style="color:#a7a7b0" data-act="toggleAllSearchGenres">${showAllSearchGenres ? 'Weniger' : 'Alle anzeigen'}</button>`);
+
+  hydrateCatCovers([...topCats, ...recCats, ...genreCats]);
+  const box = $('searchReels');
+  api({ mode:'home', q:'charts deutschland' }).then(d => {
+    if (!box.isConnected) return;
+    box.innerHTML = d.playlists.slice(0, 8).map(p => `<button class="spReelCard" data-act="playlist" data-id="${esc(reg(p))}">
+      <div class="spReelInner">${img(p.cover)}<span class="spReelTitle">${esc(p.title)}</span></div>
+    </button>`).join('') || '<p class="hint">Keine Playlists gefunden.</p>';
+  }).catch(e => { if (box.isConnected) box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; });
+}
+
+function enterSearch(focusInput = true) {
+  $('v-search').classList.add('searching');
+  if (!$('q').value.trim()) renderSearchRecent();
+  if (focusInput) setTimeout(() => $('q').focus(), 40);
+}
+
+function exitSearch() {
+  clearTimeout(typeTimer);
+  $('q').value = '';
+  $('qClear').hidden = true;
+  $('q').blur();
+  $('v-search').classList.remove('searching');
+  searchIdle();
+}
+
 async function doSearch(q, remember) {
   q = q.trim();
   if (!q) return searchIdle();
+  $('v-search').classList.add('searching');
   if (remember) { db.history = [q, ...db.history.filter(h => h.toLowerCase() !== q.toLowerCase())].slice(0, 12); save(); }
   const seq = ++searchSeq;
-  $('searchBody').innerHTML = `<div style="margin-top:22px">${skel(5)}</div>`;
+  $('searchBody').innerHTML = `<div style="margin-top:16px">${skel(5)}</div>`;
   try {
     const d = await api({ mode:'search', q });
     if (seq !== searchSeq) return;
-    $('searchBody').innerHTML =
-      (d.artists.length ? section('Künstler', `<div class="scroller">${d.artists.map(circle).join('')}</div>`) : '') +
-      (d.tracks.length ? section('Songs', trackList(d.tracks, 'search')) : '') +
-      (d.playlists.length ? section('Playlists', d.playlists.map(listRow).join('')) : '');
+    const artistsHtml = d.artists.length
+      ? section('Künstler*innen', d.artists.slice(0, 4).map(a => `<button class="spResArtist" data-act="artist" data-id="${esc(reg(a))}">
+          ${img(a.cover)}
+          <div class="meta"><div class="spResVerified"><b>${esc(a.name)}</b>${ic('verified')}</div><span>Künstler*in</span></div>
+        </button>`).join(''))
+      : '';
+    const tracksHtml = d.tracks.length ? section('Songs', spTrackList(d.tracks, 'search')) : '';
+    const plHtml = d.playlists.length
+      ? section('Playlists', d.playlists.map(p => `<button class="spLibRow" data-act="playlist" data-id="${esc(reg(p))}">
+          <span class="spLibArt">${img(p.cover)}</span>
+          <div class="meta"><b>${esc(p.title)}</b><div class="spLibSub"><span>Playlist · ${esc(p.subtitle || 'Youfy')}</span></div></div>
+        </button>`).join(''))
+      : '';
+    $('searchBody').innerHTML = (artistsHtml + tracksHtml + plHtml) || `<p class="hint" style="margin-top:20px">Keine Ergebnisse für „${esc(q)}“.</p>`;
   } catch (e) { if (seq === searchSeq) $('searchBody').innerHTML = `<div style="margin-top:20px">${errBox(e, 'retrySearch')}</div>`; }
 }
+$('q').addEventListener('focus', () => enterSearch(false));
+$('searchForm').addEventListener('click', () => { if (!$('v-search').classList.contains('searching')) enterSearch(true); });
 $('q').addEventListener('input', () => {
   const v = $('q').value; $('qClear').hidden = !v;
+  $('v-search').classList.add('searching');
   clearTimeout(typeTimer);
-  typeTimer = setTimeout(() => v.trim().length > 1 ? doSearch(v, false) : searchIdle(), 450);
+  typeTimer = setTimeout(() => v.trim().length > 1 ? doSearch(v, false) : renderSearchRecent(), 420);
+});
+$('qClear').addEventListener('click', e => {
+  e.stopPropagation();
+  clearTimeout(typeTimer);
+  $('q').value = '';
+  $('qClear').hidden = true;
+  $('v-search').classList.add('searching');
+  renderSearchRecent();
+  $('q').focus();
 });
 $('searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typeTimer); $('q').blur(); doSearch($('q').value, true); });
 
@@ -722,9 +886,11 @@ let libSort = localStorage.getItem('youfy.libSort') || 'recent';
 function renderLibrary() {
   $('libChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n => `<button class="chip${n === libTab ? ' on' : ''}" data-act="lib" data-name="${n}">${n}</button>`).join('');
   const entries = [];
+  const active = !!cur();
   if (libTab === 'Alle' || libTab === 'Playlists') {
     entries.push({
       pinned: true,
+      playing: active && playSrc?.type === 'liked',
       title: 'Lieblingssongs',
       sub: `Playlist · ${db.liked.length} ${db.liked.length === 1 ? 'Song' : 'Songs'}`,
       heart: true,
@@ -733,6 +899,7 @@ function renderLibrary() {
     });
     for (const p of db.own) {
       entries.push({
+        playing: active && playSrc?.type === 'own' && playSrc?.id === p.id,
         title: p.name,
         sub: `Playlist · ${p.tracks.length} ${p.tracks.length === 1 ? 'Song' : 'Songs'}`,
         cover: p.tracks[0]?.cover || '',
@@ -742,6 +909,7 @@ function renderLibrary() {
     }
     for (const p of db.saved) {
       entries.push({
+        playing: active && playSrc?.type === 'playlist' && playSrc?.id === p.id,
         title: p.title,
         sub: `Playlist · ${p.subtitle || 'Gespeichert'}`,
         cover: p.cover,
@@ -753,6 +921,7 @@ function renderLibrary() {
   if (libTab === 'Alle' || libTab === 'Künstler') {
     for (const a of db.follows) {
       entries.push({
+        playing: active && playSrc?.type === 'artist' && playSrc?.id === a.id,
         title: a.name,
         sub: 'Künstler · Gefolgt',
         cover: a.cover,
@@ -776,13 +945,13 @@ function renderLibrary() {
   const body = libView === 'grid'
     ? `<div class="spLibGrid">${ordered.map(x => `<button class="spLibCard" data-act="${x.act}" ${x.data}>
         ${artHtml(x)}
-        <b${x.pinned ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
+        <b${x.playing ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
         ${subHtml(x)}
       </button>`).join('')}</div>`
     : ordered.map(x => `<button class="spLibRow" data-act="${x.act}" ${x.data}>
         ${artHtml(x)}
         <div class="meta">
-          <b${x.pinned ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
+          <b${x.playing ? ' class="spLibTitleGreen"' : ''}>${esc(x.title)}</b>
           ${subHtml(x)}
         </div>
       </button>`).join('');
@@ -810,7 +979,7 @@ function swapScreen(fn) {
 function detailReq(type, id) {
   if (type === 'own' || type === 'liked') return null;
   if (type === 'genre') {
-    const g = GENRES.find(x => x.n === id) || GENRES[0];
+    const g = findGenre(id);
     return api({ mode:'home', q:g.q, artists:g.a });
   }
   return api({ mode:type, id });
@@ -905,7 +1074,7 @@ function paintDetailView() {
   const me = detail, d = me.data, box = $('detailBody');
   $('spTopMore').hidden = me.type === 'genre';
   if (me.type === 'genre') {
-    const g = GENRES.find(x => x.n === me.id) || GENRES[0];
+    const g = findGenre(me.id);
     $('spTopTitle').textContent = g.n;
     box.innerHTML = `<div class="spGenreHero" style="background:linear-gradient(160deg,${g.c}cc 0%,${g.c}38 58%,var(--bg) 100%)">
         <h1>${esc(g.n)}</h1>
@@ -1145,7 +1314,7 @@ function nameSheet(title, value, onDone) {
 }
 
 /* ---------- Player ---------- */
-let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0;
+let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0, playSrc = null;
 const cur = () => queue[pos];
 
 function hardenIframe(p) {
@@ -1252,13 +1421,14 @@ addEventListener('pagehide', () => { if (wantPlay && !userPaused) scheduleBgResu
 addEventListener('pageshow', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 addEventListener('focus', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 
-function play(list, index = 0, from = 'Youfy') {
+function play(list, index = 0, from = 'Youfy', src = null) {
   if (!list?.length) return;
-  queue = list.slice(); unshuffled = null; pos = index;
+  queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
   if (db.shuffle) shuffleQueue();
   $('nowFrom').textContent = from;
   fails = 0;
   loadCurrent();
+  if (tab === 'library') renderLibrary();
 }
 function loadCurrent() {
   const t = cur(); if (!t) return;
@@ -1442,6 +1612,8 @@ function insert(t, next_) {
 }
 const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data?.title || $('detailBody').querySelector('h1')?.textContent || 'Playlist')
   : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
+const srcOf = name => name === 'detail' && detail ? { type: detail.type, id: detail.id }
+  : name === 'liked' ? { type: 'liked', id: 'liked' } : null;
 
 const A = {
   genre: e => { genre = e.dataset.name; renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
@@ -1451,11 +1623,14 @@ const A = {
   lib: e => { libTab = (libTab === e.dataset.name && libTab !== 'Alle') ? 'Alle' : e.dataset.name; renderLibrary(); },
   toggleLibView: () => { libView = libView === 'list' ? 'grid' : 'list'; localStorage.setItem('youfy.libView', libView); renderLibrary(); },
   toggleLibSort: () => { libSort = libSort === 'recent' ? 'alpha' : 'recent'; localStorage.setItem('youfy.libSort', libSort); renderLibrary(); },
-  goSearch: () => { setTab('search'); setTimeout(() => $('q').focus(), 220); },
-  searchFor: e => { $('q').value = e.dataset.q; $('qClear').hidden = false; $('v-search').scrollTop = 0; doSearch(e.dataset.q, true); },
+  goSearch: () => { setTab('search'); setTimeout(() => enterSearch(true), 220); },
+  exitSearch,
+  toggleAllSearchGenres: () => { showAllSearchGenres = !showAllSearchGenres; searchIdle(); },
+  searchFor: e => { $('v-search').classList.add('searching'); $('q').value = e.dataset.q; $('qClear').hidden = false; $('v-search').scrollTop = 0; doSearch(e.dataset.q, true); },
   retrySearch: () => doSearch($('q').value, false),
-  delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); searchIdle(); },
-  clearHist: () => { db.history = []; save(); searchIdle(); },
+  delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); renderSearchRecent(); },
+  delRecent: e => { db.recent = db.recent.filter(t => t.id !== e.dataset.id); save(); renderSearchRecent(); },
+  clearHist: () => { db.history = []; save(); renderSearchRecent(); },
   artist: e => openDetail('artist', e.dataset.id),
   playlist: e => openDetail('playlist', e.dataset.id),
   own: e => openDetail('own', e.dataset.id),
@@ -1465,10 +1640,10 @@ const A = {
     const n = e.dataset.list, i = +e.dataset.i;
     if (n === 'queue') { pos = i; loadCurrent(); }
     else if (n === 'search') play([lists[n][i]], 0, 'Suche');   // Suche: Song + ähnliche Titel
-    else play(lists[n], i, fromName(n));
+    else play(lists[n], i, fromName(n), srcOf(n));
   },
-  playAll: e => { if (e.closest('#sheet')) goBack(); play(lists[e.dataset.list], 0, fromName(e.dataset.list)); },
-  playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); modes(); play(l, Math.random() * l.length | 0, fromName(e.dataset.list)); },
+  playAll: e => { if (e.closest('#sheet')) goBack(); play(lists[e.dataset.list], 0, fromName(e.dataset.list), srcOf(e.dataset.list)); },
+  playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); modes(); play(l, Math.random() * l.length | 0, fromName(e.dataset.list), srcOf(e.dataset.list)); },
   like: e => like(items.get(e.dataset.id)),
   likeNow: () => cur() && like(cur()),
   more: e => trackMenu(items.get(e.dataset.id), e.dataset.list, +e.dataset.i),
@@ -1500,7 +1675,7 @@ const A = {
     if (i === pos) { if (queue.length === 1) return A.clearQueue(); queue.splice(i, 1); pos = Math.min(pos, queue.length - 1); loadCurrent(); }
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
   },
-  clearQueue: () => { pause(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; $('mini').classList.remove('on'); setPlaying(); renderQueue(); },
+  clearQueue: () => { pause(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
   nowArtist: () => cur() && gotoArtist(cur()),
   follow: e => {
@@ -1529,7 +1704,7 @@ const A = {
     const id = e.dataset.id; toast('Lädt Playlist …');
     try {
       const d = await api({ mode:'playlist', id });
-      if (d.tracks?.length) play(d.tracks, 0, d.title || 'Playlist');
+      if (d.tracks?.length) play(d.tracks, 0, d.title || 'Playlist', { type:'playlist', id });
       else toast('Keine Songs gefunden');
     } catch (err) { toast(err.message); }
   },
@@ -1539,7 +1714,7 @@ const A = {
     try {
       const d = await api({ mode:'playlist', id });
       if (!d.tracks?.length) return;
-      if (!queue.length) play(d.tracks, 0, d.title || 'Playlist');
+      if (!queue.length) play(d.tracks, 0, d.title || 'Playlist', { type:'playlist', id });
       else { queue.push(...d.tracks); renderQueue(); toast(`${d.tracks.length} Songs zur Queue hinzugefügt`); }
     } catch (err) { toast(err.message); }
   },
@@ -1562,18 +1737,18 @@ const A = {
   toggleDetailShuffle: () => { toggleShuffle(); if (detail?.data) paintDetailView(); },
   playDetailFab: e => {
     const l = lists[e.dataset.list]; if (!l?.length) return;
-    play(l, db.shuffle ? (Math.random() * l.length | 0) : 0, fromName(e.dataset.list));
+    play(l, db.shuffle ? (Math.random() * l.length | 0) : 0, fromName(e.dataset.list), srcOf(e.dataset.list));
   },
   enqueueAll: e => {
     if (e.closest('#sheet')) goBack();
     const l = lists[e.dataset.list]; if (!l?.length) return;
-    if (!queue.length) return play(l, 0, fromName(e.dataset.list));
+    if (!queue.length) return play(l, 0, fromName(e.dataset.list), srcOf(e.dataset.list));
     queue.push(...l); renderQueue(); toast(`${l.length} Songs zur Queue hinzugefügt`);
   },
   playNextAll: e => {
     if (e.closest('#sheet')) goBack();
     const l = lists[e.dataset.list]; if (!l?.length) return;
-    if (!queue.length) return play(l, 0, fromName(e.dataset.list));
+    if (!queue.length) return play(l, 0, fromName(e.dataset.list), srcOf(e.dataset.list));
     queue.splice(pos + 1, 0, ...l); renderQueue(); toast('Kommt als Nächstes');
   },
   dupPlaylist: e => {
