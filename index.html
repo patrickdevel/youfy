@@ -1581,6 +1581,10 @@ const keep = on => {
   }
 };
 
+// In der Android-App bedeutet eine unerwartete Pause: eine andere App will den Ton
+const IN_APP = !!window.YoufyAndroid;
+let lastLoadAt = 0;
+
 function kickPlayback() {
   if (!wantPlay || userPaused || !yt || !cur()) return;
   const now = Date.now();
@@ -1589,6 +1593,7 @@ function kickPlayback() {
   keep(true);
   try {
     const st = yt.getPlayerState?.();
+    if (IN_APP && st === YT.PlayerState.PAUSED && Date.now() - lastLoadAt > 1500) return;
     if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) {
       yt.playVideo();
     }
@@ -1622,6 +1627,7 @@ function loadCurrent() {
   const t = cur(); if (!t) return;
   wantPlay = true; userPaused = false; triedAlt = false;
   keep(true);
+  lastLoadAt = Date.now();
   if (yt) { loadedId = t.id; yt.loadVideoById(t.id); }
   db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30); save();
   showTrack();
@@ -1670,7 +1676,12 @@ function onState(e) {
   if (e.data === YT.PlayerState.ENDED) next(true);
   else if (e.data === YT.PlayerState.PLAYING) { wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying(); }
   else if (e.data === YT.PlayerState.PAUSED) {
-    if (wantPlay && !userPaused) {
+    if (IN_APP && Date.now() - lastLoadAt > 1500) {
+      // Nicht dagegen ankämpfen: pausiert bleiben, die App startet später wieder
+      while (bgTimers.length) clearTimeout(bgTimers.pop());
+      pause(false);
+      emitMediaBridge(true);
+    } else if (wantPlay && !userPaused) {
       // Browser hat beim Verlassen der Page pausiert: Audiofokus behalten und direkt fortsetzen
       scheduleBgResume();
     } else {
