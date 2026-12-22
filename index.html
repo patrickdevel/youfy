@@ -1982,6 +1982,46 @@ async function loadNowCards(t) {
   }
 }
 
+let lastBridgeJson = '', lastBridgePosAt = 0;
+function getMediaPayload() {
+  const t = cur();
+  const d = yt?.getDuration?.() || 0;
+  const c = d ? Math.min(yt?.getCurrentTime?.() || 0, d) : 0;
+  return {
+    id: t?.id || '',
+    title: t?.title || '',
+    artist: t?.artist || '',
+    album: $('nowFrom')?.textContent || 'Youfy',
+    cover: t ? hqCover(t.cover || 'icon-512.png', 512, true) : '',
+    playing: Boolean(t && wantPlay && !userPaused),
+    state: !t ? 'none' : (wantPlay && !userPaused) ? 'playing' : 'paused',
+    duration: d,
+    position: c,
+    hasNext: pos < queue.length - 1 || db.repeat !== 'off',
+    hasPrev: pos > 0 || c > 4
+  };
+}
+function emitMediaBridge(force = false) {
+  const payload = getMediaPayload();
+  const now = Date.now();
+  const sig = `${payload.id}|${payload.state}|${Math.round(payload.duration)}`;
+  if (!force && sig === lastBridgeJson && (!payload.playing || now - lastBridgePosAt < 1000)) return;
+  lastBridgeJson = sig;
+  lastBridgePosAt = now;
+  window.__youfyMedia = payload;
+  try { window.YoufyAndroid?.onMediaState?.(JSON.stringify(payload)); } catch (_) {}
+  try { window.dispatchEvent(new CustomEvent('youfy:media', { detail: payload })); } catch (_) {}
+}
+window.youfyControl = {
+  play: () => resume(),
+  pause: () => pause(true),
+  toggle: () => toggle(),
+  next: () => next(false),
+  prev: () => prev(),
+  seekTo: s => { if (yt?.seekTo) yt.seekTo(Math.max(0, Number(s) || 0), true); emitMediaBridge(true); },
+  getState: getMediaPayload
+};
+
 function showTrack() {
   const t = cur(); if (!t) return;
   $('mini').classList.add('on');
@@ -2000,15 +2040,16 @@ function showTrack() {
   loadNowCards(t);
   document.querySelectorAll('[data-tid]').forEach(r => r.classList.toggle('playing', r.dataset.tid === t.id));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({
-    title: t.title, artist: t.artist, album: 'Youfy',
+    title: t.title, artist: t.artist, album: $('nowFrom')?.textContent || 'Youfy',
     artwork: [96, 256, 512].map(s => ({ src: hqCover(t.cover || 'icon-512.png', s, true), sizes: `${s}x${s}` }))
   });
-  setPlaying(); renderQueue(); progress(0, 0);
+  setPlaying(); renderQueue(); progress(0, 0); emitMediaBridge(true);
 }
 function setPlaying() {
   document.querySelectorAll('[data-play]').forEach(b => { if (b._p !== wantPlay) { b._p = wantPlay; b.innerHTML = ic(wantPlay ? 'pause' : 'play'); } });
   $('now').classList.toggle('paused', !wantPlay);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
+  emitMediaBridge(true);
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function progress(c, d) {
@@ -2035,6 +2076,7 @@ setInterval(() => {
   if (d && 'mediaSession' in navigator && navigator.mediaSession.setPositionState) {
     try { navigator.mediaSession.setPositionState({ duration: d, position: c, playbackRate: 1 }); } catch (_) {}
   }
+  emitMediaBridge(false);
 }, 500);
 for (const sId of ['seek', 'lyrSeek']) {
   $(sId).addEventListener('input', () => {
