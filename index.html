@@ -546,10 +546,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .spCreateSubmit:active{transform:scale(.95)}
 .spCreateSubmit:disabled{opacity:.45}
 /* Auth Gate & Cross-Device Login Alert */
-#authGate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 24px) 22px calc(var(--sab) + 28px);
+#authGate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(var(--sat) + 24px) 22px calc(var(--sab) + 94px);
   background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto;overscroll-behavior:none}
 #authGate[hidden]{display:none!important}
-.authBox{width:min(400px,100%);display:flex;flex-direction:column}
+.authBox{width:min(400px,100%);display:flex;flex-direction:column;margin:auto 0}
 .authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:24px}
 .authBrand img{width:64px;height:64px;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.45);background:transparent}
 .authBrand h1{font-size:28px;font-weight:850;letter-spacing:-.6px;margin-top:14px}
@@ -585,6 +585,18 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .loginAlertBtns button{flex:1;height:44px;border-radius:99px;font-size:14px;font-weight:750}
 .loginAlertIgnore{background:rgba(255,255,255,.1);color:#fff}
 .loginAlertClose{background:#1ed760;color:#000}
+#featureBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 72px);width:min(420px,calc(100% - 28px));z-index:9;
+  display:flex;align-items:center;gap:10px;padding:10px 10px 10px 13px;border-radius:12px;background:var(--hot);color:#141416;
+  box-shadow:0 10px 26px rgba(0,0,0,.42);font-size:12.5px;line-height:1.38;font-weight:600;transition:bottom .22s var(--ease)}
+#featureBanner[hidden]{display:none!important}
+#mini.on ~ #featureBanner{bottom:calc(var(--sab) + 130px)}
+#authGate:not([hidden]) ~ #featureBanner{z-index:65;bottom:calc(var(--sab) + 14px)}
+.featureBannerIc{flex:none;width:18px;height:18px;display:grid;place-items:center;opacity:.88}
+.featureBannerIc svg{width:18px;height:18px}
+.featureBannerTxt{flex:1;min-width:0}
+.featureBannerClose{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.14);color:#141416;transition:transform .15s,background .15s}
+.featureBannerClose:active{transform:scale(.9);background:rgba(0,0,0,.24)}
+.featureBannerClose svg{width:15px;height:15px;stroke-width:2.4}
 #toast{position:fixed;z-index:80;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
@@ -907,6 +919,12 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
       <button type="button" class="authAltBtn" id="switchToCodeBtn" hidden>Mit Geräte-Code anmelden</button>
     </div>
   </div>
+</div>
+
+<div id="featureBanner" role="note" aria-label="Hinweis zu Konten" hidden>
+  <span class="featureBannerIc" data-icon="info" aria-hidden="true"></span>
+  <span class="featureBannerTxt">Neu: Mit einem Youfy-Konto schützt du deine Daten besser und nutzt deine Musik nahtlos auf mehreren Geräten.</span>
+  <button type="button" class="featureBannerClose" id="featureBannerClose" aria-label="Hinweis schließen" data-icon="close"></button>
 </div>
 
 <div id="loginAlertModal" role="dialog" aria-modal="true" hidden>
@@ -2840,7 +2858,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -3302,11 +3320,25 @@ async function testConnection() {
 }
 
 const $ = id => document.getElementById(id);
+const BANNER_KEY = 'youfy.accountBannerDismissed';
+function syncFeatureBanner(allowShow = true) {
+  const el = $('featureBanner');
+  if (!el) return;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(BANNER_KEY) === '1'; } catch (_) {}
+  el.hidden = dismissed || !allowShow;
+}
+$('featureBannerClose')?.addEventListener('click', () => {
+  try { localStorage.setItem(BANNER_KEY, '1'); } catch (_) {}
+  if ($('featureBanner')) $('featureBanner').hidden = true;
+});
+
 const views = ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView'];
 function showAuthView(id) {
   $('authGate').hidden = false;
   for (const v of views) $(v).hidden = v !== id;
   for (const e of ['regErr', 'loginUserErr', 'loginCodeErr', 'loginPassErr']) $(e).textContent = '';
+  syncFeatureBanner(id !== 'authLoadingView');
 }
 
 function getDeviceLabel() {
@@ -3475,6 +3507,7 @@ function attachAccountListeners(acc) {
 function enterApp(acc) {
   saveLocalAccount(acc);
   $('authGate').hidden = true;
+  syncFeatureBanner(true);
   attachAccountListeners(acc);
   window.__youfyAppBridge.onSignedIn();
 }
