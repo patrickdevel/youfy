@@ -34,7 +34,8 @@ svg.fill{fill:currentColor}
 img{display:block;object-fit:cover;background:#1c1c22}
 
 /* Ansichten */
-.view{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;overscroll-behavior-y:none;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 138px);display:none;scrollbar-width:none}
+main{position:fixed;inset:0;z-index:1;overflow:hidden;will-change:transform}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;overscroll-behavior-y:none;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 138px);display:none;scrollbar-width:none}
 .view::-webkit-scrollbar{display:none}
 .view.on{display:block}
 .wrap{max-width:720px;margin:0 auto}
