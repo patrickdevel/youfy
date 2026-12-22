@@ -384,6 +384,12 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .tab svg{width:23px;height:23px;transition:transform .2s var(--spring)}
 .tab.on{color:#fff;font-weight:700}
 .tab:active svg{transform:scale(.9)}
+.tabCreateClose{display:none}
+body.create-open #tabs{z-index:32;background:linear-gradient(to top,#000 70%,rgba(0,0,0,0))}
+body.create-open #createTabBtn .tabCreateIc,body.create-open #createTabBtn .tabCreateLbl{display:none}
+body.create-open #createTabBtn .tabCreateClose{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;box-shadow:0 4px 16px rgba(0,0,0,.38);transition:transform .15s}
+body.create-open #createTabBtn .tabCreateClose svg{width:22px;height:22px;stroke-width:2.3}
+body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 
 /* Now Playing (Spotify-Design, scrollbar mit Next, LRCLIB Songtexten & Künstlerinfo) */
 #now{position:fixed;inset:0;z-index:20;background:linear-gradient(to bottom,var(--now-c,#34273b) 0%,#141418 58%,#0d0d11 100%);
@@ -494,12 +500,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .lyrFullControls .lyrShareBtn svg{width:20px;height:20px}
 
 /* Spotify Create & Save Sheets */
-.spCreateRow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 6px;cursor:pointer}
+.spCreateRow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:6px 2px;cursor:pointer}
 .spCreateRow:active{opacity:.75}
-.spCreateIc{width:46px;height:46px;border-radius:50%;background:#363640;color:#d8d8e0;display:grid;place-items:center;flex:none}
-.spCreateIc svg{width:22px;height:22px}
-.spCreateRow .meta b{font-size:15.5px;font-weight:750}
-.spCreateRow .meta span{font-size:13px;color:#a7a7b0;margin-top:2px}
+.spCreateIc{width:50px;height:50px;border-radius:50%;background:#3e3e44;color:#e6e6ec;display:grid;place-items:center;flex:none}
+.spCreateIc svg{width:23px;height:23px}
+.spCreateRow .meta b{font-size:16.5px;font-weight:750;color:#fff}
+.spCreateRow .meta span{font-size:13.5px;color:#b3b3bc;margin-top:3px;white-space:normal;line-height:1.3}
 .spPickTop{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 12px}
 .spPickHead{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px}
 .spPickHead h2{margin:0!important;font-size:21px;font-weight:800}
@@ -508,11 +514,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .spPickDone{margin:16px auto 4px;height:44px;padding:0 28px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800;display:block}
 
 /* Sheet & Toast */
-#scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:.3s}
+#scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.64);opacity:0;visibility:hidden;transition:.3s}
 #scrim.on{opacity:1;visibility:visible}
 #sheet{position:fixed;z-index:31;left:50%;bottom:0;width:min(520px,100%);max-height:78%;overflow-y:auto;overscroll-behavior:none;transform:translate(-50%,105%);visibility:hidden;transition:transform .4s var(--ease),visibility .4s;
   border-radius:32px 32px 0 0;padding:12px 16px calc(var(--sab) + 20px);background:rgba(32,32,40,.94)}
 #sheet.on{transform:translate(-50%,0);visibility:visible}
+#sheet.spCreateSheet{bottom:calc(var(--sab) + 74px);width:min(500px,calc(100% - 24px));border-radius:18px;padding:14px 16px;background:#28282b;border:1px solid rgba(255,255,255,.07);box-shadow:0 18px 46px rgba(0,0,0,.62);backdrop-filter:none;-webkit-backdrop-filter:none;transform:translate(-50%,18px);opacity:0;transition:transform .26s var(--ease),opacity .2s ease,visibility .26s}
+#sheet.spCreateSheet.on{transform:translate(-50%,0);opacity:1}
 #sheet h2{margin:16px 4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet .item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 8px;border-bottom:1px solid var(--line);font-size:16px}
 #sheet .item svg{width:20px;height:20px;color:var(--sub)}
@@ -521,6 +529,22 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 #sheet .item.danger svg{color:#ff6961}
 #sheet input{width:100%;height:50px;border-radius:16px;background:var(--card2);padding:0 16px;font-size:16px;margin-bottom:12px}
 #sheet .btn{width:100%}
+#createModal{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 24px) 28px calc(var(--sab) + 40px);
+  background:linear-gradient(180deg,#525252 0%,#2b2b2b 55%,#141414 100%);
+  opacity:0;visibility:hidden;transform:scale(.98);transition:opacity .22s ease,transform .24s var(--ease),visibility .22s}
+#createModal.on{opacity:1;visibility:visible;transform:scale(1)}
+.spCreatePrompt{width:min(340px,100%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.spCreatePrompt h2{font-size:21px;font-weight:800;line-height:1.3;color:#fff;margin-bottom:34px;max-width:300px}
+.spCreatePrompt input{width:100%;background:transparent;border:0;border-bottom:1.5px solid rgba(255,255,255,.4);border-radius:0;padding:8px 4px 10px;
+  font-size:28px;font-weight:800;line-height:1.2;text-align:center;color:#fff;caret-color:#1ed760;outline:none!important}
+.spCreatePrompt input:focus{border-bottom-color:rgba(255,255,255,.72)}
+.spCreatePrompt input::placeholder{color:rgba(255,255,255,.35);font-weight:700}
+.spCreateBtns{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:34px}
+.spCreateCancel{height:48px;min-width:132px;padding:0 26px;border-radius:99px;border:1px solid rgba(255,255,255,.48);color:#fff;font-size:15px;font-weight:750;transition:transform .15s,background .15s}
+.spCreateCancel:active{transform:scale(.95);background:rgba(255,255,255,.08)}
+.spCreateSubmit{height:48px;min-width:132px;padding:0 30px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800;transition:transform .15s,opacity .15s}
+.spCreateSubmit:active{transform:scale(.95)}
+.spCreateSubmit:disabled{opacity:.45}
 #toast{position:fixed;z-index:40;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-140%);visibility:hidden;padding:12px 20px;border-radius:99px;font-size:14px;font-weight:600;max-width:calc(100% - 30px);text-align:center;transition:.4s var(--spring)}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
@@ -662,7 +686,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   <button class="tab on" data-tab="home"><span data-icon="home"></span>Start</button>
   <button class="tab" data-tab="search"><span data-icon="search"></span>Suchen</button>
   <button class="tab" data-tab="library"><span data-icon="library"></span>Bibliothek</button>
-  <button class="tab" data-act="createMenu"><span data-icon="plus"></span>Erstellen</button>
+  <button class="tab" id="createTabBtn" data-act="createMenu" aria-label="Erstellen"><span class="tabCreateIc" data-icon="plus"></span><span class="tabCreateClose" data-icon="close" aria-hidden="true"></span><span class="tabCreateLbl">Erstellen</span></button>
 </nav>
 
 <aside id="drawer" aria-label="Warteschlange & Einstellungen">
@@ -761,6 +785,16 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 
 <div id="scrim" data-act="back"></div>
 <div id="sheet" class="glass" role="dialog" aria-modal="true"></div>
+<div id="createModal" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+  <form class="spCreatePrompt" id="createForm">
+    <h2 id="createModalTitle">Gib einen Namen für deine Playlist ein.</h2>
+    <input id="createIn" maxlength="40" autocomplete="off" enterkeyhint="done" required>
+    <div class="spCreateBtns">
+      <button type="button" class="spCreateCancel" data-act="back">Abbrechen</button>
+      <button type="submit" class="spCreateSubmit" id="createSubmit">Erstellen</button>
+    </div>
+  </form>
+</div>
 <div id="toast" class="glass" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="keep" loop preload="auto"></audio>
@@ -1580,12 +1614,19 @@ const goBack = () => { if (layers.length) history.back(); };
 /* ---------- Sheet & Toast ---------- */
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
-function openSheet(html) {
+function openSheet(html, opts = {}) {
   const s = $('sheet');
-  s.innerHTML = '<div class="grab"></div>' + html;
+  const isCreate = !!opts.create;
+  s.classList.toggle('spCreateSheet', isCreate);
+  document.body.classList.toggle('create-open', isCreate);
+  s.innerHTML = (isCreate ? '' : '<div class="grab"></div>') + html;
   if (!s.classList.contains('on')) { s.classList.add('on'); $('scrim').classList.add('on'); pushLayer(closeSheet); }
 }
-function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeSheet() {
+  $('sheet').classList.remove('on', 'spCreateSheet');
+  $('scrim').classList.remove('on');
+  document.body.classList.remove('create-open');
+}
 const item = (act, icon, label, data = '', cls = '') => `<button class="item ${cls}" data-act="${act}" ${data}>${ic(icon)}<span>${esc(label)}</span></button>`;
 
 function trackMenu(t, listName, i) {
@@ -1624,6 +1665,33 @@ function nameSheet(title, value, onDone) {
   $('nameForm').onsubmit = e => { e.preventDefault(); const n = $('nameIn').value.trim(); if (n) { onDone(n); goBack(); refresh(); } };
   setTimeout(() => $('nameIn')?.focus(), 350);
 }
+let createDone = null;
+function openCreatePlaylistModal(onDone) {
+  createDone = onDone;
+  const m = $('createModal'), inp = $('createIn'), sub = $('createSubmit');
+  inp.value = `Meine Playlist Nr. ${db.own.length + 1}`;
+  sub.disabled = false;
+  inp.oninput = () => { sub.disabled = !inp.value.trim(); };
+  if (!m.classList.contains('on')) { m.classList.add('on'); pushLayer(closeCreateModal); }
+  setTimeout(() => { inp.focus(); inp.select(); }, 60);
+}
+function closeCreateModal() {
+  $('createModal').classList.remove('on');
+  createDone = null;
+}
+$('createForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('createIn').value.trim();
+  const fn = createDone;
+  if (!n || !fn) return;
+  if ($('createModal').classList.contains('on') && layers.length) {
+    addEventListener('popstate', () => fn(n), { once: true });
+    history.back();
+  } else {
+    closeCreateModal();
+    fn(n);
+  }
+};
 
 /* ---------- Player ---------- */
 let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0, playSrc = null;
@@ -2360,7 +2428,16 @@ const A = {
   },
   newList: e => {
     const t = e.dataset.id ? items.get(e.dataset.id) : null;
-    nameSheet('Neue Playlist', '', name => { db.own.unshift({ id:'own-' + Date.now().toString(36), name, tracks: t ? [t] : [] }); save(); toast('Playlist erstellt'); });
+    const openPrompt = () => openCreatePlaylistModal(name => {
+      const pl = { id:'own-' + Date.now().toString(36), name, tracks: t ? [t] : [] };
+      db.own.unshift(pl);
+      save();
+      toast('Playlist erstellt');
+      refresh();
+      if (!t) openDetail('own', pl.id);
+    });
+    if ($('sheet').classList.contains('on')) closeAllOverlays(openPrompt);
+    else openPrompt();
   },
   listMenu: e => openSheet('<h2>Playlist</h2>' + item('shareDetail', 'share', 'Teilen') + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`) + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger')),
   rename: e => { const p = db.own.find(x => x.id === e.dataset.id); nameSheet('Umbenennen', p.name, n => { p.name = n; save(); }); },
@@ -2562,9 +2639,8 @@ const A = {
     save(); refresh(); pickList(t);
   },
   createMenu: () => {
-    openSheet(`<button class="spCreateRow" data-act="newList"><span class="spCreateIc">${ic('music')}</span><div class="meta"><b>Playlist</b><span>Erstelle eine Playlist mit deinen Songs</span></div></button>
-      <button class="spCreateRow" data-act="openLikedFromSheet"><span class="spCreateIc">${ic('heart')}</span><div class="meta"><b>Lieblingssongs</b><span>Alle deine gespeicherten Lieblingssongs</span></div></button>
-      <button class="spCreateRow" data-act="openQueueFromSheet"><span class="spCreateIc">${ic('queue')}</span><div class="meta"><b>Warteschlange</b><span>Aktuelle Songs in deiner Queue ansehen</span></div></button>`);
+    if (document.body.classList.contains('create-open')) { goBack(); return; }
+    openSheet(`<button class="spCreateRow" data-act="newList"><span class="spCreateIc">${ic('music')}</span><div class="meta"><b>Playlist</b><span>Erstelle eine Playlist mit deinen Songs.</span></div></button>`, { create: true });
   },
   openLikedFromSheet: () => closeAllOverlays(() => openDetail('liked', 'liked')),
   openQueueFromSheet: () => closeAllOverlays(() => setTab('queue')),
@@ -2739,7 +2815,7 @@ async function gotoArtist(t) {
   });
 }
 function closeAllOverlays(done) {
-  const open = $('sheet').classList.contains('on') || $('lyricsModal').classList.contains('on') || $('now').classList.contains('on') || document.body.classList.contains('drawer-open');
+  const open = $('createModal').classList.contains('on') || $('sheet').classList.contains('on') || $('lyricsModal').classList.contains('on') || $('now').classList.contains('on') || document.body.classList.contains('drawer-open');
   if (!open || !layers.length) return done();
   addEventListener('popstate', () => closeAllOverlays(done), { once: true });
   history.back();
@@ -2882,7 +2958,10 @@ function setTab(name) {
   else if (same) $('v-' + name).scrollTo({ top: 0, behavior: 'smooth' });
   else swapScreen(applyTab);
 }
-tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+tabBtns.forEach(b => b.addEventListener('click', () => {
+  if ($('sheet').classList.contains('on')) closeAllOverlays(() => setTab(b.dataset.tab));
+  else setTab(b.dataset.tab);
+}));
 
 /* ---------- Teilen & Deep-Links ---------- */
 function b64uEncode(str) {
