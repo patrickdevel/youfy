@@ -2750,6 +2750,8 @@ function setPlaying() {
   $('now').classList.toggle('paused', !wantPlay);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
   emitMediaBridge(true);
+  renderDrawerFriends();
+  if (openFriendId === SELF_FRIEND_ID && $('sheet').classList.contains('on')) openFriendSheet(SELF_FRIEND_ID, true);
   window.YoufyFB?.publishActivity?.();
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -2815,8 +2817,9 @@ if ('mediaSession' in navigator) {
 }
 
 let friendsList = [];
+const SELF_FRIEND_ID = '__self__';
 const FRIEND_COLORS = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#7048e8', '#2b8a3e', '#c2255c'];
-const FRIEND_STALE_MS = 12 * 60 * 1000;
+const FRIEND_STALE_MS = 3 * 60 * 1000;
 function friendColor(str) {
   let h = 0;
   for (const ch of String(str || 'F')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -2831,26 +2834,61 @@ function activityUpdatedMs(act) {
 function isActivityPlaying(act) {
   if (!act?.playing || !act?.track) return false;
   const ms = activityUpdatedMs(act);
-  if (ms > 0 && Date.now() - ms > FRIEND_STALE_MS) return false;
-  return true;
+  if (!ms) return true;
+  if (Date.now() - ms <= FRIEND_STALE_MS) return true;
+  if (act._observedAt && Date.now() - act._observedAt <= FRIEND_STALE_MS) return true;
+  return false;
+}
+setInterval(() => {
+  if (document.body.classList.contains('drawer-open')) {
+    renderDrawerFriends();
+    if (openFriendId && openFriendId !== SELF_FRIEND_ID && $('sheet').classList.contains('on')) {
+      openFriendSheet(openFriendId, true);
+    }
+  }
+}, 15000);
+function getSelfFriendEntry() {
+  const acc = window.YoufyFB?.getAccount?.() || null;
+  const name = (acc?.displayName || '').trim() || acc?.username || 'Du';
+  const username = acc?.username || '';
+  const isPrivate = !!db.settings.privateSession;
+  const t = isPrivate ? null : (cur() || null);
+  const isPlaying = Boolean(t && wantPlay && !userPaused);
+  return {
+    isSelf: true,
+    accountId: SELF_FRIEND_ID,
+    realAccountId: acc?.accountId || '',
+    displayName: name,
+    username,
+    privateSession: isPrivate,
+    activity: {
+      displayName: name,
+      username,
+      playing: isPlaying,
+      track: t ? { id: t.id, title: t.title, artist: t.artist, cover: t.cover } : null
+    }
+  };
 }
 function renderDrawerFriends() {
   const box = $('drawerFriends');
   if (!box) return;
-  const cards = friendsList.map(f => {
+  const self = getSelfFriendEntry();
+  const others = friendsList.filter(f => !self.realAccountId || f.accountId !== self.realAccountId);
+  const cards = [self, ...others].map(f => {
     const act = f.activity;
-    const name = act?.displayName || f.displayName || f.username || 'Freund';
-    const initial = (name.trim()[0] || '?').toUpperCase();
+    const rawName = act?.displayName || f.displayName || f.username || (f.isSelf ? 'Du' : 'Freund');
+    const label = f.isSelf ? 'Du' : rawName;
+    const initial = (rawName.trim()[0] || '?').toUpperCase();
     const t = act?.track;
-    const isPlaying = isActivityPlaying(act);
-    const sub = t ? t.title : 'Gerade ruhig';
-    return `<button class="drawerFriend${isPlaying ? ' live' : ''}" data-act="openFriend" data-fid="${esc(f.accountId)}" aria-label="${esc(name)}">
-      <div class="drawerFriendAv${isPlaying ? ' playing' : ''}" style="background:${friendColor(name)}">
+    const isPlaying = f.isSelf ? !!(act?.playing && t) : isActivityPlaying(act);
+    const sub = f.isSelf && f.privateSession ? 'Private Session' : (t ? t.title : 'Gerade ruhig');
+    return `<button class="drawerFriend${isPlaying ? ' live' : ''}" data-act="openFriend" data-fid="${esc(f.accountId)}" aria-label="${esc(f.isSelf ? `${rawName} (Du)` : rawName)}">
+      <div class="drawerFriendAv${isPlaying ? ' playing' : ''}" style="background:${friendColor(rawName)}">
         <span>${esc(initial)}</span>
         ${isPlaying ? '<span class="drawerFriendLive" aria-hidden="true"></span>' : ''}
         ${t ? `<img class="drawerFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
       </div>
-      <span class="drawerFriendName">${esc(name)}</span>
+      <span class="drawerFriendName">${esc(label)}</span>
       <span class="drawerFriendSong">${esc(sub)}</span>
     </button>`;
   }).join('');
@@ -2861,30 +2899,41 @@ function renderDrawerFriends() {
   </button>`;
 }
 function openFriendSheet(fid, refreshOnly = false) {
-  const f = friendsList.find(x => x.accountId === fid);
+  const isSelf = fid === SELF_FRIEND_ID;
+  const f = isSelf ? getSelfFriendEntry() : friendsList.find(x => x.accountId === fid);
   if (!f) { if (refreshOnly && $('sheet').classList.contains('on')) goBack(); return; }
   const act = f.activity;
-  const name = act?.displayName || f.displayName || f.username || 'Freund';
+  const name = act?.displayName || f.displayName || f.username || (isSelf ? 'Du' : 'Freund');
   const username = act?.username || f.username || '';
   const initial = (name.trim()[0] || '?').toUpperCase();
   const t = act?.track || null;
-  const isPlaying = isActivityPlaying(act);
-  const statusText = isPlaying ? 'Hört gerade' : t ? 'Zuletzt gehört' : 'Gerade nichts aktiv';
+  const isPlaying = isSelf ? !!(act?.playing && t) : isActivityPlaying(act);
+  const statusText = isSelf
+    ? (f.privateSession ? 'Private Session' : isPlaying ? 'Hört gerade' : t ? 'Pausiert' : 'Gerade nichts aktiv')
+    : (isPlaying ? 'Hört gerade' : t ? 'Zuletzt gehört' : 'Gerade nichts aktiv');
   if (t) reg(t);
   const liked = t ? db.liked.some(x => x.id === t.id) : false;
+  const subMeta = [username ? `@${username}` : '', statusText].filter(Boolean).join(' · ');
   const html = `<div class="spSheetHead">
       <div class="friendSheetAv" style="background:${friendColor(name)}">${esc(initial)}</div>
-      <div class="meta"><b>${esc(name)}</b><span>@${esc(username)} · ${esc(statusText)}</span></div>
+      <div class="meta"><b>${esc(isSelf ? `${name} (Du)` : name)}</b><span>${esc(subMeta)}</span></div>
     </div>`
     + (t ? `<div class="friendSheetCard">
       <img src="${esc(hqCover(t.cover, 200, true))}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">
       <div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist || 'Unbekannter Künstler')}</span></div>
     </div>
-    ${item('playFriendTrack', 'play', 'Song abspielen', `data-fid="${esc(fid)}"`)}
+    ${isSelf
+      ? (isPlaying ? item('openSelfNow', 'play', 'Zum Player') : item('resumeSelfTrack', 'play', 'Weiterhören'))
+      : item('playFriendTrack', 'play', 'Song abspielen', `data-fid="${esc(fid)}"`)}
     ${item('likeFriendTrack', liked ? 'checkCircle' : 'plusCircle', liked ? 'In Lieblingssongs gespeichert' : 'In Lieblingssongs speichern', `data-fid="${esc(fid)}"`, liked ? 'saved' : '')}
     ${item('pickFriendTrack', 'plus', 'Zu Playlist hinzufügen', `data-fid="${esc(fid)}"`)}`
-    : `<p class="hint" style="padding:10px 6px 14px">${esc(name)} hört gerade keinen Song.</p>`)
-    + item('removeFriendConfirm', 'close', 'Freund entfernen', `data-fid="${esc(fid)}"`, 'danger');
+    : `<p class="hint" style="padding:10px 6px 14px">${isSelf
+      ? (f.privateSession ? 'Private Session ist aktiv – deine Höraktivität wird nicht geteilt.' : 'Du hörst gerade keinen Song.')
+      : `${esc(name)} hört gerade keinen Song.`}</p>`)
+    + (isSelf
+      ? item('togglePrivateSelf', 'eyeOff', f.privateSession ? 'Private Session deaktivieren' : 'Private Session aktivieren')
+        + item('inviteFriendFromSheet', 'userPlus', 'Freunde einladen')
+      : item('removeFriendConfirm', 'close', 'Freund entfernen', `data-fid="${esc(fid)}"`, 'danger'));
   if (refreshOnly) {
     if ($('sheet').classList.contains('on') && openFriendId === fid) {
       $('sheet').innerHTML = '<div class="grab"></div>' + html;
@@ -3323,9 +3372,23 @@ const A = {
     reg(t);
     closeAllOverlays(() => play([t], 0, f.displayName || f.username || 'Freunde'));
   },
+  openSelfNow: () => closeAllOverlays(() => A.openNow()),
+  resumeSelfTrack: () => { if ($('sheet').classList.contains('on')) goBack(); resume(); },
+  togglePrivateSelf: () => {
+    db.settings.privateSession = !db.settings.privateSession;
+    save();
+    renderDrawerFriends();
+    if ($('v-settings').classList.contains('on')) renderSettings();
+    window.YoufyFB?.publishActivity?.(true);
+    openFriendSheet(SELF_FRIEND_ID, true);
+  },
+  inviteFriendFromSheet: async () => {
+    if ($('sheet').classList.contains('on')) goBack();
+    await A.inviteFriend();
+  },
   likeFriendTrack: e => {
     const fid = e.dataset.fid;
-    const f = friendsList.find(x => x.accountId === fid);
+    const f = fid === SELF_FRIEND_ID ? getSelfFriendEntry() : friendsList.find(x => x.accountId === fid);
     const t = f?.activity?.track;
     if (!t) return;
     reg(t);
@@ -3333,7 +3396,8 @@ const A = {
     openFriendSheet(fid, true);
   },
   pickFriendTrack: e => {
-    const f = friendsList.find(x => x.accountId === e.dataset.fid);
+    const fid = e.dataset.fid;
+    const f = fid === SELF_FRIEND_ID ? getSelfFriendEntry() : friendsList.find(x => x.accountId === fid);
     const t = f?.activity?.track;
     if (!t) return;
     reg(t);
@@ -3361,7 +3425,7 @@ const A = {
     db.settings[k] = !db.settings[k]; save();
     if (k === 'autoplay' && db.settings.autoplay) fillQueue();
     if (k === 'dataSaver' && cur()) showTrack();
-    if (k === 'privateSession') window.YoufyFB?.publishActivity?.(true);
+    if (k === 'privateSession') { renderDrawerFriends(); window.YoufyFB?.publishActivity?.(true); }
     renderSettings();
   },
   openSetGroup: e => openSettingsGroup(e.dataset.group),
@@ -3371,7 +3435,7 @@ const A = {
     if (k === 'keepAlive') keep(wantPlay && !userPaused);
     if (k === 'lyricsCard' || k === 'artistCard') { if (cur()) loadNowCards(cur()); }
     if (k === 'autoplay' && db.settings.autoplay) fillQueue();
-    if (k === 'privateSession') window.YoufyFB?.publishActivity?.(true);
+    if (k === 'privateSession') { renderDrawerFriends(); window.YoufyFB?.publishActivity?.(true); }
     openSettingsGroup(e.dataset.group, true);
     renderSettings();
   },
@@ -3973,7 +4037,7 @@ modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); resto
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc,
   collection, query, where, limit, onSnapshot, writeBatch, runTransaction,
@@ -4147,14 +4211,22 @@ let activityRetryTimer = 0;
 let activityHeartbeatTimer = 0;
 let lastActivitySig = '';
 let lastActivityAt = 0;
+let lastPublishedPlaying = false;
 let pendingForcePublish = false;
 let uidMapKey = '';
+let cachedIdToken = '';
+let lastSentOfflineAt = 0;
 let lastFriendsRefreshAt = 0;
 let refreshFriendsBusy = false;
 let applyingRemote = false;
 let currentAlertReqId = null;
 let pendingFriendReq = null;
 const dismissedReqIds = new Set();
+
+onIdTokenChanged(auth, async (user) => {
+  if (!user) { cachedIdToken = ''; return; }
+  try { cachedIdToken = await user.getIdToken(); } catch (_) {}
+});
 
 function saveLocalAccount(acc) {
   currentAccount = acc;
@@ -4174,8 +4246,27 @@ function actUpdatedMs(act) {
 function isActPlaying(act) {
   if (!act?.playing || !act?.track) return false;
   const ms = actUpdatedMs(act);
-  if (ms > 0 && Date.now() - ms > 12 * 60 * 1000) return false;
-  return true;
+  if (!ms) return true;
+  if (Date.now() - ms <= 3 * 60 * 1000) return true;
+  if (act._observedAt && Date.now() - act._observedAt <= 3 * 60 * 1000) return true;
+  return false;
+}
+
+function storeFriendActivity(fid, data) {
+  if (!data) {
+    friendActMap.set(fid, null);
+    return;
+  }
+  const prev = friendActMap.get(fid);
+  const prevMs = actUpdatedMs(prev);
+  const newMs = actUpdatedMs(data);
+  const entry = { ...data };
+  if (prev && newMs > prevMs) {
+    entry._observedAt = Date.now();
+  } else if (prev?._observedAt && newMs === prevMs) {
+    entry._observedAt = prev._observedAt;
+  }
+  friendActMap.set(fid, entry);
 }
 
 function pushFriendsToUI() {
@@ -4211,6 +4302,7 @@ function stopListeners(clearFriendModal = false) {
   clearTimeout(activityRetryTimer);
   clearTimeout(activityHeartbeatTimer);
   pendingForcePublish = false;
+  lastPublishedPlaying = false;
   uidMapKey = '';
   if (unsubAccount) { unsubAccount(); unsubAccount = null; }
   if (unsubRequests) { unsubRequests(); unsubRequests = null; }
@@ -4255,7 +4347,7 @@ function scheduleActivityHeartbeat(isPlaying) {
     if (!currentAccount?.accountId || !auth.currentUser) return;
     const st = window.__youfyAppBridge.getActivityState();
     if (st.playing && st.track?.id) publishActivity(true);
-  }, 4 * 60 * 1000);
+  }, 90 * 1000);
 }
 
 function publishActivity(force = false) {
@@ -4283,7 +4375,7 @@ function publishActivity(force = false) {
       validTrack?.artist || '',
       validTrack?.cover || ''
     ]);
-    const staleHeartbeat = isPlaying && (Date.now() - lastActivityAt >= 4 * 60 * 1000);
+    const staleHeartbeat = isPlaying && (Date.now() - lastActivityAt >= 90 * 1000);
     if (!forceNow && !staleHeartbeat && sig === lastActivitySig) {
       scheduleActivityHeartbeat(isPlaying);
       return;
@@ -4299,6 +4391,7 @@ function publishActivity(force = false) {
       });
       lastActivitySig = sig;
       lastActivityAt = Date.now();
+      lastPublishedPlaying = isPlaying;
       scheduleActivityHeartbeat(isPlaying);
     } catch (err) {
       lastActivitySig = '';
@@ -4310,6 +4403,76 @@ function publishActivity(force = false) {
   }, delay);
 }
 
+function sendOfflineOnClose() {
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  const acc = currentAccount;
+  const st = window.__youfyAppBridge.getActivityState();
+  if (!st.playing && !lastPublishedPlaying) return;
+  const now = Date.now();
+  if (now - lastSentOfflineAt < 1000) return;
+  lastSentOfflineAt = now;
+  lastActivitySig = '';
+  lastPublishedPlaying = false;
+  clearTimeout(activityTimer);
+  clearTimeout(activityRetryTimer);
+  clearTimeout(activityHeartbeatTimer);
+
+  const validTrack = st.track && st.track.id ? st.track : null;
+  const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
+  if (cachedIdToken) {
+    const docPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`;
+    const trackField = validTrack
+      ? {
+          mapValue: {
+            fields: {
+              id: { stringValue: String(validTrack.id) },
+              title: { stringValue: String(validTrack.title || '') },
+              artist: { stringValue: String(validTrack.artist || '') },
+              cover: { stringValue: String(validTrack.cover || '') }
+            }
+          }
+        }
+      : { nullValue: null };
+    try {
+      fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cachedIdToken}`
+        },
+        body: JSON.stringify({
+          writes: [{
+            update: {
+              name: docPath,
+              fields: {
+                accountId: { stringValue: acc.accountId },
+                username: { stringValue: acc.username },
+                displayName: { stringValue: displayName },
+                playing: { booleanValue: false },
+                track: trackField
+              }
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
+            ]
+          }]
+        })
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  try {
+    setDoc(doc(fsDb, 'activity', acc.accountId), {
+      accountId: acc.accountId,
+      username: acc.username,
+      displayName,
+      playing: false,
+      track: validTrack,
+      updatedAt: serverTimestamp()
+    }).catch(() => {});
+  } catch (_) {}
+}
+
 function subscribeFriendActivity(fid) {
   if (!fid || !friendsDocMap.has(fid) || friendActivityUnsubs.has(fid) || !auth.currentUser) return;
   const oldTimer = friendActivityRetryTimers.get(fid);
@@ -4319,7 +4482,7 @@ function subscribeFriendActivity(fid) {
   }
   const unsubAct = onSnapshot(doc(fsDb, 'activity', fid), (aSnap) => {
     friendActivityFailCounts.set(fid, 0);
-    friendActMap.set(fid, aSnap.exists() ? aSnap.data() : null);
+    storeFriendActivity(fid, aSnap.exists() ? aSnap.data() : null);
     pushFriendsToUI();
   }, async (err) => {
     if (friendActivityUnsubs.get(fid) === unsubAct) {
@@ -4379,7 +4542,7 @@ async function refreshFriendsActivity(force = false) {
     let updated = false;
     for (const r of results) {
       if (r.status === 'fulfilled' && friendsDocMap.has(r.value.fid)) {
-        friendActMap.set(r.value.fid, r.value.data);
+        storeFriendActivity(r.value.fid, r.value.data);
         updated = true;
       }
     }
@@ -4643,6 +4806,9 @@ async function resumeCloudSync() {
   publishActivity(true);
 }
 window.addEventListener('online', () => { resumeCloudSync(); });
+window.addEventListener('pageshow', () => { resumeCloudSync(); });
+window.addEventListener('pagehide', sendOfflineOnClose);
+window.addEventListener('beforeunload', sendOfflineOnClose);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') resumeCloudSync();
 });
