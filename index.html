@@ -15,11 +15,16 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
+@property --now-c{syntax:"<color>";inherits:true;initial-value:#342c24}
+@property --now-c2{syntax:"<color>";inherits:true;initial-value:#231f1b}
+@property --mini-c{syntax:"<color>";inherits:true;initial-value:#28232c}
+@property --lyr-c{syntax:"<color>";inherits:true;initial-value:#584416}
 :root{
   --bg:#121212; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.1); --line:rgba(255,255,255,.09);
   --text:#fff; --sub:#9b9ba4; --acc:#6e6bf5; --hot:#ff9f0a; --drawer-w:min(84vw,350px);
   --sab:env(safe-area-inset-bottom,0px); --sat:env(safe-area-inset-top,0px);
   --spring:cubic-bezier(.32,1.28,.5,1); --ease:cubic-bezier(.22,.9,.3,1);
+  transition:--now-c .65s ease,--now-c2 .65s ease,--mini-c .65s ease,--lyr-c .65s ease;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -62,7 +67,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .chip:active{transform:scale(.95)}
 
 #v-home{padding-top:0}
-.spHomeBar{position:sticky;top:0;z-index:4;margin:0 -18px 4px;padding:calc(var(--sat) + 12px) 18px 10px;background:var(--bg);display:flex;align-items:center;gap:10px}
+.spHomeBar{position:sticky;top:0;z-index:4;margin:0 -18px 4px;padding:calc(var(--sat) + 12px) 18px 10px;background:var(--bg);display:flex;align-items:center;gap:10px;border-radius:0 0 18px 18px;overflow:hidden}
 .spMenuBtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;margin-left:-4px;transition:transform .15s,background .15s}
 .spMenuBtn:active{transform:scale(.9);background:rgba(255,255,255,.1)}
 .spMenuBtn svg{width:24px;height:24px}
@@ -2371,6 +2376,7 @@ function next(auto) {
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
   else { if (auto) { pause(true); yt?.seekTo(0, true); savePlayback(0); } return; }
+  if (queue.length > 1) pendingCoverSlideDir = 1;
   loadCurrent(0);
 }
 function prev() {
@@ -2388,6 +2394,7 @@ function prev() {
     return;
   }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingCoverSlideDir = -1;
   pos--; loadCurrent(0);
 }
 /* Autoplay: am Ende der Queue ähnliche Songs nachladen */
@@ -2504,6 +2511,9 @@ function hqCover(url, size = 1200, square = true) {
 function setImgHQ(el, url, size = 1200, square = true) {
   if (!el) return;
   const orig = url || 'icon.svg';
+  const covKey = `${orig}|${size}|${square ? 1 : 0}`;
+  if (el.dataset.covKey === covKey && el.getAttribute('src')) return;
+  el.dataset.covKey = covKey;
   const yt = String(orig).match(/i\.ytimg\.com\/vi\/([^/?#]+)\//i);
   if (yt && size >= 512) {
     const vid = yt[1];
@@ -2552,14 +2562,93 @@ function getNextSlideTrack() {
   if (db.repeat === 'all' && queue.length > 1) return queue[0];
   return null;
 }
-function stepTrack(dir) {
+let pendingCoverSlideDir = 0;
+let coverSlideActive = false;
+let coverSlideTimer = 0;
+let coverSlideDir = 0;
+let coverSlideTargetTrack = null;
+
+function applyCoverFromSideImg(curImg, sideImg, fallbackTrack) {
+  if (!curImg) return;
+  if (sideImg && sideImg.complete && sideImg.naturalWidth > 0 && sideImg.getAttribute('src')) {
+    curImg.onerror = sideImg.onerror;
+    curImg.src = sideImg.currentSrc || sideImg.src;
+    if (sideImg.dataset.covKey) curImg.dataset.covKey = sideImg.dataset.covKey;
+    else delete curImg.dataset.covKey;
+  } else if (fallbackTrack) {
+    delete curImg.dataset.covKey;
+    setImgHQ(curImg, fallbackTrack.cover, 1200, true);
+  }
+}
+function finishCoverSlideNow(updateSides = false) {
+  if (!coverSlideActive) return;
+  clearTimeout(coverSlideTimer);
+  coverSlideTimer = 0;
+  const track = $('coverTrack');
+  const curImg = $('nowCover');
+  const sideImg = $(coverSlideDir > 0 ? 'nowCoverNext' : 'nowCoverPrev');
+  applyCoverFromSideImg(curImg, sideImg, coverSlideTargetTrack);
+  coverSlideActive = false;
+  coverSlideDir = 0;
+  coverSlideTargetTrack = null;
+  if (track) {
+    track.style.transition = 'none';
+    track.style.transform = 'translate3d(-33.3333%,0,0)';
+    void track.offsetWidth;
+  }
+  if (updateSides) updateAdjacentCovers();
+}
+function startCoverSlide(dir, targetTrack) {
+  const track = $('coverTrack');
+  if (!track || !targetTrack || !dir) {
+    setImgHQ($('nowCover'), targetTrack?.cover, 1200, true);
+    updateAdjacentCovers();
+    return;
+  }
+  if (coverSlideActive) finishCoverSlideNow(false);
+  const sideSlide = $(dir > 0 ? 'coverNextSlide' : 'coverPrevSlide');
+  const sideImg = $(dir > 0 ? 'nowCoverNext' : 'nowCoverPrev');
+  if (!sideSlide || !sideImg) {
+    setImgHQ($('nowCover'), targetTrack.cover, 1200, true);
+    updateAdjacentCovers();
+    return;
+  }
+  sideSlide.classList.remove('is-empty');
+  setImgHQ(sideImg, targetTrack.cover, 1200, true);
+  coverSlideActive = true;
+  coverSlideDir = dir;
+  coverSlideTargetTrack = targetTrack;
+  track.style.transition = 'none';
+  track.style.transform = 'translate3d(-33.3333%,0,0)';
+  void track.offsetWidth;
+  track.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1)';
+  track.style.transform = `translate3d(${dir > 0 ? -66.6667 : 0}%,0,0)`;
+  coverSlideTimer = setTimeout(() => finishCoverSlideNow(true), 310);
+}
+function stepTrack(dir, skipSlide = false) {
   if (!queue.length) return;
-  if (dir > 0) { next(false); return; }
+  if (dir > 0) {
+    pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+    if (pos < queue.length - 1) pos++;
+    else if (db.repeat === 'all' && queue.length > 1) pos = 0;
+    else return;
+    if (!skipSlide) pendingCoverSlideDir = 1;
+    loadCurrent(0);
+    return;
+  }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
-  if (pos > 0) { pos--; loadCurrent(0); }
-  else if (db.repeat === 'all' && queue.length > 1) { pos = queue.length - 1; loadCurrent(0); }
+  if (pos > 0) {
+    pos--;
+    if (!skipSlide) pendingCoverSlideDir = -1;
+    loadCurrent(0);
+  } else if (db.repeat === 'all' && queue.length > 1) {
+    pos = queue.length - 1;
+    if (!skipSlide) pendingCoverSlideDir = -1;
+    loadCurrent(0);
+  }
 }
 function updateAdjacentCovers() {
+  if (coverSlideActive) return;
   const prevT = getPrevSlideTrack();
   const nextT = getNextSlideTrack();
   const prevSlide = $('coverPrevSlide'), nextSlide = $('coverNextSlide');
@@ -2567,12 +2656,12 @@ function updateAdjacentCovers() {
   if (prevSlide && prevImg) {
     prevSlide.classList.toggle('is-empty', !prevT);
     if (prevT) setImgHQ(prevImg, prevT.cover, 1200, true);
-    else prevImg.removeAttribute('src');
+    else { delete prevImg.dataset.covKey; prevImg.removeAttribute('src'); }
   }
   if (nextSlide && nextImg) {
     nextSlide.classList.toggle('is-empty', !nextT);
     if (nextT) setImgHQ(nextImg, nextT.cover, 1200, true);
-    else nextImg.removeAttribute('src');
+    else { delete nextImg.dataset.covKey; nextImg.removeAttribute('src'); }
   }
 }
 function updateNowGradientStop() {
@@ -2855,10 +2944,18 @@ window.youfyControl = {
 
 function showTrack() {
   const t = cur(); if (!t) return;
+  const slideDir = pendingCoverSlideDir;
+  pendingCoverSlideDir = 0;
   $('mini').classList.add('on');
   setImgHQ($('miniCover'), t.cover, 256, true);
-  setImgHQ($('nowCover'), t.cover, 1200, true);
-  updateAdjacentCovers();
+  const canSlideCover = slideDir !== 0 && $('now').classList.contains('on') && !document.body.classList.contains('reduce-motion') && Boolean($('nowCover')?.getAttribute('src'));
+  if (canSlideCover) {
+    startCoverSlide(slideDir, t);
+  } else {
+    if (coverSlideActive) finishCoverSlideNow(false);
+    setImgHQ($('nowCover'), t.cover, 1200, true);
+    updateAdjacentCovers();
+  }
   $('miniTitle').textContent = $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
   $('miniArtist').textContent = $('nowArtist').textContent = $('nowStickyArtist').textContent = $('lyrFullArtist').textContent = t.artist;
   requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); });
@@ -3171,7 +3268,11 @@ const A = {
   back: goBack,
   playList: e => {
     const n = e.dataset.list, i = +e.dataset.i;
-    if (n === 'queue') { pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0); }
+    if (n === 'queue') {
+      pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+      if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
+      pos = i; loadCurrent(0);
+    }
     else if (n === 'search') play([lists[n][i]], 0, 'Suche');   // Suche: Song + ähnliche Titel
     else play(lists[n], i, fromName(n), srcOf(n));
   },
@@ -3549,8 +3650,10 @@ const A = {
     if (fid) await window.YoufyFB?.removeFriend?.(fid);
   },
   playDrawerQueue: e => {
+    const i = +e.dataset.i;
     pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
-    pos = +e.dataset.i; loadCurrent(0); renderDrawerQueue();
+    if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
+    pos = i; loadCurrent(0); renderDrawerQueue();
   },
   openSettings: () => closeAllOverlays(() => openSettingsScreen()),
   toggleSetSearch: () => { setSearchOpen = !setSearchOpen; if (!setSearchOpen) setQuery = ''; renderSettings(); if (setSearchOpen) setTimeout(() => $('setSearchIn')?.focus(), 40); },
@@ -3850,6 +3953,7 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
   };
   const onStart = (cx, cy) => {
     if (animating || !queue.length) return;
+    if (coverSlideActive) finishCoverSlideNow(true);
     sx = lx = cx; sy = cy; dx = 0; vx = 0; lt = Date.now();
     lock = null; active = true;
     boxW = box.clientWidth || window.innerWidth || 320;
@@ -3882,12 +3986,12 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
       setPct(goNext ? -66.6667 : 0, true);
       setTimeout(() => {
         const curImg = $('nowCover');
-        const nextSrc = $(goNext ? 'nowCoverNext' : 'nowCoverPrev')?.getAttribute('src');
-        if (curImg && nextSrc) curImg.src = nextSrc;
+        const sideImg = $(goNext ? 'nowCoverNext' : 'nowCoverPrev');
+        applyCoverFromSideImg(curImg, sideImg, goNext ? getNextSlideTrack() : getPrevSlideTrack());
         track.style.transition = 'none';
         track.style.transform = 'translate3d(-33.3333%,0,0)';
         void track.offsetWidth;
-        stepTrack(goNext ? 1 : -1);
+        stepTrack(goNext ? 1 : -1, true);
         animating = false;
       }, 225);
     } else {
