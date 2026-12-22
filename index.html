@@ -1898,15 +1898,18 @@ const goBack = () => { if (layers.length) history.back(); };
 /* ---------- Sheet & Toast ---------- */
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
+let openFriendId = null;
 function openSheet(html, opts = {}) {
   const s = $('sheet');
   const isCreate = !!opts.create;
+  openFriendId = opts.friendId || null;
   s.classList.toggle('spCreateSheet', isCreate);
   document.body.classList.toggle('create-open', isCreate);
   s.innerHTML = (isCreate ? '' : '<div class="grab"></div>') + html;
   if (!s.classList.contains('on')) { s.classList.add('on'); $('scrim').classList.add('on'); pushLayer(closeSheet); }
 }
 function closeSheet() {
+  openFriendId = null;
   $('sheet').classList.remove('on', 'spCreateSheet');
   $('scrim').classList.remove('on');
   document.body.classList.remove('create-open');
@@ -2747,6 +2750,7 @@ function setPlaying() {
   $('now').classList.toggle('paused', !wantPlay);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
   emitMediaBridge(true);
+  window.YoufyFB?.publishActivity?.();
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function progress(c, d) {
@@ -2812,26 +2816,39 @@ if ('mediaSession' in navigator) {
 
 let friendsList = [];
 const FRIEND_COLORS = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#7048e8', '#2b8a3e', '#c2255c'];
+const FRIEND_STALE_MS = 12 * 60 * 1000;
 function friendColor(str) {
   let h = 0;
   for (const ch of String(str || 'F')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return FRIEND_COLORS[h % FRIEND_COLORS.length];
 }
+function activityUpdatedMs(act) {
+  if (!act?.updatedAt) return 0;
+  if (typeof act.updatedAt.toMillis === 'function') return act.updatedAt.toMillis();
+  if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000;
+  return 0;
+}
+function isActivityPlaying(act) {
+  if (!act?.playing || !act?.track) return false;
+  const ms = activityUpdatedMs(act);
+  if (ms > 0 && Date.now() - ms > FRIEND_STALE_MS) return false;
+  return true;
+}
 function renderDrawerFriends() {
   const box = $('drawerFriends');
   if (!box) return;
   const cards = friendsList.map(f => {
-    const name = f.displayName || f.username || 'Freund';
-    const initial = (name.trim()[0] || '?').toUpperCase();
     const act = f.activity;
+    const name = act?.displayName || f.displayName || f.username || 'Freund';
+    const initial = (name.trim()[0] || '?').toUpperCase();
     const t = act?.track;
-    const isPlaying = !!(act?.playing && t);
+    const isPlaying = isActivityPlaying(act);
     const sub = t ? t.title : 'Gerade ruhig';
     return `<button class="drawerFriend${isPlaying ? ' live' : ''}" data-act="openFriend" data-fid="${esc(f.accountId)}" aria-label="${esc(name)}">
       <div class="drawerFriendAv${isPlaying ? ' playing' : ''}" style="background:${friendColor(name)}">
         <span>${esc(initial)}</span>
         ${isPlaying ? '<span class="drawerFriendLive" aria-hidden="true"></span>' : ''}
-        ${t ? `<img class="drawerFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer">` : ''}
+        ${t ? `<img class="drawerFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
       </div>
       <span class="drawerFriendName">${esc(name)}</span>
       <span class="drawerFriendSong">${esc(sub)}</span>
@@ -2846,20 +2863,21 @@ function renderDrawerFriends() {
 function openFriendSheet(fid, refreshOnly = false) {
   const f = friendsList.find(x => x.accountId === fid);
   if (!f) { if (refreshOnly && $('sheet').classList.contains('on')) goBack(); return; }
-  const name = f.displayName || f.username || 'Freund';
-  const initial = (name.trim()[0] || '?').toUpperCase();
   const act = f.activity;
+  const name = act?.displayName || f.displayName || f.username || 'Freund';
+  const username = act?.username || f.username || '';
+  const initial = (name.trim()[0] || '?').toUpperCase();
   const t = act?.track || null;
-  const isPlaying = !!(act?.playing && t);
+  const isPlaying = isActivityPlaying(act);
   const statusText = isPlaying ? 'Hört gerade' : t ? 'Zuletzt gehört' : 'Gerade nichts aktiv';
   if (t) reg(t);
   const liked = t ? db.liked.some(x => x.id === t.id) : false;
   const html = `<div class="spSheetHead">
       <div class="friendSheetAv" style="background:${friendColor(name)}">${esc(initial)}</div>
-      <div class="meta"><b>${esc(name)}</b><span>@${esc(f.username || '')} · ${esc(statusText)}</span></div>
+      <div class="meta"><b>${esc(name)}</b><span>@${esc(username)} · ${esc(statusText)}</span></div>
     </div>`
     + (t ? `<div class="friendSheetCard">
-      <img src="${esc(hqCover(t.cover, 200, true))}" alt="" referrerpolicy="no-referrer">
+      <img src="${esc(hqCover(t.cover, 200, true))}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">
       <div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist || 'Unbekannter Künstler')}</span></div>
     </div>
     ${item('playFriendTrack', 'play', 'Song abspielen', `data-fid="${esc(fid)}"`)}
@@ -2867,8 +2885,13 @@ function openFriendSheet(fid, refreshOnly = false) {
     ${item('pickFriendTrack', 'plus', 'Zu Playlist hinzufügen', `data-fid="${esc(fid)}"`)}`
     : `<p class="hint" style="padding:10px 6px 14px">${esc(name)} hört gerade keinen Song.</p>`)
     + item('removeFriendConfirm', 'close', 'Freund entfernen', `data-fid="${esc(fid)}"`, 'danger');
-  if (refreshOnly && $('sheet').classList.contains('on')) $('sheet').innerHTML = '<div class="grab"></div>' + html;
-  else openSheet(html);
+  if (refreshOnly) {
+    if ($('sheet').classList.contains('on') && openFriendId === fid) {
+      $('sheet').innerHTML = '<div class="grab"></div>' + html;
+    }
+  } else {
+    openSheet(html, { friendId: fid });
+  }
 }
 
 function renderDrawerQueue() {
@@ -3286,6 +3309,7 @@ const A = {
       document.body.classList.add('drawer-open');
       pushLayer(closeDrawer);
     }
+    window.YoufyFB?.refreshFriends?.();
   },
   openFriend: e => openFriendSheet(e.dataset.fid),
   inviteFriend: async () => {
@@ -3913,6 +3937,9 @@ window.__youfyAppBridge = {
   setFriends: (list) => {
     friendsList = Array.isArray(list) ? list : [];
     renderDrawerFriends();
+    if (openFriendId && $('sheet').classList.contains('on')) {
+      openFriendSheet(openFriendId, true);
+    }
   },
   getActivityState: () => {
     const t = cur();
@@ -4110,11 +4137,20 @@ let unsubAccount = null;
 let unsubRequests = null;
 let unsubFriends = null;
 const friendActivityUnsubs = new Map();
+const friendActivityRetryTimers = new Map();
+const friendActivityFailCounts = new Map();
 const friendsDocMap = new Map();
 const friendActMap = new Map();
 let syncTimer = 0;
 let activityTimer = 0;
+let activityRetryTimer = 0;
+let activityHeartbeatTimer = 0;
 let lastActivitySig = '';
+let lastActivityAt = 0;
+let pendingForcePublish = false;
+let uidMapKey = '';
+let lastFriendsRefreshAt = 0;
+let refreshFriendsBusy = false;
 let applyingRemote = false;
 let currentAlertReqId = null;
 let pendingFriendReq = null;
@@ -4128,16 +4164,30 @@ function saveLocalAccount(acc) {
   } catch (_) {}
 }
 
+function actUpdatedMs(act) {
+  if (!act?.updatedAt) return 0;
+  if (typeof act.updatedAt.toMillis === 'function') return act.updatedAt.toMillis();
+  if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000;
+  return 0;
+}
+
+function isActPlaying(act) {
+  if (!act?.playing || !act?.track) return false;
+  const ms = actUpdatedMs(act);
+  if (ms > 0 && Date.now() - ms > 12 * 60 * 1000) return false;
+  return true;
+}
+
 function pushFriendsToUI() {
   const list = Array.from(friendsDocMap.values()).map(f => ({
     ...f,
     activity: friendActMap.get(f.accountId) || null
   }));
   list.sort((a, b) => {
-    const ap = a.activity?.playing ? 1 : 0, bp = b.activity?.playing ? 1 : 0;
+    const ap = isActPlaying(a.activity) ? 1 : 0, bp = isActPlaying(b.activity) ? 1 : 0;
     if (ap !== bp) return bp - ap;
-    const at = a.activity?.updatedAt?.toMillis?.() || 0;
-    const bt = b.activity?.updatedAt?.toMillis?.() || 0;
+    const at = actUpdatedMs(a.activity);
+    const bt = actUpdatedMs(b.activity);
     return bt - at;
   });
   window.__youfyAppBridge.setFriends(list);
@@ -4145,6 +4195,9 @@ function pushFriendsToUI() {
 
 function stopFriendsListeners() {
   if (unsubFriends) { unsubFriends(); unsubFriends = null; }
+  for (const t of friendActivityRetryTimers.values()) clearTimeout(t);
+  friendActivityRetryTimers.clear();
+  friendActivityFailCounts.clear();
   for (const unsub of friendActivityUnsubs.values()) { try { unsub(); } catch (_) {} }
   friendActivityUnsubs.clear();
   friendsDocMap.clear();
@@ -4155,6 +4208,10 @@ function stopFriendsListeners() {
 function stopListeners() {
   clearTimeout(syncTimer);
   clearTimeout(activityTimer);
+  clearTimeout(activityRetryTimer);
+  clearTimeout(activityHeartbeatTimer);
+  pendingForcePublish = false;
+  uidMapKey = '';
   if (unsubAccount) { unsubAccount(); unsubAccount = null; }
   if (unsubRequests) { unsubRequests(); unsubRequests = null; }
   stopFriendsListeners();
@@ -4170,44 +4227,165 @@ async function ensureAnonUser() {
   return cred.user;
 }
 
-async function ensureUidMap(accountId) {
+async function ensureUidMap(accountId, force = false) {
   const uid = auth.currentUser?.uid;
   if (!uid || !accountId) return false;
+  const key = `${uid}:${accountId}`;
+  if (!force && uidMapKey === key) return true;
   try {
     await setDoc(doc(fsDb, 'uidMap', uid), {
       accountId,
       updatedAt: serverTimestamp()
     });
+    uidMapKey = key;
     return true;
   } catch (err) {
+    uidMapKey = '';
     handleFirestoreError(err, OperationType.WRITE, `uidMap/${uid}`);
     return false;
   }
 }
 
-function publishActivity(force = false) {
-  clearTimeout(activityTimer);
-  if (!currentAccount?.accountId || !auth.currentUser) return;
-  const delay = force ? 0 : 450;
-  activityTimer = setTimeout(async () => {
+function scheduleActivityHeartbeat(isPlaying) {
+  clearTimeout(activityHeartbeatTimer);
+  if (!isPlaying || !currentAccount?.accountId || !auth.currentUser) return;
+  activityHeartbeatTimer = setTimeout(() => {
     if (!currentAccount?.accountId || !auth.currentUser) return;
     const st = window.__youfyAppBridge.getActivityState();
-    const sig = JSON.stringify([currentAccount.accountId, currentAccount.displayName, st.playing, st.track?.id || '']);
-    if (!force && sig === lastActivitySig) return;
-    lastActivitySig = sig;
+    if (st.playing && st.track?.id) publishActivity(true);
+  }, 4 * 60 * 1000);
+}
+
+function publishActivity(force = false) {
+  clearTimeout(activityTimer);
+  clearTimeout(activityRetryTimer);
+  if (force) pendingForcePublish = true;
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  const useForce = pendingForcePublish;
+  const delay = useForce ? 0 : 450;
+  activityTimer = setTimeout(async () => {
+    if (!currentAccount?.accountId || !auth.currentUser) return;
+    const acc = currentAccount;
+    const forceNow = pendingForcePublish;
+    pendingForcePublish = false;
+    const st = window.__youfyAppBridge.getActivityState();
+    const validTrack = st.track && st.track.id ? st.track : null;
+    const isPlaying = !!(st.playing && validTrack);
+    const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
+    const sig = JSON.stringify([
+      acc.accountId,
+      displayName,
+      isPlaying,
+      validTrack?.id || '',
+      validTrack?.title || '',
+      validTrack?.artist || '',
+      validTrack?.cover || ''
+    ]);
+    const staleHeartbeat = isPlaying && (Date.now() - lastActivityAt >= 4 * 60 * 1000);
+    if (!forceNow && !staleHeartbeat && sig === lastActivitySig) {
+      scheduleActivityHeartbeat(isPlaying);
+      return;
+    }
     try {
-      await setDoc(doc(fsDb, 'activity', currentAccount.accountId), {
-        accountId: currentAccount.accountId,
-        username: currentAccount.username,
-        displayName: String(currentAccount.displayName || currentAccount.username).slice(0, 50),
-        playing: !!st.playing,
-        track: st.track,
+      await setDoc(doc(fsDb, 'activity', acc.accountId), {
+        accountId: acc.accountId,
+        username: acc.username,
+        displayName,
+        playing: isPlaying,
+        track: validTrack,
         updatedAt: serverTimestamp()
       });
+      lastActivitySig = sig;
+      lastActivityAt = Date.now();
+      scheduleActivityHeartbeat(isPlaying);
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `activity/${currentAccount.accountId}`);
+      lastActivitySig = '';
+      handleFirestoreError(err, OperationType.WRITE, `activity/${acc.accountId}`);
+      activityRetryTimer = setTimeout(() => {
+        if (currentAccount?.accountId === acc.accountId && auth.currentUser) publishActivity(true);
+      }, 4000);
     }
   }, delay);
+}
+
+function subscribeFriendActivity(fid) {
+  if (!fid || !friendsDocMap.has(fid) || friendActivityUnsubs.has(fid) || !auth.currentUser) return;
+  const oldTimer = friendActivityRetryTimers.get(fid);
+  if (oldTimer) {
+    clearTimeout(oldTimer);
+    friendActivityRetryTimers.delete(fid);
+  }
+  const unsubAct = onSnapshot(doc(fsDb, 'activity', fid), (aSnap) => {
+    friendActivityFailCounts.set(fid, 0);
+    friendActMap.set(fid, aSnap.exists() ? aSnap.data() : null);
+    pushFriendsToUI();
+  }, async (err) => {
+    if (friendActivityUnsubs.get(fid) === unsubAct) {
+      friendActivityUnsubs.delete(fid);
+    }
+    try { unsubAct(); } catch (_) {}
+    if (!friendsDocMap.has(fid) || !currentAccount?.accountId) return;
+    const fails = (friendActivityFailCounts.get(fid) || 0) + 1;
+    friendActivityFailCounts.set(fid, fails);
+    if (err?.code === 'permission-denied') {
+      await ensureUidMap(currentAccount.accountId, true);
+    } else {
+      handleFirestoreError(err, OperationType.GET, `activity/${fid}`);
+    }
+    if (!friendsDocMap.has(fid) || !currentAccount?.accountId || friendActivityUnsubs.has(fid)) return;
+    const backoff = Math.min(30000, 1500 * Math.pow(2, Math.min(fails - 1, 4)));
+    const timer = setTimeout(() => {
+      friendActivityRetryTimers.delete(fid);
+      if (friendsDocMap.has(fid) && currentAccount?.accountId) subscribeFriendActivity(fid);
+    }, backoff);
+    friendActivityRetryTimers.set(fid, timer);
+  });
+  friendActivityUnsubs.set(fid, unsubAct);
+}
+
+async function refreshFriendsActivity(force = false) {
+  if (!currentAccount?.accountId) return;
+  const now = Date.now();
+  if (refreshFriendsBusy) return;
+  if (!force && now - lastFriendsRefreshAt < 5000) return;
+  refreshFriendsBusy = true;
+  try {
+    await ensureAnonUser();
+    if (!currentAccount?.accountId) return;
+    await ensureUidMap(currentAccount.accountId);
+    if (!currentAccount?.accountId) return;
+    if (!unsubFriends) {
+      attachFriendsListeners(currentAccount);
+      lastFriendsRefreshAt = Date.now();
+      return;
+    }
+    for (const fid of friendsDocMap.keys()) {
+      if (!friendActivityUnsubs.has(fid)) subscribeFriendActivity(fid);
+    }
+    const fids = Array.from(friendsDocMap.keys());
+    if (!fids.length) {
+      lastFriendsRefreshAt = Date.now();
+      return;
+    }
+    lastFriendsRefreshAt = Date.now();
+    const results = await Promise.allSettled(
+      fids.map(async (fid) => {
+        const snap = await getDocFromServer(doc(fsDb, 'activity', fid));
+        return { fid, data: snap.exists() ? snap.data() : null };
+      })
+    );
+    let updated = false;
+    for (const r of results) {
+      if (r.status === 'fulfilled' && friendsDocMap.has(r.value.fid)) {
+        friendActMap.set(r.value.fid, r.value.data);
+        updated = true;
+      }
+    }
+    if (updated) pushFriendsToUI();
+  } catch (_) {
+  } finally {
+    refreshFriendsBusy = false;
+  }
 }
 
 function attachFriendsListeners(acc) {
@@ -4219,18 +4397,13 @@ function attachFriendsListeners(acc) {
       const data = d.data();
       nextIds.add(d.id);
       friendsDocMap.set(d.id, { accountId: d.id, username: data.username, displayName: data.displayName, inviteId: data.inviteId });
-      if (!friendActivityUnsubs.has(d.id)) {
-        const unsubAct = onSnapshot(doc(fsDb, 'activity', d.id), (aSnap) => {
-          friendActMap.set(d.id, aSnap.exists() ? aSnap.data() : null);
-          pushFriendsToUI();
-        }, (err) => {
-          if (err?.code !== 'permission-denied') handleFirestoreError(err, OperationType.GET, `activity/${d.id}`);
-        });
-        friendActivityUnsubs.set(d.id, unsubAct);
-      }
+      subscribeFriendActivity(d.id);
     }
-    for (const oldId of Array.from(friendActivityUnsubs.keys())) {
+    for (const oldId of Array.from(friendsDocMap.keys())) {
       if (!nextIds.has(oldId)) {
+        const rt = friendActivityRetryTimers.get(oldId);
+        if (rt) { clearTimeout(rt); friendActivityRetryTimers.delete(oldId); }
+        friendActivityFailCounts.delete(oldId);
         try { friendActivityUnsubs.get(oldId)?.(); } catch (_) {}
         friendActivityUnsubs.delete(oldId);
         friendsDocMap.delete(oldId);
@@ -4334,6 +4507,7 @@ function attachAccountListeners(acc) {
     const data = snap.data();
     if (data.displayName && data.displayName !== acc.displayName) {
       saveLocalAccount({ ...acc, displayName: data.displayName });
+      publishActivity(true);
     }
     applyingRemote = true;
     try {
@@ -4415,7 +4589,10 @@ async function pushToCloud() {
     });
     setDirtySync(false);
     clearTimeout(retrySyncTimer);
-    if (!unsubAccount) attachAccountListeners(currentAccount);
+    if (!unsubAccount && currentAccount?.accountId) {
+      await ensureUidMap(currentAccount.accountId);
+      if (currentAccount?.accountId) attachAccountListeners(currentAccount);
+    }
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `accounts/${currentAccount.accountId}`);
@@ -4450,18 +4627,20 @@ function scheduleSync(delay = 600) {
   syncTimer = setTimeout(() => { pushToCloud(); }, delay);
 }
 
-function resumeCloudSync() {
+async function resumeCloudSync() {
   if (!currentAccount?.accountId) return;
-  if (isDirtySync()) pushToCloud();
-  else if (!unsubAccount) ensureAnonUser().then(async () => {
-    if (!unsubAccount && currentAccount) {
-      await ensureUidMap(currentAccount.accountId);
-      attachAccountListeners(currentAccount);
-    }
-  }).catch(() => {});
+  try {
+    await ensureAnonUser();
+    if (!currentAccount?.accountId) return;
+    await ensureUidMap(currentAccount.accountId);
+  } catch (_) {}
+  if (!currentAccount?.accountId) return;
+  if (isDirtySync()) await pushToCloud();
+  if (!unsubAccount) attachAccountListeners(currentAccount);
+  else refreshFriendsActivity(false);
   publishActivity(true);
 }
-window.addEventListener('online', resumeCloudSync);
+window.addEventListener('online', () => { resumeCloudSync(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') resumeCloudSync();
 });
@@ -4565,7 +4744,8 @@ window.YoufyFB = {
   createFriendInvite,
   openFriendInvite,
   removeFriend,
-  publishActivity
+  publishActivity,
+  refreshFriends: () => refreshFriendsActivity(false)
 };
 
 /* ---------- UI Event Handlers ---------- */
@@ -4643,6 +4823,7 @@ $('friendReqAcceptBtn').onclick = async () => {
     });
     await batch.commit();
     publishActivity(true);
+    refreshFriendsActivity(true);
     $('friendReqModal').hidden = true;
     pendingFriendReq = null;
     window.__youfyAppBridge.toast(`${inv.fromDisplayName || inv.fromUsername} als Freund hinzugefügt`);
