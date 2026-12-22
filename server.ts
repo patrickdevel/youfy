@@ -45,10 +45,29 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-function bestCover(thumbnails: ThumbnailFull[] | undefined, size = 544): string {
+const cleanText = (s?: string | null) => String(s || '').replace(/\u200b/g, '').trim();
+
+function bestCover(thumbnails: ThumbnailFull[] | undefined, size = 1080, preserveRatio = false): string {
   if (!thumbnails || thumbnails.length === 0) return '';
-  const url = thumbnails[thumbnails.length - 1]?.url || '';
-  return url.replace(/=w\d+-h\d+/, `=w${size}-h${size}`);
+  const sorted = [...thumbnails].sort(
+    (a, b) => (b.width || 0) * (b.height || 0) - (a.width || 0) * (a.height || 0)
+  );
+  const url = sorted[0]?.url || thumbnails[thumbnails.length - 1]?.url || '';
+  if (!url) return '';
+  if (/(?:googleusercontent|ggpht)\.com/i.test(url)) {
+    if (preserveRatio) {
+      return url.replace(/=w(\d+)-h(\d+)([^?#]*)/, (_, w: string, h: string) => {
+        const nw = Number(w), nh = Number(h);
+        if (!nw || !nh) return `=w${size}-h${size}`;
+        const tw = Math.max(size, nw);
+        const th = Math.round((tw * nh) / nw);
+        return `=w${tw}-h${th}`;
+      });
+    }
+    if (/=w\d+-h\d+/.test(url)) return url.replace(/=w\d+-h\d+[^?#]*/, `=w${size}-h${size}`);
+    if (/=s\d+/.test(url)) return url.replace(/=s\d+[^?#]*/, `=w${size}-h${size}`);
+  }
+  return url;
 }
 
 interface TrackItem {
@@ -81,16 +100,16 @@ function toTrack(
   const vid = item?.videoId;
   if (!vid) return null;
   const cover =
-    bestCover(item.thumbnails, 544) ||
+    bestCover(item.thumbnails, 1080) ||
     fallbackCover ||
     `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
   const artistsList = Array.isArray(item.artists)
-    ? item.artists.map((a) => a?.name).filter((n): n is string => Boolean(n))
+    ? item.artists.map((a) => cleanText(a?.name)).filter(Boolean)
     : [];
-  const artist = artistsList.join(', ') || item.artist?.name || '';
+  const artist = artistsList.join(', ') || cleanText(item.artist?.name);
   return {
     id: vid,
-    title: item.name || '',
+    title: cleanText(item.name),
     artist,
     cover,
   };
@@ -112,8 +131,8 @@ function toArtistCard(a: ArtistDetailed): CardItem | null {
   if (!a?.artistId || !a?.name) return null;
   return {
     id: a.artistId,
-    name: a.name,
-    cover: bestCover(a.thumbnails, 544),
+    name: cleanText(a.name),
+    cover: bestCover(a.thumbnails, 720),
     subtitle: 'Künstler',
   };
 }
@@ -197,20 +216,89 @@ async function handleHome(q: string, artistNames: string[]) {
   return { artists, playlists };
 }
 
+function findRunsText(obj: unknown, key: string): string {
+  if (!obj || typeof obj !== 'object') return '';
+  const stack: unknown[] = [obj];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!cur || typeof cur !== 'object') continue;
+    const rec = cur as Record<string, unknown>;
+    if (key in rec && rec[key] && typeof rec[key] === 'object') {
+      const desc = (rec[key] as { description?: { runs?: { text?: string }[] } }).description;
+      if (Array.isArray(desc?.runs)) {
+        return desc.runs.map((r) => r.text || '').join('').trim();
+      }
+    }
+    for (const v of Object.values(rec)) {
+      if (v && typeof v === 'object') stack.push(v);
+    }
+  }
+  return '';
+}
+
+async function fetchArtistMeta(aid: string): Promise<{ subscribers: string; monthlyListeners: string; description: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const r = await fetch('https://music.youtube.com/youtubei/v1/browse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240101.01.00', hl: 'de', gl: 'DE' } },
+        browseId: aid,
+      }),
+    });
+    if (!r.ok) return { subscribers: '', monthlyListeners: '', description: '' };
+    const j = await r.json() as {
+      header?: {
+        musicImmersiveHeaderRenderer?: {
+          subscriptionButton?: {
+            subscribeButtonRenderer?: {
+              subscriberCountText?: { runs?: { text?: string }[] };
+              longSubscriberCountText?: { runs?: { text?: string }[] };
+            };
+          };
+          monthlyListenerCount?: { runs?: { text?: string }[] };
+          description?: { runs?: { text?: string }[] };
+        };
+      };
+    };
+    const h = j?.header?.musicImmersiveHeaderRenderer;
+    const subBtn = h?.subscriptionButton?.subscribeButtonRenderer;
+    const subscribers = (
+      subBtn?.subscriberCountText?.runs ||
+      subBtn?.longSubscriberCountText?.runs ||
+      []
+    ).map((x) => x.text || '').join('').trim();
+    const monthlyListeners = (h?.monthlyListenerCount?.runs || []).map((x) => x.text || '').join('').trim();
+    const description =
+      (h?.description?.runs || []).map((x) => x.text || '').join('').trim() ||
+      findRunsText(j, 'musicDescriptionShelfRenderer');
+    return { subscribers, monthlyListeners, description };
+  } catch {
+    return { subscribers: '', monthlyListeners: '', description: '' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function handleArtist(aid: string) {
   const yt = await getClient();
-  const [a, allSongs] = await Promise.all([
+  const [a, allSongs, meta] = await Promise.all([
     yt.getArtist(aid),
     safe(() => yt.getArtistSongs(aid), [] as SongDetailed[]),
+    fetchArtistMeta(aid),
   ]);
   const rawTracks = allSongs.length ? allSongs.slice(0, 30) : a.topSongs || [];
   const albums = uniqueById((a.topAlbums || []).map((p) => toAlbumCard(p, 'Album')));
   const singles = uniqueById((a.topSingles || []).map((p) => toAlbumCard(p, 'Single')));
   return {
-    name: a.name || '',
-    cover: bestCover(a.thumbnails, 720),
-    subscribers: '',
-    description: '',
+    name: cleanText(a.name),
+    cover: bestCover(a.thumbnails, 1440, true),
+    subscribers: meta.subscribers,
+    monthlyListeners: meta.monthlyListeners,
+    description: meta.description,
     tracks: uniqueById(rawTracks.map((t) => toTrack(t))),
     albums: [...albums, ...singles],
     related: uniqueById((a.similarArtists || []).map(toArtistCard)),
@@ -221,7 +309,7 @@ async function handlePlaylist(pid: string) {
   const yt = await getClient();
   if (pid.startsWith('MPRE') || pid.startsWith('OLAK')) {
     const album = await yt.getAlbum(pid);
-    const cover = bestCover(album.thumbnails, 544);
+    const cover = bestCover(album.thumbnails, 1080);
     const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover)));
     const names = (album.artists || []).map((x) => x.name).filter(Boolean).join(', ');
     const subtitle = ['Album', names, album.year ? String(album.year) : ''].filter(Boolean).join(' · ');
@@ -239,7 +327,7 @@ async function handlePlaylist(pid: string) {
     yt.getPlaylist(normalizedId),
     yt.getPlaylistVideos(normalizedId),
   ]);
-  const cover = bestCover(pl.thumbnails, 544);
+  const cover = bestCover(pl.thumbnails, 1080);
   const tracks = uniqueById(videos.map((v) => toTrack(v, cover)));
   return {
     title: pl.name || '',
