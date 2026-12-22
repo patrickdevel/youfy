@@ -34,9 +34,11 @@ img{display:block;object-fit:cover;background:#1c1c22}
 /* Ansichten */
 .view{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 190px);display:none;scrollbar-width:none}
 .view::-webkit-scrollbar{display:none}
-.view.on{display:block;animation:viewIn .35s var(--ease)}
+.view.on{display:block}
 .wrap{max-width:720px;margin:0 auto}
-@keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+#veil{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none}
+#veil.flash{animation:screenFlash .15s cubic-bezier(.2,0,.2,1) forwards}
+@keyframes screenFlash{0%{opacity:.55}16%{opacity:1}26%{opacity:1}100%{opacity:0}}
 .brand{display:flex;align-items:center;gap:12px}
 .brand img{width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:0 6px 20px rgba(255,0,0,.32)}
 h1{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.15}
@@ -315,6 +317,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </section>
 </main>
 
+<div id="veil" aria-hidden="true"></div>
 <div id="fade"></div>
 
 <div id="mini" class="glass" role="button" tabindex="0" aria-label="Player öffnen" data-act="openNow">
@@ -560,7 +563,15 @@ function renderLibrary() {
 
 /* ---------- Detailseiten (Playlist & Künstler im Spotify-Stil) ---------- */
 let detail = null;    // { type, id, data, tab, expanded, bioOpen }
+function flashScreen() {
+  const v = $('veil');
+  v.classList.remove('flash');
+  void v.offsetWidth;
+  v.classList.add('flash');
+}
+$('veil').addEventListener('animationend', () => $('veil').classList.remove('flash'));
 function openDetail(type, id, replace) {
+  flashScreen();
   detail = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false };
   const el = $('detail');
   $('spTop').classList.remove('scrolled');
@@ -569,7 +580,7 @@ function openDetail(type, id, replace) {
   el.scrollTop = 0;
   renderDetail();
 }
-function closeDetail() { $('detail').classList.remove('on'); $('spTop').classList.remove('scrolled'); detail = null; }
+function closeDetail() { flashScreen(); $('detail').classList.remove('on'); $('spTop').classList.remove('scrolled'); detail = null; }
 $('detail').addEventListener('scroll', () => {
   $('spTop').classList.toggle('scrolled', $('detail').scrollTop > 170);
 });
@@ -1269,6 +1280,7 @@ function setTab(name) {
   tab = name; lensTo(i); mark(i);
   if (hadDetail) goBack();
   else if (same) { $('v-' + name).scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  else flashScreen();
   TABS.forEach(t => $('v-' + t).classList.toggle('on', t === name));
   if (name === 'library') renderLibrary();
   if (name === 'queue') renderQueue();
