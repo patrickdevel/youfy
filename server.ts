@@ -310,21 +310,163 @@ async function handleArtist(aid: string) {
   };
 }
 
+function findFirstByKey(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== 'object') return null;
+  const stack: unknown[] = [obj];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!cur || typeof cur !== 'object') continue;
+    if (Array.isArray(cur)) {
+      for (const v of cur) if (v && typeof v === 'object') stack.push(v);
+      continue;
+    }
+    const rec = cur as Record<string, unknown>;
+    if (key in rec) return rec[key];
+    for (const v of Object.values(rec)) {
+      if (v && typeof v === 'object') stack.push(v);
+    }
+  }
+  return null;
+}
+
+function runsText(obj: unknown): string {
+  const runs = (obj as { runs?: { text?: string }[] } | undefined)?.runs;
+  if (!Array.isArray(runs)) return '';
+  return runs.map((r) => r?.text || '').join('').trim();
+}
+
+async function browseYtm(browseId: string): Promise<Record<string, unknown> | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch('https://music.youtube.com/youtubei/v1/browse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240101.01.00', hl: 'de', gl: 'DE' } },
+        browseId,
+      }),
+    });
+    if (!r.ok) return null;
+    return (await r.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAlbumDirect(rawPid: string) {
+  let pid = rawPid;
+  if (pid.startsWith('OLAK')) {
+    const plData = await browseYtm(`VL${pid}`);
+    const match = plData ? JSON.stringify(plData).match(/MPRE[A-Za-z0-9_-]+/) : null;
+    if (match) pid = match[0];
+  }
+  const data = await browseYtm(pid);
+  if (!data) return null;
+
+  const hdr = (findFirstByKey(data, 'musicResponsiveHeaderRenderer') ||
+    findFirstByKey(data, 'musicDetailHeaderRenderer') ||
+    {}) as Record<string, unknown>;
+
+  const title = cleanText(runsText(hdr.title));
+  const thumbObj = (hdr.thumbnail || {}) as {
+    musicThumbnailRenderer?: { thumbnail?: { thumbnails?: ThumbnailFull[] } };
+    croppedSquareThumbnailRenderer?: { thumbnail?: { thumbnails?: ThumbnailFull[] } };
+  };
+  const thumbs =
+    thumbObj.musicThumbnailRenderer?.thumbnail?.thumbnails ||
+    thumbObj.croppedSquareThumbnailRenderer?.thumbnail?.thumbnails ||
+    [];
+  const cover = bestCover(thumbs, 1080);
+
+  const subRuns = ((hdr.subtitle as { runs?: { text?: string; navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }[] } | undefined)?.runs || []);
+  const subParts = subRuns.map((r) => cleanText(r.text)).filter((t) => t && !t.includes('•'));
+  const kind = subParts[0] || 'Album';
+  const year = subParts.slice(1).find((p) => /^\d{4}$/.test(p)) || '';
+
+  const strapRuns = ((hdr.straplineTextOne as { runs?: { text?: string }[] } | undefined)?.runs || []);
+  let artistNames = strapRuns
+    .map((r) => cleanText(r.text))
+    .filter((t) => t && !/^[&,·•]+$/.test(t))
+    .join(', ');
+
+  if (!artistNames) {
+    const artistRun = subRuns.find((r) => r?.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('UC'));
+    if (artistRun?.text) artistNames = cleanText(artistRun.text);
+  }
+
+  const subtitle = [kind, artistNames, year].filter(Boolean).join(' · ');
+  const descObj = hdr.description as { description?: unknown } | undefined;
+  const description = cleanText(runsText(descObj) || runsText(descObj?.description));
+
+  const shelf = (findFirstByKey(data.contents, 'musicShelfRenderer') ||
+    findFirstByKey(data.contents, 'musicPlaylistShelfRenderer') ||
+    {}) as { contents?: { musicResponsiveListItemRenderer?: Record<string, unknown> }[] };
+
+  const tracks: TrackItem[] = [];
+  const seen = new Set<string>();
+  for (const entry of shelf.contents || []) {
+    const item = entry?.musicResponsiveListItemRenderer;
+    if (!item) continue;
+    const vid =
+      (item.playlistItemData as { videoId?: string } | undefined)?.videoId ||
+      ((findFirstByKey(item, 'watchEndpoint') as { videoId?: string } | null)?.videoId ?? '');
+    if (!vid || seen.has(vid)) continue;
+    seen.add(vid);
+
+    const flex = (item.flexColumns as { musicResponsiveListItemFlexColumnRenderer?: { text?: { runs?: { text?: string }[] } } }[]) || [];
+    const tTitle = cleanText(runsText(flex[0]?.musicResponsiveListItemFlexColumnRenderer?.text));
+    const runs1 = flex[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+    const tArtists = runs1
+      .map((r) => cleanText(r.text))
+      .filter((t) => t && !/^[&,·•]+$/.test(t) && !/\b(Wiedergaben|plays|views)\b/i.test(t));
+    const tArtist = tArtists.join(', ') || artistNames;
+    const itemThumbs = (item.thumbnail as { musicThumbnailRenderer?: { thumbnail?: { thumbnails?: ThumbnailFull[] } } } | undefined)
+      ?.musicThumbnailRenderer?.thumbnail?.thumbnails;
+    const tCover = bestCover(itemThumbs, 1080) || cover || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+
+    tracks.push({
+      id: vid,
+      title: tTitle || 'Song',
+      artist: tArtist,
+      cover: tCover,
+      albumId: pid,
+    });
+  }
+
+  if (!title && !tracks.length) return null;
+  return {
+    title,
+    subtitle: subtitle || 'Album',
+    cover: cover || tracks[0]?.cover || '',
+    description,
+    tracks,
+  };
+}
+
 async function handlePlaylist(pid: string) {
   const yt = await getClient();
   if (pid.startsWith('MPRE') || pid.startsWith('OLAK')) {
-    const album = await yt.getAlbum(pid);
-    const cover = bestCover(album.thumbnails, 1080);
-    const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover, album.albumId || pid)));
-    const names = (album.artists || []).map((x) => x.name).filter(Boolean).join(', ');
-    const subtitle = ['Album', names, album.year ? String(album.year) : ''].filter(Boolean).join(' · ');
-    return {
-      title: album.name || '',
-      subtitle,
-      cover,
-      description: '',
-      tracks,
-    };
+    const album = await safe(() => yt.getAlbum(pid), null);
+    if (album && (album.songs?.length || album.name)) {
+      const cover = bestCover(album.thumbnails, 1080);
+      const names = (album.artists || []).map((x) => x.name).filter(Boolean).join(', ');
+      const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover, album.albumId || pid))).map((t) =>
+        !t.artist && names ? { ...t, artist: names } : t
+      );
+      const subtitle = ['Album', names, album.year ? String(album.year) : ''].filter(Boolean).join(' · ');
+      return {
+        title: album.name || '',
+        subtitle,
+        cover,
+        description: '',
+        tracks,
+      };
+    }
+    return fetchAlbumDirect(pid);
   }
 
   const normalizedId = pid.startsWith('VL') ? pid.slice(2) : pid;
