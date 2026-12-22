@@ -151,9 +151,9 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .row.slim img{width:50px;height:50px;border-radius:10px}
 .row.round img{border-radius:50%}
 .meta{flex:1;min-width:0}
-.meta b,.meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta b{font-size:16px;font-weight:650}
-.meta span{font-size:13.5px;color:var(--sub);margin-top:4px}
+.meta>b,.meta>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta>b{font-size:16px;font-weight:650}
+.meta>span{font-size:13.5px;color:var(--sub);margin-top:4px}
 .row.playing .meta b{color:#a3a1ff}
 .iconBtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--sub);flex:none;transition:transform .15s,color .2s}
 .iconBtn:active{transform:scale(.85)}
@@ -348,11 +348,14 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .glass{background:rgba(34,34,40,.92);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);
   box-shadow:0 14px 40px rgba(0,0,0,.45)}
 
-.mq{display:block;overflow:hidden;white-space:nowrap;position:relative;max-width:100%}
-.mq.scroll{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%)}
-.mqText{display:inline-block;white-space:nowrap;will-change:transform}
-.mq.scroll .mqText{padding:0 18px 0 6px;animation:mqPing var(--mq-d,9s) ease-in-out infinite alternate}
-@keyframes mqPing{0%,16%{transform:translateX(0)}84%,100%{transform:translateX(var(--mq-x,0px))}}
+.mq{display:block;overflow:hidden;white-space:nowrap;position:relative;max-width:100%;text-overflow:clip!important}
+.mq.scroll{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 calc(100% - 18px),transparent 100%)}
+.mqTrack{display:inline-block;white-space:nowrap}
+.mqText,.mqDup{display:inline-block;white-space:nowrap;font:inherit;color:inherit}
+.mqDup{display:none}
+.mq.scroll .mqTrack{display:inline-flex;align-items:baseline;padding-left:10px;will-change:transform;animation:mqLoop var(--mq-d,10s) linear infinite}
+.mq.scroll .mqDup{display:inline-block;padding-left:44px}
+@keyframes mqLoop{0%,14%{transform:translateX(0)}100%{transform:translateX(var(--mq-x,0px))}}
 
 #mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(var(--sab) + 64px);height:58px;border-radius:8px;
   display:none;align-items:center;gap:10px;padding:0 8px 0 8px;background:var(--mini-c,#28232c);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;cursor:pointer}
@@ -361,8 +364,8 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #mini.on{display:flex;animation:miniIn .32s var(--ease)}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,16px)}}
 #mini img{width:42px;height:42px;border-radius:5px;flex:none}
-#mini .meta b{font-size:13.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:clip}
-#mini .meta span{font-size:12px;color:rgba(255,255,255,.74);margin-top:1px;overflow:hidden;text-overflow:clip}
+#mini .meta>b{font-size:14px;font-weight:750;color:#fff;overflow:hidden;text-overflow:clip}
+#mini .meta>span{font-size:12px;color:rgba(255,255,255,.74);margin-top:1px;overflow:hidden;text-overflow:clip}
 #mini .spCheck{width:34px;height:34px;color:rgba(255,255,255,.88)}
 #mini .spCheck.liked{color:#1ed760}
 .spMiniPlay{width:36px;height:36px;display:grid;place-items:center;color:#fff;flex:none;transition:transform .14s}
@@ -407,8 +410,8 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #nowCover{width:100%;aspect-ratio:1;max-height:45vh;border-radius:10px;box-shadow:0 24px 56px rgba(0,0,0,.52);object-fit:cover}
 
 .titleRow{display:flex;align-items:center;gap:12px;margin-top:4px}
-.titleRow .meta b{font-size:21px;font-weight:800;letter-spacing:-.3px;overflow:hidden;text-overflow:clip}
-.titleRow .meta span.nowArtistTap{font-size:15px;color:rgba(255,255,255,.74);margin-top:3px;cursor:pointer;overflow:hidden;text-overflow:clip}
+.titleRow .meta>b{font-size:22px;font-weight:800;letter-spacing:-.35px;color:#fff;overflow:hidden;text-overflow:clip}
+.titleRow .meta>span.nowArtistTap{font-size:15.5px;color:rgba(255,255,255,.76);margin-top:3px;cursor:pointer;overflow:hidden;text-overflow:clip}
 .titleRow .meta span.nowArtistTap:active{opacity:.72}
 .titleRow .spCheck{width:38px;height:38px;color:#fff}
 .titleRow .spCheck svg{width:28px;height:28px}
@@ -444,6 +447,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .nowNextRow:active{opacity:.78}
 .nowNextRow img{width:46px;height:46px;border-radius:6px;flex:none}
 
+.lyrCardWrap{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .28s ease,margin-bottom .45s cubic-bezier(.22,1,.36,1)}
+.lyrCardWrap.is-empty{grid-template-rows:0fr;opacity:0;margin-bottom:-14px;pointer-events:none}
+.lyrCardClip{min-height:0;overflow:hidden}
 .lyrCard{background:var(--lyr-c,#584416);border-radius:16px;padding:16px;display:flex;flex-direction:column}
 .lyrCardBtns{display:flex;align-items:center;gap:8px}
 .lyrIconBtn{width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;display:grid;place-items:center}
@@ -576,7 +582,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 
 <div id="mini" role="button" tabindex="0" aria-label="Player öffnen" data-act="openNow">
   <img id="miniCover" alt="" referrerpolicy="no-referrer">
-  <div class="meta"><b class="mq" id="miniTitleWrap"><span class="mqText" id="miniTitle"></span></b><span class="mq" id="miniArtistWrap"><span class="mqText" id="miniArtist"></span></span></div>
+  <div class="meta">
+    <b class="mq" id="miniTitleWrap"><span class="mqTrack"><span class="mqText" id="miniTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
+    <span class="mq" id="miniArtistWrap"><span class="mqTrack"><span class="mqText" id="miniArtist"></span><span class="mqDup" aria-hidden="true"></span></span></span>
+  </div>
   <button class="spCheck" data-act="likeNow" id="miniLike" aria-label="Gefällt mir" data-icon="plusCircle"></button>
   <button class="spMiniPlay" data-act="toggle" aria-label="Wiedergabe/Pause" data-play></button>
   <i id="miniBar"></i>
@@ -606,8 +615,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
     <div class="coverBox"><img id="nowCover" alt="" referrerpolicy="no-referrer"></div>
     <div class="titleRow">
       <div class="meta">
-        <b class="mq" id="nowTitleWrap"><span class="mqText" id="nowTitle"></span></b>
-        <span class="mq nowArtistTap" id="nowArtistWrap" data-act="nowArtistsSheet" role="button" tabindex="0"><span class="mqText" id="nowArtist"></span></span>
+        <b class="mq" id="nowTitleWrap"><span class="mqTrack"><span class="mqText" id="nowTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
+        <span class="mq nowArtistTap" id="nowArtistWrap" data-act="nowArtistsSheet" role="button" tabindex="0"><span class="mqTrack"><span class="mqText" id="nowArtist"></span><span class="mqDup" aria-hidden="true"></span></span></span>
       </div>
       <button class="spCheck" data-act="likeNow" id="nowLike" aria-label="Gefällt mir" data-icon="plusCircle"></button>
     </div>
@@ -631,15 +640,19 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
         </div>
         <button class="nowNextRow" id="nowNextBtn" data-act="next"></button>
       </div>
-      <div class="lyrCard" id="nowLyricsCard">
-        <div class="nowCardHead">
-          <h3>Songtexte</h3>
-          <div class="lyrCardBtns">
-            <button class="lyrIconBtn" data-act="shareNow" aria-label="Teilen" data-icon="share"></button>
-            <button class="lyrIconBtn" data-act="openLyrics" aria-label="Vollbild" data-icon="expand"></button>
+      <div class="lyrCardWrap" id="nowLyricsWrap">
+        <div class="lyrCardClip">
+          <div class="lyrCard" id="nowLyricsCard">
+            <div class="nowCardHead">
+              <h3>Songtexte</h3>
+              <div class="lyrCardBtns">
+                <button class="lyrIconBtn" data-act="shareNow" aria-label="Teilen" data-icon="share"></button>
+                <button class="lyrIconBtn" data-act="openLyrics" aria-label="Vollbild" data-icon="expand"></button>
+              </div>
+            </div>
+            <div class="lyrPreview" id="lyrPreview" data-act="openLyrics" role="button" tabindex="0"></div>
           </div>
         </div>
-        <div class="lyrPreview" id="lyrPreview" data-act="openLyrics" role="button" tabindex="0"></div>
       </div>
       <div id="nowArtistSlot"></div>
     </div>
@@ -1744,13 +1757,17 @@ function updateMarquees() {
   for (const [wrapId, textId] of [['miniTitleWrap', 'miniTitle'], ['miniArtistWrap', 'miniArtist'], ['nowTitleWrap', 'nowTitle'], ['nowArtistWrap', 'nowArtist']]) {
     const wrap = $(wrapId), txt = $(textId);
     if (!wrap || !txt) continue;
+    const dup = wrap.querySelector('.mqDup');
     wrap.classList.remove('scroll');
     wrap.style.removeProperty('--mq-x');
     wrap.style.removeProperty('--mq-d');
+    if (dup) dup.textContent = '';
     const overflow = Math.ceil(txt.scrollWidth - wrap.clientWidth);
-    if (wrap.clientWidth > 20 && overflow > 6) {
-      wrap.style.setProperty('--mq-x', `-${overflow + 24}px`);
-      wrap.style.setProperty('--mq-d', `${Math.max(5.5, (overflow + 48) / 28 + 2.8)}s`);
+    if (wrap.clientWidth > 20 && overflow > 2) {
+      if (dup) dup.textContent = txt.textContent;
+      const dist = txt.offsetWidth + 44;
+      wrap.style.setProperty('--mq-x', `-${dist}px`);
+      wrap.style.setProperty('--mq-d', `${Math.max(6, dist / 34 + 1.8)}s`);
       wrap.classList.add('scroll');
     }
   }
@@ -1829,9 +1846,10 @@ async function fetchLyricsFor(t) {
 }
 
 function renderLyrics(curTime = 0) {
-  const prevBox = $('lyrPreview'), fullBox = $('lyrFullBody');
+  const prevBox = $('lyrPreview'), fullBox = $('lyrFullBody'), cardWrap = $('nowLyricsWrap');
   const tid = cur()?.id || '';
   if (!curLyrics) {
+    cardWrap?.classList.remove('is-empty');
     prevBox.innerHTML = '<p class="lyrEmpty">Songtexte werden geladen …</p>';
     prevBox.dataset.tid = '';
     fullBox.innerHTML = '<p class="lyrEmpty">Songtexte werden geladen …</p>';
@@ -1839,12 +1857,14 @@ function renderLyrics(curTime = 0) {
     return;
   }
   if (!curLyrics.lines.length) {
-    prevBox.innerHTML = '<p class="lyrEmpty">Für diesen Song sind über LRCLIB keine Songtexte verfügbar.</p>';
+    cardWrap?.classList.add('is-empty');
+    prevBox.innerHTML = '';
     prevBox.dataset.tid = '';
     fullBox.innerHTML = '<p class="lyrEmpty">Für diesen Song sind über LRCLIB keine Songtexte verfügbar.</p>';
     fullBox.dataset.tid = '';
     return;
   }
+  cardWrap?.classList.remove('is-empty');
   let idx = -1;
   if (curLyrics.synced) {
     for (let i = 0; i < curLyrics.lines.length; i++) if (curTime + .25 >= curLyrics.lines[i].t) idx = i; else break;
@@ -1934,11 +1954,12 @@ async function resolveArtistByName(name) {
 }
 
 async function loadNowCards(t) {
-  curLyrics = null; lyrActiveIdx = -1; nowBioOpen = false; curNowArtistFull = null;
+  curLyrics = lyrCache.has(t.id) ? lyrCache.get(t.id) : null;
+  lyrActiveIdx = -1; nowBioOpen = false; curNowArtistFull = null;
   $('lyrFullBody').dataset.tid = ''; $('lyrPreview').dataset.tid = '';
   renderLyrics(0);
   const tid = t.id;
-  fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; renderLyrics(yt?.getCurrentTime?.() || 0); } });
+  if (!curLyrics) fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; renderLyrics(yt?.getCurrentTime?.() || 0); } });
 
   const artistName = splitArtists(t.artist)[0];
   const slot = $('nowArtistSlot');
