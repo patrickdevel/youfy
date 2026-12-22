@@ -324,7 +324,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spRelease .meta span{font-size:13px;color:#a7a7b0;margin-top:4px}
 
 .spInfoCard{background:#18181f;border:1px solid rgba(255,255,255,.07);border-radius:16px;overflow:hidden;margin-top:8px}
-.spInfoCard>img{width:100%;height:210px;object-fit:cover;object-position:center 25%}
+.spInfoCard>img{width:100%;height:210px;object-fit:cover;object-position:center center}
 .spInfoBody{padding:16px}
 .spInfoTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .spInfoName{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800;min-width:0}
@@ -335,7 +335,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spInfoDesc.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .nowInfoCard{background:#202026;border:0;border-radius:16px;margin-top:0;cursor:pointer}
 .nowInfoCardTop{position:relative;height:168px;overflow:hidden}
-.nowInfoCardTop img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.nowInfoCardTop img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
 .nowInfoCardTop::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.58) 0%,transparent 46%,rgba(32,32,38,.92) 100%)}
 .nowInfoCardTop span{position:absolute;top:14px;left:16px;z-index:1;font-size:15px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.55)}
 .nowInfoCard .spInfoBody{padding:12px 15px 15px}
@@ -373,6 +373,8 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #mini.on{display:flex;animation:miniIn .32s var(--ease)}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,16px)}}
 #mini img{width:42px;height:42px;border-radius:5px;flex:none}
+.miniSwipeClip{flex:1;min-width:0;overflow:hidden}
+#miniMeta{width:100%;will-change:transform,opacity}
 #mini .meta>b{font-size:14px;font-weight:750;color:#fff;overflow:hidden;text-overflow:clip}
 #mini .meta>span{font-size:12px;color:rgba(255,255,255,.74);margin-top:1px;overflow:hidden;text-overflow:clip}
 #mini .spCheck{width:34px;height:34px;color:rgba(255,255,255,.88)}
@@ -397,7 +399,7 @@ body.create-open #createTabBtn .tabCreateClose svg{width:22px;height:22px;stroke
 body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 
 /* Now Playing (Spotify-Design, scrollbar mit Next, LRCLIB Songtexten & Künstlerinfo) */
-#now{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,var(--now-c,#342c24) 0%,var(--now-c2,#231f1b) 36%,var(--bg) 66%,var(--bg) 100%);
+#now{position:fixed;inset:0;z-index:20;background:var(--bg);
   transform:translateY(102%);transition:transform .4s var(--ease),visibility .4s,border-radius .22s ease;visibility:hidden;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:none}
 #now::-webkit-scrollbar{display:none}
 #now.on{transform:none;visibility:visible}
@@ -414,7 +416,10 @@ body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 #now.scrolled .nowSticky .spCheck{opacity:1;transform:translateX(0);transition-delay:.08s}
 #now.scrolled .nowSticky .spMiniPlay{opacity:1;transform:translateX(0);transition-delay:.15s}
 
-.nowIn{position:relative;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(var(--sat) + 10px) 22px calc(var(--sab) + 34px);gap:13px}
+.nowIn{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(var(--sat) + 10px) 22px calc(var(--sab) + 34px);gap:13px}
+.nowIn::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:var(--now-grad-end,660px);
+  background:linear-gradient(180deg,var(--now-c,#342c24) 0%,var(--now-c2,#231f1b) 56%,var(--bg) 100%);pointer-events:none;z-index:0}
+.nowIn>*{position:relative;z-index:1}
 .nowTop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px}
 .nowTop .iconBtn{color:#fff;width:36px;height:36px}
 .nowFromWrap{flex:1;min-width:0;text-align:center;cursor:pointer;padding:2px 8px;border-radius:8px;transition:opacity .15s}
@@ -422,8 +427,11 @@ body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 .nowFromWrap span{display:block;font-size:11.5px;letter-spacing:.1px;color:rgba(255,255,255,.82);font-weight:500}
 .nowFromWrap strong{display:block;font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 
-.coverBox{padding:12px 0 8px;display:flex;align-items:center;justify-content:center}
-#nowCover{width:100%;aspect-ratio:1;max-height:43vh;border-radius:10px;box-shadow:0 22px 54px rgba(0,0,0,.48);object-fit:cover}
+.coverBox{padding:12px 0 8px;margin:0 -22px;width:calc(100% + 44px);overflow:hidden;touch-action:pan-y}
+.coverTrack{display:flex;width:300%;transform:translate3d(-33.3333%,0,0);will-change:transform}
+.coverSlide{flex:0 0 33.3333%;display:flex;align-items:center;justify-content:center;padding:0 22px}
+.coverSlide img{width:100%;max-width:43vh;aspect-ratio:1;border-radius:10px;box-shadow:0 22px 54px rgba(0,0,0,.48);object-fit:cover;user-select:none;-webkit-user-drag:none}
+.coverSlide.is-empty img{opacity:0}
 
 .titleRow{display:flex;align-items:center;gap:12px;margin-top:8px}
 .titleRow .meta>b{font-size:22px;font-weight:800;letter-spacing:-.35px;color:#fff;overflow:hidden;text-overflow:clip}
@@ -808,9 +816,11 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 
 <div id="mini" role="button" tabindex="0" aria-label="Player öffnen" data-act="openNow">
   <img id="miniCover" alt="" referrerpolicy="no-referrer">
-  <div class="meta">
-    <b class="mq" id="miniTitleWrap"><span class="mqTrack"><span class="mqText" id="miniTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
-    <span class="mq" id="miniArtistWrap"><span class="mqTrack"><span class="mqText" id="miniArtist"></span><span class="mqDup" aria-hidden="true"></span></span></span>
+  <div class="miniSwipeClip">
+    <div class="meta" id="miniMeta">
+      <b class="mq" id="miniTitleWrap"><span class="mqTrack"><span class="mqText" id="miniTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
+      <span class="mq" id="miniArtistWrap"><span class="mqTrack"><span class="mqText" id="miniArtist"></span><span class="mqDup" aria-hidden="true"></span></span></span>
+    </div>
   </div>
   <button class="spCheck" data-act="likeNow" id="miniLike" aria-label="Gefällt mir" data-icon="plusCircle"></button>
   <button class="spMiniPlay" data-act="toggle" aria-label="Wiedergabe/Pause" data-play></button>
@@ -856,7 +866,13 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
       <div class="nowFromWrap" data-act="openNowSource" role="button" tabindex="0" aria-label="Quelle öffnen"><span id="nowFromLabel">Wiedergabe aus</span><strong id="nowFrom">Youfy</strong></div>
       <button class="iconBtn" data-act="moreNow" aria-label="Mehr" data-icon="moreV"></button>
     </div>
-    <div class="coverBox"><img id="nowCover" alt="" referrerpolicy="no-referrer"></div>
+    <div class="coverBox" id="coverBox">
+      <div class="coverTrack" id="coverTrack">
+        <div class="coverSlide coverPrev is-empty" id="coverPrevSlide"><img id="nowCoverPrev" alt="" referrerpolicy="no-referrer"></div>
+        <div class="coverSlide coverCur"><img id="nowCover" alt="" referrerpolicy="no-referrer"></div>
+        <div class="coverSlide coverNext is-empty" id="coverNextSlide"><img id="nowCoverNext" alt="" referrerpolicy="no-referrer"></div>
+      </div>
+    </div>
     <div class="titleRow">
       <div class="meta">
         <b class="mq" id="nowTitleWrap"><span class="mqTrack"><span class="mqText" id="nowTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
@@ -1080,6 +1096,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
       <button type="button" class="appOnlySecBtn" id="copyAppLinkBtn">Link kopieren</button>
     </div>
     <p class="appOnlyHint" id="appOnlyHint" hidden></p>
+    <a class="appOnlyPreviewBtn" id="appOnlyPcLink" href="/pc.html" hidden>Zur PC-Version wechseln</a>
     <button type="button" class="appOnlyPreviewBtn" id="appOnlyPreviewBtn" hidden>Vorschau im Browser fortsetzen</button>
   </div>
 </div>
@@ -1098,13 +1115,26 @@ const YOUFY_APP_PACKAGE = 'com.patrick.youfy';
 const YOUFY_APP_HOST = 'youfymusic.vercel.app';
 const isInsideYoufyApp = () => Boolean(window.YoufyAndroid || window.AndroidMedia);
 const isDevPreviewHost = () => /^(localhost|127\.0\.0\.1)$/i.test(location.hostname) || /\.run\.app$/i.test(location.hostname);
+const isMobileBrowser = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+  || (/Macintosh/i.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1);
 function hasDevBrowserPreview() {
   if (!isDevPreviewHost()) return false;
-  try { return sessionStorage.getItem('youfy.devPreview') === '1'; } catch (_) { return false; }
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.get('mobile') === '1') {
+      sessionStorage.setItem('youfy.devPreview', '1');
+      return true;
+    }
+    return sessionStorage.getItem('youfy.devPreview') === '1';
+  } catch (_) { return false; }
 }
-window.__youfyAppBlocked = !isInsideYoufyApp() && !hasDevBrowserPreview();
+const shouldRedirectToPc = !isInsideYoufyApp() && !isMobileBrowser() && !hasDevBrowserPreview();
+window.__youfyAppBlocked = shouldRedirectToPc || (!isInsideYoufyApp() && !hasDevBrowserPreview());
 if (window.__youfyAppBlocked) {
   document.documentElement.classList.add('app-only-locked');
+}
+if (shouldRedirectToPc) {
+  location.replace('/pc.html' + (location.search || '') + (location.hash || ''));
 }
 
 /* ---------- Icons ---------- */
@@ -2510,7 +2540,59 @@ function updateMarquees() {
     }
   }
 }
-addEventListener('resize', () => updateMarquees());
+function getPrevSlideTrack() {
+  if (!queue.length) return null;
+  if (pos > 0) return queue[pos - 1];
+  if (db.repeat === 'all' && queue.length > 1) return queue[queue.length - 1];
+  return null;
+}
+function getNextSlideTrack() {
+  if (!queue.length) return null;
+  if (pos < queue.length - 1) return queue[pos + 1];
+  if (db.repeat === 'all' && queue.length > 1) return queue[0];
+  return null;
+}
+function stepTrack(dir) {
+  if (!queue.length) return;
+  if (dir > 0) { next(false); return; }
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  if (pos > 0) { pos--; loadCurrent(0); }
+  else if (db.repeat === 'all' && queue.length > 1) { pos = queue.length - 1; loadCurrent(0); }
+}
+function updateAdjacentCovers() {
+  const prevT = getPrevSlideTrack();
+  const nextT = getNextSlideTrack();
+  const prevSlide = $('coverPrevSlide'), nextSlide = $('coverNextSlide');
+  const prevImg = $('nowCoverPrev'), nextImg = $('nowCoverNext');
+  if (prevSlide && prevImg) {
+    prevSlide.classList.toggle('is-empty', !prevT);
+    if (prevT) setImgHQ(prevImg, prevT.cover, 1200, true);
+    else prevImg.removeAttribute('src');
+  }
+  if (nextSlide && nextImg) {
+    nextSlide.classList.toggle('is-empty', !nextT);
+    if (nextT) setImgHQ(nextImg, nextT.cover, 1200, true);
+    else nextImg.removeAttribute('src');
+  }
+}
+function updateNowGradientStop() {
+  const nowIn = document.querySelector('#now .nowIn');
+  if (!nowIn) return;
+  const nextCard = $('nowNextCard');
+  const cards = document.querySelector('#now .nowCards');
+  let targetPx = 0;
+  if (nextCard && !nextCard.hidden && nextCard.offsetHeight > 0) {
+    targetPx = nextCard.offsetTop + nextCard.offsetHeight * 0.25;
+  } else if (cards && cards.offsetHeight > 0) {
+    targetPx = cards.offsetTop + Math.min(cards.offsetHeight * 0.25, 44);
+  } else {
+    targetPx = Math.round(window.innerHeight * 0.78);
+  }
+  if (targetPx > 140) {
+    nowIn.style.setProperty('--now-grad-end', `${Math.round(targetPx)}px`);
+  }
+}
+addEventListener('resize', () => { updateMarquees(); updateNowGradientStop(); });
 
 function extractCoverTheme(src) {
   const apply = (r, g, b) => {
@@ -2776,9 +2858,10 @@ function showTrack() {
   $('mini').classList.add('on');
   setImgHQ($('miniCover'), t.cover, 256, true);
   setImgHQ($('nowCover'), t.cover, 1200, true);
+  updateAdjacentCovers();
   $('miniTitle').textContent = $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
   $('miniArtist').textContent = $('nowArtist').textContent = $('nowStickyArtist').textContent = $('lyrFullArtist').textContent = t.artist;
-  requestAnimationFrame(() => updateMarquees());
+  requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); });
   const liked = db.liked.some(x => x.id === t.id);
   for (const id of ['nowLike', 'miniLike', 'nowStickyLike']) {
     const el = $(id); if (!el) continue;
@@ -3021,6 +3104,8 @@ function renderQueue() {
     nc.hidden = !nextT;
     if (nextT) $('nowNextBtn').innerHTML = `${img(hqCover(nextT.cover, 256, true))}<div class="meta"><b>${esc(nextT.title)}</b><span>${esc(nextT.artist)}</span></div>`;
   }
+  updateAdjacentCovers();
+  requestAnimationFrame(updateNowGradientStop);
   renderDrawerQueue();
 }
 
@@ -3360,7 +3445,7 @@ const A = {
   },
   shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   shareNow: () => { const t = cur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
-  openNow: () => { if (!cur()) return; const n = $('now'); n.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => $('now').classList.remove('on')); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(cur()); requestAnimationFrame(() => updateMarquees()); },
+  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !cur()) return; const n = $('now'); n.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => $('now').classList.remove('on')); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(cur()); updateAdjacentCovers(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
   openNowSource: async () => {
     const t = cur();
     if (!playSrc && !t) return;
@@ -3517,8 +3602,8 @@ const A = {
     if ($('sheet').classList.contains('on')) goBack();
     await window.YoufyFB?.logout?.();
   },
-  toggle, prev, next: () => next(false), shuffle: toggleShuffle,
-  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); }
+  toggle, prev, next: () => next(false), shuffle: () => { toggleShuffle(); updateAdjacentCovers(); },
+  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); updateAdjacentCovers(); }
 };
 
 function closeDrawer() { document.body.classList.remove('drawer-open'); }
@@ -3746,6 +3831,150 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
   };
   nowEl.addEventListener('touchend', finish, { passive: true });
   nowEl.addEventListener('touchcancel', finish, { passive: true });
+})();
+
+/* Cover-Swipe im Vollbild-Player mit Vorschau des nächsten/vorherigen Covers */
+(function initCoverSwipe() {
+  const box = $('coverBox'), track = $('coverTrack');
+  if (!box || !track) return;
+  let sx = 0, sy = 0, dx = 0, lx = 0, lt = 0, vx = 0, lock = null, active = false, animating = false;
+  let hasPrev = false, hasNext = false, boxW = 320;
+
+  const setOffset = (px, anim = false) => {
+    track.style.transition = anim ? 'transform .24s cubic-bezier(.22,1,.36,1)' : 'none';
+    track.style.transform = `translate3d(calc(-33.3333% + ${px}px),0,0)`;
+  };
+  const setPct = (pct, anim = true) => {
+    track.style.transition = anim ? 'transform .22s cubic-bezier(.22,1,.36,1)' : 'none';
+    track.style.transform = `translate3d(${pct}%,0,0)`;
+  };
+  const onStart = (cx, cy) => {
+    if (animating || !queue.length) return;
+    sx = lx = cx; sy = cy; dx = 0; vx = 0; lt = Date.now();
+    lock = null; active = true;
+    boxW = box.clientWidth || window.innerWidth || 320;
+    hasPrev = Boolean(getPrevSlideTrack());
+    hasNext = Boolean(getNextSlideTrack());
+    updateAdjacentCovers();
+  };
+  const onMove = (cx, cy, prevent) => {
+    if (!active) return;
+    const mx = cx - sx, my = cy - sy;
+    if (!lock && (Math.abs(mx) > 7 || Math.abs(my) > 7)) lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    if (lock !== 'x') return;
+    prevent?.();
+    const nowT = Date.now(), dt = Math.max(1, nowT - lt);
+    vx = (cx - lx) / dt; lx = cx; lt = nowT;
+    dx = mx;
+    if ((dx < 0 && !hasNext) || (dx > 0 && !hasPrev)) dx *= 0.22;
+    setOffset(dx, false);
+  };
+  const onEnd = (cancelled = false) => {
+    if (!active) return;
+    active = false;
+    if (lock !== 'x') { lock = null; return; }
+    lock = null;
+    const threshold = Math.min(110, boxW * 0.24);
+    const goNext = !cancelled && hasNext && (dx < -threshold || (dx < -28 && vx < -0.35));
+    const goPrev = !cancelled && hasPrev && (dx > threshold || (dx > 28 && vx > 0.35));
+    if (goNext || goPrev) {
+      animating = true;
+      setPct(goNext ? -66.6667 : 0, true);
+      setTimeout(() => {
+        const curImg = $('nowCover');
+        const nextSrc = $(goNext ? 'nowCoverNext' : 'nowCoverPrev')?.getAttribute('src');
+        if (curImg && nextSrc) curImg.src = nextSrc;
+        track.style.transition = 'none';
+        track.style.transform = 'translate3d(-33.3333%,0,0)';
+        void track.offsetWidth;
+        stepTrack(goNext ? 1 : -1);
+        animating = false;
+      }, 225);
+    } else {
+      setOffset(0, true);
+    }
+  };
+
+  box.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  box.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault()); }, { passive: false });
+  box.addEventListener('touchend', () => onEnd(false), { passive: true });
+  box.addEventListener('touchcancel', () => onEnd(true), { passive: true });
+  box.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => { if (active) onMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (active) onEnd(false); });
+})();
+
+/* Miniplayer-Swipe: Titel fliegt mit dem Finger aus & nächster Song blendet smooth ein */
+let miniSwipeBlockUntil = 0;
+(function initMiniSwipe() {
+  const mini = $('mini'), meta = $('miniMeta');
+  if (!mini || !meta) return;
+  let sx = 0, sy = 0, dx = 0, lx = 0, lt = 0, vx = 0, lock = null, active = false, animating = false;
+  let hasPrev = false, hasNext = false;
+
+  const onStart = (cx, cy, target) => {
+    if (animating || !queue.length || target?.closest?.('button')) return;
+    sx = lx = cx; sy = cy; dx = 0; vx = 0; lt = Date.now();
+    lock = null; active = true;
+    hasPrev = Boolean(getPrevSlideTrack());
+    hasNext = Boolean(getNextSlideTrack());
+  };
+  const onMove = (cx, cy, prevent) => {
+    if (!active) return;
+    const mx = cx - sx, my = cy - sy;
+    if (!lock && (Math.abs(mx) > 7 || Math.abs(my) > 7)) lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    if (lock !== 'x') return;
+    prevent?.();
+    miniSwipeBlockUntil = Date.now() + 360;
+    const nowT = Date.now(), dt = Math.max(1, nowT - lt);
+    vx = (cx - lx) / dt; lx = cx; lt = nowT;
+    dx = mx;
+    if ((dx < 0 && !hasNext) || (dx > 0 && !hasPrev)) dx *= 0.22;
+    meta.style.transition = 'none';
+    meta.style.transform = `translate3d(${dx}px,0,0)`;
+    meta.style.opacity = String(Math.max(0.18, 1 - Math.abs(dx) / 145));
+  };
+  const onEnd = (cancelled = false) => {
+    if (!active) return;
+    active = false;
+    if (lock !== 'x') { lock = null; return; }
+    lock = null;
+    miniSwipeBlockUntil = Date.now() + 360;
+    const goNext = !cancelled && hasNext && (dx < -52 || (dx < -24 && vx < -0.35));
+    const goPrev = !cancelled && hasPrev && (dx > 52 || (dx > 24 && vx > 0.35));
+    if (goNext || goPrev) {
+      animating = true;
+      const outX = goNext ? -120 : 120;
+      const inX = goNext ? 32 : -32;
+      meta.style.transition = 'transform .14s ease-out, opacity .14s ease-out';
+      meta.style.transform = `translate3d(${outX}px,0,0)`;
+      meta.style.opacity = '0';
+      setTimeout(() => {
+        stepTrack(goNext ? 1 : -1);
+        meta.style.transition = 'none';
+        meta.style.transform = `translate3d(${inX}px,0,0)`;
+        meta.style.opacity = '0';
+        void meta.offsetWidth;
+        meta.style.transition = 'transform .24s cubic-bezier(.22,1,.36,1), opacity .24s ease';
+        meta.style.transform = 'translate3d(0,0,0)';
+        meta.style.opacity = '1';
+        setTimeout(() => { meta.style.transition = ''; meta.style.transform = ''; meta.style.opacity = ''; animating = false; }, 250);
+      }, 140);
+    } else {
+      meta.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+      meta.style.transform = 'translate3d(0,0,0)';
+      meta.style.opacity = '1';
+      setTimeout(() => { if (!active) { meta.style.transition = ''; meta.style.transform = ''; meta.style.opacity = ''; } }, 230);
+    }
+  };
+
+  mini.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+  mini.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault()); }, { passive: false });
+  mini.addEventListener('touchend', () => onEnd(false), { passive: true });
+  mini.addEventListener('touchcancel', () => onEnd(true), { passive: true });
+  mini.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', e => { if (active) onMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (active) onEnd(false); });
 })();
 
 /* ---------- Spotify Navbar ---------- */
@@ -4094,6 +4323,7 @@ function buildYoufyIntentUrl() {
   };
 }
 function setupAppOnlyGate() {
+  if (shouldRedirectToPc) return;
   const gate = $('appOnlyGate');
   if (!gate) return;
   const isAndroid = /Android/i.test(navigator.userAgent || '');
@@ -4104,7 +4334,13 @@ function setupAppOnlyGate() {
   const hint = $('appOnlyHint');
   const openBtn = $('openAppBtn');
   const copyBtn = $('copyAppLinkBtn');
+  const pcLink = $('appOnlyPcLink');
   const previewBtn = $('appOnlyPreviewBtn');
+
+  if (pcLink) {
+    pcLink.href = '/pc.html' + (location.search || '') + (location.hash || '');
+    if (!isAndroid || isDevPreviewHost()) pcLink.hidden = false;
+  }
 
   if (desc) {
     desc.textContent = hasFriendInvite

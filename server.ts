@@ -698,6 +698,8 @@ app.get('/api/stream', async (req: Request, res: Response) => {
 const PUBLIC_FILES: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/pc': 'pc.html',
+  '/pc.html': 'pc.html',
   '/icon.svg': 'icon.svg',
   '/icon-192.png': 'icon-192.png',
   '/icon-512.png': 'icon-512.png',

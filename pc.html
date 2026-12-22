@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Youfy – PC-Player</title>
+<meta name="description" content="YouTube Music Desktop Web-App mit Suche, Playlists, Mediathek, Queue, Songtexten und Live-Freunde-Aktivität.">
+<meta property="og:title" content="Youfy – PC-Player">
+<meta property="og:description" content="YouTube Music Desktop Web-App mit Suche, Playlists, Mediathek, Queue, Songtexten und Live-Freunde-Aktivität.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#000000;
+  --panel:#121212;
+  --panel2:#181818;
+  --elev:#242424;
+  --elev2:#2f2f35;
+  --line:rgba(255,255,255,.08);
+  --text:#ffffff;
+  --sub:#a7a7b0;
+  --acc:#1ed760;
+  --now-c:#282330;
+  --lyr-c:#4a3b1b;
+  --ease:cubic-bezier(.22,.9,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;border:0;background:none;outline:none}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+img{display:block;object-fit:cover;background:#1e1e24}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
+
+/* App Shell */
+.pcApp{height:100vh;display:flex;flex-direction:column;background:#000;padding:8px 8px 0;gap:8px}
+.pcTop{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 6px}
+.pcTopL{display:flex;align-items:center;gap:10px;min-width:200px}
+.pcBrand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:850;letter-spacing:-.4px}
+.pcBrand img{width:32px;height:32px;border-radius:50%;background:transparent}
+.pcNavBtns{display:flex;align-items:center;gap:6px;margin-left:8px}
+.pcCircleBtn{width:34px;height:34px;border-radius:50%;background:#18181b;color:#d6d6de;display:grid;place-items:center;transition:background .15s,color .15s,transform .12s}
+.pcCircleBtn:hover{background:#26262b;color:#fff}
+.pcCircleBtn:active{transform:scale(.93)}
+.pcCircleBtn.on{background:#282830;color:var(--acc)}
+.pcCircleBtn:disabled{opacity:.35;pointer-events:none}
+
+.pcTopC{flex:1;max-width:540px;display:flex;align-items:center;gap:8px}
+.pcHomeBtn{width:40px;height:40px;border-radius:50%;background:#1f1f24;color:#fff;display:grid;place-items:center;flex:none;transition:background .15s,transform .12s}
+.pcHomeBtn:hover{background:#2a2a30}
+.pcHomeBtn.on{background:#fff;color:#000}
+.pcSearchBox{flex:1;min-width:0;height:40px;border-radius:99px;background:#1f1f24;border:1px solid transparent;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;transition:background .16s,border-color .16s}
+.pcSearchBox:hover{background:#27272d}
+.pcSearchBox:focus-within{background:#27272d;border-color:rgba(255,255,255,.32)}
+.pcSearchBox svg{width:18px;height:18px;color:#b3b3bc}
+.pcSearchBox input{flex:1;min-width:0;font-size:14px;font-weight:500;color:#fff}
+.pcSearchBox input::placeholder{color:#9b9ba4}
+.pcSearchKbd{font-size:11px;font-weight:700;color:#9b9ba4;border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:2px 6px;flex:none}
+.pcSearchClr{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc}
+.pcSearchClr:hover{background:rgba(255,255,255,.1);color:#fff}
+
+.pcTopR{display:flex;align-items:center;gap:8px;min-width:200px;justify-content:flex-end}
+.pcFriendsToggle{position:relative}
+.pcFriendsDot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--acc);border:1.5px solid #18181b}
+.pcUserPill{height:34px;border-radius:99px;background:#1f1f24;padding:3px 12px 3px 4px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;transition:background .15s}
+.pcUserPill:hover{background:#2a2a30}
+.pcUserAv{width:26px;height:26px;border-radius:50%;background:#1ed760;color:#000;display:grid;place-items:center;font-size:12px;font-weight:850}
+
+/* 3-Column Workspace */
+.pcWorkspace{flex:1;min-height:0;display:flex;gap:8px}
+.pcPanel{background:var(--panel);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* Left Sidebar */
+.pcSideL{width:278px;flex:none}
+.pcLibHead{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcLibHeadTitle{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:#d6d6de}
+.pcLibAddBtn{height:30px;padding:0 11px;border-radius:99px;background:#222228;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px}
+.pcLibAddBtn:hover{background:#2e2e36}
+.pcLibAddBtn svg{width:15px;height:15px}
+.pcLibChips{display:flex;gap:6px;padding:0 14px 10px}
+.pcChip{padding:6px 12px;border-radius:99px;background:#222228;color:#d6d6de;font-size:12.5px;font-weight:650;white-space:nowrap;transition:background .15s,color .15s}
+.pcChip:hover{background:#2c2c34;color:#fff}
+.pcChip.on{background:#fff;color:#000}
+.pcLibScroll{flex:1;overflow-y:auto;padding:2px 8px 14px}
+.pcLibItem{display:flex;align-items:center;gap:11px;width:100%;padding:7px 8px;border-radius:8px;text-align:left;transition:background .14s}
+.pcLibItem:hover{background:rgba(255,255,255,.07)}
+.pcLibItem.on{background:rgba(255,255,255,.12)}
+.pcLibThumb{width:46px;height:46px;border-radius:6px;flex:none;overflow:hidden;background:#24242b}
+.pcLibThumb img{width:100%;height:100%}
+.pcLibThumb.round{border-radius:50%}
+.pcLibLiked{width:46px;height:46px;border-radius:6px;flex:none;background:linear-gradient(135deg,#450af5,#8e8ee5);display:grid;place-items:center;color:#fff}
+.pcLibMeta{flex:1;min-width:0}
+.pcLibMeta b{display:block;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcLibMeta span{display:block;font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Center Stage */
+.pcCenter{flex:1;min-width:0;position:relative;background:var(--panel)}
+.pcCenterScroll{flex:1;overflow-y:auto;padding:18px 24px 36px;position:relative}
+.pcCenterGlow{position:absolute;left:0;right:0;top:0;height:260px;pointer-events:none;
+  background:radial-gradient(80% 100% at 15% 0%,rgba(110,107,245,.2),transparent 72%),radial-gradient(60% 80% at 90% 0%,rgba(30,215,96,.12),transparent 70%)}
+.pcHomeChips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;position:relative;z-index:1}
+.pcSecHead{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 12px;position:relative;z-index:1}
+.pcSecHead h2{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.pcLink{font-size:13px;font-weight:700;color:var(--sub)}
+.pcLink:hover{color:#fff;text-decoration:underline}
+
+.pcQuickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;position:relative;z-index:1}
+.pcQuickTile{height:58px;border-radius:6px;background:rgba(255,255,255,.075);display:flex;align-items:center;gap:12px;overflow:hidden;text-align:left;padding-right:10px;transition:background .16s}
+.pcQuickTile:hover{background:rgba(255,255,255,.15)}
+.pcQuickTile img{width:58px;height:58px;flex:none}
+.pcQuickTile b{font-size:13.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.pcCardGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:14px;position:relative;z-index:1}
+.pcCard{background:#18181d;border-radius:10px;padding:12px;text-align:left;transition:background .18s;display:flex;flex-direction:column}
+.pcCard:hover{background:#25252c}
+.pcCard img{width:100%;aspect-ratio:1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.38)}
+.pcCard.round img{border-radius:50%}
+.pcCard b{display:block;font-size:14.5px;font-weight:750;margin-top:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcCard span{display:block;font-size:12.5px;color:var(--sub);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Browse Categories */
+.pcCatGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:14px}
+.pcCat{position:relative;height:112px;border-radius:10px;padding:14px;overflow:hidden;text-align:left;display:flex;align-items:flex-start}
+.pcCat:hover{filter:brightness(1.08)}
+.pcCat b{position:relative;z-index:1;font-size:17px;font-weight:850;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pcCat img{position:absolute;right:-8px;bottom:-6px;width:74px;height:74px;border-radius:6px;transform:rotate(22deg);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+
+/* Track Rows */
+.pcTracks{display:flex;flex-direction:column;gap:2px}
+.pcTrackRow{display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto auto auto;align-items:center;gap:12px;padding:7px 10px;border-radius:8px;transition:background .12s;text-align:left}
+.pcTrackRow:hover{background:rgba(255,255,255,.07)}
+.pcTrackRow.playing .pcTrTitle{color:var(--acc)}
+.pcTrNum{text-align:center;font-size:13px;font-weight:650;color:var(--sub);font-variant-numeric:tabular-nums}
+.pcTrackRow img{width:44px;height:44px;border-radius:5px}
+.pcTrMeta{min-width:0}
+.pcTrTitle{display:block;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcTrSub{display:block;font-size:12.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcTrBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--sub);transition:color .14s,background .14s}
+.pcTrBtn:hover{color:#fff;background:rgba(255,255,255,.1)}
+.pcTrBtn.liked{color:var(--acc)}
+
+/* Detail Hero */
+.pcHero{display:flex;align-items:flex-end;gap:22px;padding:14px 0 22px;flex-wrap:wrap;position:relative;z-index:1}
+.pcHeroCover{width:196px;height:196px;border-radius:10px;box-shadow:0 16px 42px rgba(0,0,0,.5);flex:none}
+.pcHeroCover.round{border-radius:50%}
+.pcHeroMeta{flex:1;min-width:240px}
+.pcHeroKind{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.4px;color:rgba(255,255,255,.8)}
+.pcHeroMeta h1{font-size:clamp(28px,4vw,46px);font-weight:900;letter-spacing:-.8px;line-height:1.08;margin-top:6px}
+.pcHeroSub{font-size:13.5px;color:rgba(255,255,255,.78);margin-top:10px}
+.pcHeroActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.pcPlayBig{height:48px;padding:0 26px;border-radius:99px;background:var(--acc);color:#000;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;transition:transform .12s,filter .12s}
+.pcPlayBig:hover{filter:brightness(1.06);transform:scale(1.02)}
+.pcOutlineBtn{height:38px;padding:0 16px;border-radius:99px;border:1px solid rgba(255,255,255,.28);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.pcOutlineBtn:hover{border-color:#fff;background:rgba(255,255,255,.07)}
+.pcOutlineBtn.on{border-color:var(--acc);color:var(--acc)}
+
+/* Artist Info Card (center image positioning!) */
+.pcArtistInfo{background:#18181f;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:20px;max-width:680px}
+.pcArtistInfoTop{position:relative;height:210px;overflow:hidden}
+.pcArtistInfoTop img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+.pcArtistInfoTop::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(24,24,31,.92))}
+.pcArtistInfoTop span{position:absolute;top:14px;left:16px;z-index:1;font-size:14px;font-weight:800}
+.pcArtistInfoBody{padding:14px 18px 18px}
+.pcArtistInfoBody h3{font-size:19px;font-weight:800}
+.pcArtistInfoBody p{font-size:13.5px;color:#c9c9d2;line-height:1.5;margin-top:8px}
+
+/* Right Sidebar (Now / Queue / Friends) */
+.pcSideR{width:320px;flex:none}
+.pcSideR.hidden{display:none}
+.pcRHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.pcRTab{flex:1;height:32px;border-radius:8px;font-size:12.5px;font-weight:750;color:var(--sub);transition:background .15s,color .15s}
+.pcRTab:hover{color:#fff;background:rgba(255,255,255,.06)}
+.pcRTab.on{background:#25252d;color:#fff}
+.pcRScroll{flex:1;overflow-y:auto;padding:12px 14px 18px}
+
+/* Right Panel: Now & Lyrics */
+.pcNowArt{width:100%;aspect-ratio:1;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.48)}
+.pcNowMeta{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pcNowMeta b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcNowMeta span{display:block;font-size:13px;color:var(--sub);margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcNowMeta span:hover{text-decoration:underline;color:#fff}
+.pcLyrCard{margin-top:14px;background:var(--lyr-c,#4b3b18);border-radius:12px;padding:14px}
+.pcLyrCard h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:rgba(255,255,255,.85);margin-bottom:10px}
+.pcLyrList{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto}
+.pcLyrLine{text-align:left;font-size:15px;font-weight:750;line-height:1.35;color:rgba(255,255,255,.58);cursor:pointer}
+.pcLyrLine:hover{color:#fff}
+.pcLyrLine.on{color:#fff;font-size:16px}
+.pcRArtistCard{margin-top:14px;background:#1c1c23;border-radius:12px;overflow:hidden;cursor:pointer}
+.pcRArtistCardTop{position:relative;height:144px;overflow:hidden}
+.pcRArtistCardTop img{width:100%;height:100%;object-fit:cover;object-position:center center}
+.pcRArtistCardTop::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(28,28,35,.9))}
+.pcRArtistCardTop span{position:absolute;top:10px;left:12px;z-index:1;font-size:12.5px;font-weight:800}
+.pcRArtistCardBody{padding:10px 12px 12px}
+.pcRArtistCardBody b{display:block;font-size:15px;font-weight:800}
+.pcRArtistCardBody span{display:block;font-size:12px;color:var(--sub);margin-top:3px}
+
+/* Right Panel: Friends */
+.pcFriendInviteBtn{width:100%;height:38px;border-radius:99px;background:#222229;color:#fff;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px}
+.pcFriendInviteBtn:hover{background:#2d2d36}
+.pcFriendRow{display:flex;align-items:center;gap:11px;padding:9px 8px;border-radius:10px;cursor:pointer;transition:background .14s}
+.pcFriendRow:hover{background:rgba(255,255,255,.07)}
+.pcFriendAv{position:relative;width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff}
+.pcFriendAv.playing{box-shadow:0 0 0 2px var(--acc)}
+.pcFriendDot{position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--panel)}
+.pcFriendCov{position:absolute;right:-3px;bottom:-2px;width:20px;height:20px;border-radius:4px;border:1.5px solid var(--panel)}
+.pcFriendMeta{flex:1;min-width:0}
+.pcFriendMeta b{display:block;font-size:13.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcFriendMeta span{display:block;font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcFriendRow.live .pcFriendMeta span{color:var(--acc);font-weight:600}
+
+/* Right Panel: Queue */
+.pcQSec{font-size:11.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:var(--sub);margin:10px 0 6px;display:flex;align-items:center;justify-content:space-between}
+.pcQRow{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:8px;width:100%;text-align:left}
+.pcQRow:hover{background:rgba(255,255,255,.07)}
+.pcQRow img{width:40px;height:40px;border-radius:5px;flex:none}
+.pcQRow.playing b{color:var(--acc)}
+
+/* Bottom Player Bar */
+.pcPlayer{height:84px;flex:none;background:#000;display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.4fr) minmax(220px,1fr);align-items:center;padding:0 14px;gap:14px}
+.pcPlayL{display:flex;align-items:center;gap:12px;min-width:0}
+.pcPlayL img{width:54px;height:54px;border-radius:6px;flex:none;cursor:pointer}
+.pcPlayLMeta{min-width:0;flex:1}
+.pcPlayLMeta b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcPlayLMeta span{display:block;font-size:12px;color:var(--sub);margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcPlayLMeta span:hover{text-decoration:underline;color:#fff}
+
+.pcPlayC{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:620px;width:100%;justify-self:center}
+.pcCtrls{display:flex;align-items:center;gap:16px}
+.pcCtrlBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;position:relative;transition:color .14s,transform .12s}
+.pcCtrlBtn:hover{color:#fff}
+.pcCtrlBtn.on{color:var(--acc)}
+.pcCtrlBtn.one::after{content:"1";position:absolute;font-size:9px;font-weight:900;top:3px;right:4px}
+.pcPlayMain{width:36px;height:36px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;transition:transform .12s}
+.pcPlayMain:hover{transform:scale(1.06)}
+.pcSeekRow{width:100%;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pcRange{flex:1;-webkit-appearance:none;appearance:none;height:14px;background:transparent;cursor:pointer}
+.pcRange::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#fff var(--v,0%),rgba(255,255,255,.22) var(--v,0%))}
+.pcRange:hover::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--acc) var(--v,0%),rgba(255,255,255,.26) var(--v,0%))}
+.pcRange::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4px;opacity:0;transition:opacity .12s}
+.pcRange:hover::-webkit-slider-thumb{opacity:1}
+
+.pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.pcVolWrap{display:flex;align-items:center;gap:6px;width:118px}
+
+/* Settings & Modals */
+.pcSetBox{max-width:620px;display:flex;flex-direction:column;gap:10px}
+.pcSetRow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-radius:10px;background:#18181e;border:1px solid var(--line)}
+.pcSetRow b{display:block;font-size:15px}
+.pcSetRow span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px}
+.pcSwitch{width:44px;height:26px;border-radius:99px;background:#3a3a42;position:relative;flex:none;transition:background .2s}
+.pcSwitch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s var(--ease)}
+.pcSwitch.on{background:var(--acc)}
+.pcSwitch.on::after{transform:translateX(18px)}
+
+.pcModal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+.pcModalCard{width:min(380px,100%);background:#202026;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.pcModalCard h3{font-size:19px;font-weight:800;margin-bottom:12px}
+.pcModalIn{width:100%;height:44px;border-radius:10px;background:#121216;border:1px solid rgba(255,255,255,.14);padding:0 12px;font-size:14.5px;margin-bottom:14px}
+.pcModalBtns{display:flex;justify-content:flex-end;gap:10px}
+.pcBtnGhost{height:38px;padding:0 16px;border-radius:99px;color:#d6d6de;font-weight:700}
+.pcBtnGhost:hover{background:rgba(255,255,255,.08)}
+.pcBtnAcc{height:38px;padding:0 18px;border-radius:99px;background:var(--acc);color:#000;font-weight:800}
+
+/* Auth Gate (matching Youfy account system) */
+#authGate{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto}
+.authBox{width:min(400px,100%);display:flex;flex-direction:column}
+.authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px}
+.authBrand img{width:64px;height:64px;border-radius:50%;background:transparent}
+.authBrand h1{font-size:27px;font-weight:850;margin-top:12px}
+.authBrand p{font-size:14px;color:var(--sub);line-height:1.45;margin-top:8px}
+.authForm{display:flex;flex-direction:column;gap:10px}
+.authLbl{font-size:12.5px;font-weight:700;color:#d0d0d8}
+.authIn{width:100%;height:46px;border-radius:10px;background:#222229;border:1px solid rgba(255,255,255,.12);padding:0 14px;font-size:15px}
+.authIn:focus{border-color:var(--acc)}
+.authIn.code{height:56px;font-size:26px;font-weight:850;letter-spacing:9px;text-align:center}
+.authErr{min-height:18px;font-size:13px;font-weight:600;color:#ff6b6b;text-align:center}
+.authPrimary{height:48px;border-radius:99px;background:var(--acc);color:#000;font-size:15px;font-weight:800}
+.authSwitch{margin-top:14px;text-align:center;font-size:13.5px;color:var(--sub)}
+.authSwitch button,.authAltBtn{color:#fff;font-weight:750;text-decoration:underline}
+.authAltBtn{display:block;margin:10px auto 0;font-size:13px;color:var(--acc);text-decoration:none}
+.authLoading{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--sub)}
+.authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.authTopRow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.authBack{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
+
+#loginAlertModal,#friendReqModal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:24px}
+.loginAlertCard{width:min(340px,100%);background:#fff;color:#121212;border-radius:16px;padding:26px 22px 18px;text-align:center}
+.loginAlertCard h2{font-size:19px;font-weight:800;color:#121212}
+.loginAlertCard p{font-size:13.5px;color:#535353;line-height:1.45;margin-top:8px}
+.loginAlertCode{margin:14px 0 8px;padding:10px;border-radius:10px;background:#f2f2f4;font-size:28px;font-weight:850;letter-spacing:6px;color:#121212}
+.loginAlertBtns{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:16px}
+.loginAlertClose{height:44px;min-width:200px;padding:0 28px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800}
+.loginAlertIgnore{height:38px;padding:0 20px;border-radius:99px;color:#121212;font-size:14px;font-weight:750}
+.friendModalAv{width:60px;height:60px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:24px;font-weight:850;color:#fff}
+
+#toast{position:fixed;z-index:110;left:50%;bottom:98px;transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;
+  padding:11px 18px;border-radius:8px;background:#ede8ee;color:#1d1b20;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:.2s}
+#toast.on{opacity:1;transform:translate(-50%,0);visibility:visible}
+#ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none}
+
+@media (max-width:1080px){
+  .pcSideR{width:280px}
+  .pcSideL{width:236px}
+}
+@media (max-width:860px){
+  .pcSideL{display:none}
+  .pcVolWrap{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="pcApp">
+  <header class="pcTop">
+    <div class="pcTopL">
+      <button class="pcBrand" data-act="goHome"><img src="icon.svg" alt="Youfy"><span>Youfy</span></button>
+      <div class="pcNavBtns">
+        <button class="pcCircleBtn" id="pcBackBtn" data-act="navBack" title="Zurück" aria-label="Zurück"></button>
+        <button class="pcCircleBtn" id="pcFwdBtn" data-act="navFwd" title="Vorwärts" aria-label="Vorwärts"></button>
+      </div>
+    </div>
+    <div class="pcTopC">
+      <button class="pcHomeBtn on" id="pcHomeBtn" data-act="goHome" title="Startseite" aria-label="Startseite"></button>
+      <form class="pcSearchBox" id="pcSearchForm" role="search">
+        <span data-ic="search"></span>
+        <input id="pcSearchInput" type="search" placeholder="Was möchtest du hören?" autocomplete="off" spellcheck="false">
+        <span class="pcSearchKbd">/</span>
+        <button type="button" class="pcSearchClr" id="pcSearchClr" hidden aria-label="Leeren"></button>
+      </form>
+    </div>
+    <div class="pcTopR">
+      <button class="pcCircleBtn pcFriendsToggle" id="pcFriendsTopBtn" data-act="openFriendsTab" title="Freunde-Aktivität" aria-label="Freunde-Aktivität">
+        <span data-ic="users"></span>
+        <span class="pcFriendsDot" id="pcFriendsDot" hidden></span>
+      </button>
+      <button class="pcCircleBtn" id="pcSettingsTopBtn" data-act="openSettings" title="Einstellungen" aria-label="Einstellungen"></button>
+      <button class="pcUserPill" id="pcUserPill" data-act="openSettings">
+        <span class="pcUserAv" id="pcUserAv">Y</span>
+        <span id="pcUserName">Konto</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="pcWorkspace">
+    <aside class="pcPanel pcSideL" aria-label="Bibliothek">
+      <div class="pcLibHead">
+        <span class="pcLibHeadTitle"><span data-ic="library"></span><span>Bibliothek</span></span>
+        <button class="pcLibAddBtn" data-act="newPlaylist"><span data-ic="plus"></span><span>Erstellen</span></button>
+      </div>
+      <div class="pcLibChips" id="pcLibChips"></div>
+      <div class="pcLibScroll" id="pcLibList"></div>
+    </aside>
+
+    <main class="pcPanel pcCenter">
+      <div class="pcCenterScroll" id="pcCenterScroll">
+        <div class="pcCenterGlow" id="pcCenterGlow"></div>
+        <div id="pcCenterBody"></div>
+      </div>
+    </main>
+
+    <aside class="pcPanel pcSideR" id="pcSideR" aria-label="Aktivität & Queue">
+      <div class="pcRHead">
+        <button class="pcRTab on" data-rtab="now">Aktuell</button>
+        <button class="pcRTab" data-rtab="queue">Warteschlange</button>
+        <button class="pcRTab" data-rtab="friends">Freunde</button>
+      </div>
+      <div class="pcRScroll" id="pcRBody"></div>
+    </aside>
+  </div>
+
+  <footer class="pcPlayer" aria-label="Wiedergabeleiste">
+    <div class="pcPlayL">
+      <img id="pcMiniCover" src="icon.svg" alt="" data-act="openNowTab">
+      <div class="pcPlayLMeta">
+        <b id="pcMiniTitle">Nichts aktiv</b>
+        <span id="pcMiniArtist" data-act="openCurArtist">Wähle einen Song</span>
+      </div>
+      <button class="pcTrBtn" id="pcMiniLike" data-act="likeNow" aria-label="Gefällt mir"></button>
+    </div>
+    <div class="pcPlayC">
+      <div class="pcCtrls">
+        <button class="pcCtrlBtn" id="pcShuffleBtn" data-act="shuffle" title="Zufällig"></button>
+        <button class="pcCtrlBtn" data-act="prev" title="Zurück" id="pcPrevBtn"></button>
+        <button class="pcPlayMain" id="pcPlayBtn" data-act="toggle" title="Wiedergabe/Pause"></button>
+        <button class="pcCtrlBtn" data-act="next" title="Weiter" id="pcNextBtn"></button>
+        <button class="pcCtrlBtn" id="pcRepeatBtn" data-act="repeat" title="Wiederholen"></button>
+      </div>
+      <div class="pcSeekRow">
+        <span id="pcTCur">0:00</span>
+        <input class="pcRange" type="range" id="pcSeek" min="0" max="1000" value="0" aria-label="Position">
+        <span id="pcTDur">0:00</span>
+      </div>
+    </div>
+    <div class="pcPlayR">
+      <button class="pcCtrlBtn" data-act="openNowTab" title="Songtext & Info" id="pcNowTabBtn"></button>
+      <button class="pcCtrlBtn" data-act="openQueueTab" title="Warteschlange" id="pcQueueTabBtn"></button>
+      <button class="pcCtrlBtn" data-act="shareNow" title="Song teilen" id="pcShareNowBtn"></button>
+      <div class="pcVolWrap">
+        <button class="pcCtrlBtn" data-act="toggleMute" id="pcMuteBtn" title="Stumm"></button>
+        <input class="pcRange" type="range" id="pcVol" min="0" max="100" value="100" aria-label="Lautstärke">
+      </div>
+      <button class="pcCtrlBtn" data-act="toggleRightPanel" id="pcPanelToggleBtn" title="Seitenleiste ein-/ausblenden"></button>
+    </div>
+  </footer>
+</div>
+
+<div class="pcModal" id="pcCreateModal" hidden>
+  <form class="pcModalCard" id="pcCreateForm">
+    <h3 id="pcCreateTitle">Neue Playlist erstellen</h3>
+    <input class="pcModalIn" id="pcCreateIn" maxlength="40" placeholder="Name der Playlist" required>
+    <div class="pcModalBtns">
+      <button type="button" class="pcBtnGhost" id="pcCreateCancel">Abbrechen</button>
+      <button type="submit" class="pcBtnAcc">Speichern</button>
+    </div>
+  </form>
+</div>
+
+<div class="pcModal" id="pcPickModal" hidden>
+  <div class="pcModalCard">
+    <h3>Zu Playlist hinzufügen</h3>
+    <div id="pcPickBody" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+    <div class="pcModalBtns">
+      <button type="button" class="pcBtnGhost" id="pcPickClose">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div id="authGate">
+  <div class="authBox">
+    <div id="authLoadingView" class="authLoading">
+      <div class="authBrand" style="margin-bottom:4px"><img src="icon.svg" alt="Youfy"></div>
+      <div class="authSpin"></div>
+      <span>Konto wird geladen …</span>
+    </div>
+    <div id="authRegisterView" hidden>
+      <div class="authBrand">
+        <img src="icon.svg" alt="Youfy">
+        <h1>Willkommen bei Youfy PC</h1>
+        <p>Melde dich mit deinem Youfy-Konto an oder erstelle eines, um deine Playlists und Freunde zu synchronisieren.</p>
+      </div>
+      <form class="authForm" id="regForm">
+        <label class="authLbl" for="regName">Name</label>
+        <input class="authIn" id="regName" maxlength="50" placeholder="z. B. Max" required>
+        <label class="authLbl" for="regUser">Benutzername</label>
+        <input class="authIn" id="regUser" maxlength="30" placeholder="z. B. max.music" autocapitalize="none" spellcheck="false" required>
+        <label class="authLbl" for="regPass">Passwort</label>
+        <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" required>
+        <label class="authLbl" for="regPass2">Passwort bestätigen</label>
+        <input class="authIn" id="regPass2" type="password" minlength="6" maxlength="100" placeholder="Passwort wiederholen" required>
+        <div class="authErr" id="regErr"></div>
+        <button class="authPrimary" type="submit" id="regBtn">Konto erstellen</button>
+      </form>
+      <div class="authSwitch">Schon ein Konto? <button type="button" id="toLoginBtn">Anmelden</button></div>
+      <button type="button" class="authAltBtn" id="authOfflineBtn" hidden>Offline mit lokalem Speicher fortfahren</button>
+    </div>
+    <div id="authLoginUserView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToRegBtn" aria-label="Zurück"><span data-ic="back"></span></button>
+        <h2>Anmelden</h2>
+      </div>
+      <form class="authForm" id="loginUserForm">
+        <label class="authLbl" for="loginUserIn">Benutzername</label>
+        <input class="authIn" id="loginUserIn" maxlength="30" placeholder="dein.benutzername" autocapitalize="none" spellcheck="false" required>
+        <div class="authErr" id="loginUserErr"></div>
+        <button class="authPrimary" type="submit" id="loginUserBtn">Weiter</button>
+      </form>
+      <div class="authSwitch">Noch kein Konto? <button type="button" id="toRegBtn">Konto erstellen</button></div>
+    </div>
+    <div id="authLoginCodeView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToLoginUserFromCode" aria-label="Zurück"><span data-ic="back"></span></button>
+        <h2>Gerät bestätigen</h2>
+      </div>
+      <p style="font-size:13.5px;color:var(--sub);margin-bottom:12px" id="loginCodeHint"></p>
+      <form class="authForm" id="loginCodeForm">
+        <label class="authLbl" for="loginCodeIn">6-stelliger Bestätigungscode</label>
+        <input class="authIn code" id="loginCodeIn" inputmode="numeric" maxlength="7" placeholder="000000" required>
+        <div class="authErr" id="loginCodeErr"></div>
+        <button class="authPrimary" type="submit" id="loginCodeBtn">Anmelden</button>
+      </form>
+      <button type="button" class="authAltBtn" id="switchToPassBtn">Stattdessen mit Passwort anmelden</button>
+    </div>
+    <div id="authLoginPassView" hidden>
+      <div class="authTopRow">
+        <button type="button" class="authBack" id="backToLoginUserFromPass" aria-label="Zurück"><span data-ic="back"></span></button>
+        <h2>Passwort eingeben</h2>
+      </div>
+      <p style="font-size:13.5px;color:var(--sub);margin-bottom:12px" id="loginPassHint"></p>
+      <form class="authForm" id="loginPassForm">
+        <label class="authLbl" for="loginPassIn">Passwort</label>
+        <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" required>
+        <div class="authErr" id="loginPassErr"></div>
+        <button class="authPrimary" type="submit" id="loginPassBtn">Anmelden</button>
+      </form>
+      <button type="button" class="authAltBtn" id="switchToCodeBtn" hidden>Mit Geräte-Code anmelden</button>
+    </div>
+  </div>
+</div>
+
+<div id="loginAlertModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <h2>Neue Anmeldung</h2>
+    <p id="loginAlertDevice">Ein anderes Gerät möchte sich mit deinem Konto anmelden.</p>
+    <div class="loginAlertCode" id="loginAlertCode">000 000</div>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="loginAlertCloseBtn">OK</button>
+      <button type="button" class="loginAlertIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
+    </div>
+  </div>
+</div>
+
+<div id="friendReqModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <div class="friendModalAv" id="friendReqAv">F</div>
+    <h2>Freundschaftsanfrage</h2>
+    <p id="friendReqText">Ein Freund möchte seine Höraktivität mit dir teilen.</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="friendReqAcceptBtn">Annehmen</button>
+      <button type="button" class="loginAlertIgnore" id="friendReqDeclineBtn">Ablehnen</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
+
+<script>
+'use strict';
+const API = '/api/music';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const P = {
+  home:'<path d="M3.5 11 12 4l8.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  library:'<path d="M5 4v16M10 4v16M14.5 5l5 14.5"/>',
+  queue:'<path d="M4 6h16M4 11h16M4 16h8M16 14v6l5-3z"/>',
+  play:'<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+  pause:'<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.2"/>',
+  prev:'<path d="M6 5.5v13"/><path d="M18 6v12l-9-6z" fill="currentColor" stroke="none"/>',
+  next:'<path d="M18 5.5v13"/><path d="M6 6v12l9-6z" fill="currentColor" stroke="none"/>',
+  shuffle:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  back:'<path d="m15 6-6 6 6 6"/>',
+  fwd:'<path d="m9 6 6 6-6 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  heart:'<path d="M12 20.5s-7.5-4.7-9.4-9C1.1 8 3.6 4.5 7 4.5c2 0 3.6 1 5 2.7 1.4-1.7 3-2.7 5-2.7 3.4 0 5.9 3.5 4.4 7-1.9 4.3-9.4 9-9.4 9z"/>',
+  plusCircle:'<circle cx="12" cy="12" r="9"/><path d="M12 8.5v7M8.5 12h7"/>',
+  checkCircle:'<circle cx="12" cy="12" r="9" fill="#1ed760" stroke="#1ed760"/><path d="m8.8 12.2 2.1 2.2 4.4-4.5" stroke="#000" stroke-width="2.2"/>',
+  share:'<path d="M12 3v11M8 7l4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M17 11h6"/>',
+  vol:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
+  mute:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/>',
+  lyrics:'<path d="M4 6h16M4 12h12M4 18h8"/>',
+  sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4h6v3"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
+$('pcBackBtn').innerHTML = ic('back');
+$('pcFwdBtn').innerHTML = ic('fwd');
+$('pcHomeBtn').innerHTML = ic('home');
+$('pcSearchClr').innerHTML = ic('close');
+$('pcSettingsTopBtn').innerHTML = ic('settings');
+$('pcShuffleBtn').innerHTML = ic('shuffle');
+$('pcPrevBtn').innerHTML = ic('prev');
+$('pcPlayBtn').innerHTML = ic('play');
+$('pcNextBtn').innerHTML = ic('next');
+$('pcRepeatBtn').innerHTML = ic('repeat');
+$('pcNowTabBtn').innerHTML = ic('lyrics');
+$('pcQueueTabBtn').innerHTML = ic('queue');
+$('pcShareNowBtn').innerHTML = ic('share');
+$('pcMuteBtn').innerHTML = ic('vol');
+$('pcPanelToggleBtn').innerHTML = ic('sidebar');
+$('pcMiniLike').innerHTML = ic('plusCircle');
+
+/* Toast */
+let toastT = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+/* Data & Persistence */
+const KEY = 'youfy.v1', PLAY_KEY = 'youfy.playback', VOL_KEY = 'youfy.pcVol';
+const defSettings = () => ({ autoplay:true, keepAlive:true, coverQuality:'high', dataSaver:false, lyricsCard:true, artistCard:true, reduceMotion:false, privateSession:false });
+let db = (() => {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    return { liked:d.liked||[], follows:d.follows||[], saved:d.saved||[], own:d.own||[], history:d.history||[], recent:d.recent||[],
+      shuffle:!!d.shuffle, repeat:d.repeat||'off', settings:{ ...defSettings(), ...(d.settings||{}) } };
+  } catch (_) { return { liked:[], follows:[], saved:[], own:[], history:[], recent:[], shuffle:false, repeat:'off', settings:defSettings() }; }
+})();
+const save = (skipCloud = false) => {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {}
+  if (!skipCloud) window.YoufyFB?.scheduleSync?.();
+};
+
+const items = new Map();
+const reg = x => { if (x?.id) items.set(x.id, x); return x; };
+const hqCover = (url, size = 720, square = true) => {
+  if (!url || String(url).startsWith('icon')) return 'icon.svg';
+  const s = String(url);
+  if (/(?:googleusercontent|ggpht)\.com/i.test(s)) {
+    if (!square) return s.replace(/=w(\d+)-h(\d+)([^?#]*)/, (_, w, h) => {
+      const nw = +w, nh = +h; if (!nw || !nh) return `=w${size}-h${size}`;
+      const tw = Math.max(size, nw), th = Math.round(tw * nh / nw);
+      return `=w${tw}-h${th}`;
+    });
+    if (/=w\d+-h\d+/.test(s)) return s.replace(/=w\d+-h\d+[^?#]*/, `=w${size}-h${size}`);
+    if (/=s\d+/.test(s)) return s.replace(/=s\d+[^?#]*/, `=w${size}-h${size}`);
+  }
+  return s;
+};
+const imgTag = (src, cls = '', sq = true) => `<img class="${cls}" src="${esc(hqCover(src, 480, sq))}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.src='icon.svg'">`;
+
+const cache = new Map();
+async function api(params) {
+  const qs = new URLSearchParams(params).toString();
+  if (cache.has(qs)) return cache.get(qs);
+  const r = await fetch(`${API}?${qs}`);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Server nicht erreichbar.');
+  cache.set(qs, d);
+  return d;
+}
+
+/* Playback & Queue */
+let queue = [], unshuffled = null, pos = 0, playSrc = null;
+let wantPlay = false, userPaused = false, loadedId = null, yt = null, ytStarted = false;
+let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seeking = false, fails = 0, triedAlt = false, radioBusy = false;
+let pcVol = (() => { try { const v = Number(localStorage.getItem(VOL_KEY)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100; } catch (_) { return 100; } })();
+let pcMuted = false;
+
+const cur = () => queue[pos] || null;
+const fmt = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+
+function savePlayback(posOverride, durOverride) {
+  if (!queue.length || !cur()) return;
+  try {
+    const p = posOverride ?? (loadedId === cur()?.id ? (yt?.getCurrentTime?.() || 0) : pendingSeek);
+    const d = durOverride ?? (yt?.getDuration?.() || restoredDur || 0);
+    localStorage.setItem(PLAY_KEY, JSON.stringify({
+      queue: queue.slice(0, 40), unshuffled: unshuffled ? unshuffled.slice(0, 40) : null,
+      pos, playSrc, from: 'Youfy', seek: p || 0, dur: d || 0
+    }));
+  } catch (_) {}
+}
+function restorePlayback() {
+  try {
+    const s = JSON.parse(localStorage.getItem(PLAY_KEY) || 'null');
+    if (!s?.queue?.length) return;
+    queue = s.queue; unshuffled = s.unshuffled || null;
+    pos = Math.max(0, Math.min(s.pos || 0, queue.length - 1));
+    playSrc = s.playSrc || null; pendingSeek = s.seek || 0; restoredDur = s.dur || 0;
+    queue.forEach(reg);
+    showTrack();
+  } catch (_) {}
+}
+
+function loadYT() {
+  if (ytStarted) return;
+  ytStarted = true;
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('yt', {
+      height:'1', width:'1', videoId: cur()?.id || '',
+      playerVars: { autoplay:0, controls:0, playsinline:1, rel:0, enablejsapi:1, origin:location.origin },
+      events: {
+        onReady: () => {
+          try { yt.setVolume(pcVol); if (pcMuted) yt.mute(); } catch (_) {}
+          if (wantPlay && cur()) loadCurrent(pendingSeek);
+        },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) { next(true); return; }
+          if (e.data === YT.PlayerState.PLAYING) {
+            fails = 0;
+            if (resumeSeek > 0) { const s = resumeSeek; resumeSeek = 0; yt.seekTo(s, true); }
+            wantPlay = true; userPaused = false; setPlaying();
+          } else if (e.data === YT.PlayerState.PAUSED) {
+            if (!wantPlay || userPaused) setPlaying();
+          }
+        },
+        onError: () => {
+          const t = cur(); if (!t) return;
+          toast(`„${t.title}“ ist nicht abspielbar.`);
+          if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
+        }
+      }
+    });
+  };
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+}
+
+function shuffleQueue() {
+  unshuffled = queue.slice();
+  const first = queue[pos], rest = queue.filter((_, i) => i !== pos);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  queue = [first, ...rest]; pos = 0;
+}
+function toggleShuffle() {
+  db.shuffle = !db.shuffle; save();
+  if (queue.length) {
+    if (db.shuffle) shuffleQueue();
+    else if (unshuffled) { const t = cur(); queue = [...unshuffled, ...queue.filter(x => !unshuffled.includes(x))]; pos = Math.max(0, queue.indexOf(t)); unshuffled = null; }
+  }
+  paintModes(); renderRightPanel();
+}
+function paintModes() {
+  $('pcShuffleBtn').classList.toggle('on', db.shuffle);
+  $('pcRepeatBtn').classList.toggle('on', db.repeat !== 'off');
+  $('pcRepeatBtn').classList.toggle('one', db.repeat === 'one');
+}
+
+function play(list, index = 0, _from = 'Youfy', src = null) {
+  if (!list?.length) return;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
+  queue.forEach(reg);
+  if (db.shuffle) shuffleQueue();
+  fails = 0; loadCurrent(0);
+}
+function loadCurrent(startAt = 0) {
+  const t = cur(); if (!t) return;
+  wantPlay = true; userPaused = false; resumeSeek = startAt > 0 ? startAt : 0;
+  loadYT();
+  if (yt?.loadVideoById) {
+    loadedId = t.id;
+    if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
+    else yt.loadVideoById(t.id);
+  }
+  if (!db.settings.privateSession) {
+    db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30);
+    save();
+    if (navCur()?.view === 'home') renderHome(true);
+  }
+  showTrack();
+  savePlayback(startAt, restoredDur || 0);
+  fillQueue();
+  window.YoufyFB?.publishActivity?.();
+}
+function resume() {
+  if (!cur()) return;
+  loadYT();
+  if (!yt?.playVideo) { wantPlay = true; userPaused = false; setPlaying(); return; }
+  if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  wantPlay = true; userPaused = false;
+  if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { yt.seekTo(s, true); } catch (_) {} }
+  yt.playVideo(); setPlaying();
+  window.YoufyFB?.publishActivity?.();
+}
+function pause(byUser = true) {
+  if (byUser) userPaused = true;
+  wantPlay = false; yt?.pauseVideo?.(); setPlaying();
+  savePlayback();
+  window.YoufyFB?.publishActivity?.();
+}
+function toggle() {
+  if (!cur()) return;
+  if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  if (wantPlay && !userPaused) pause(true); else resume();
+}
+function next(auto) {
+  if (!queue.length) return;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  if (auto && db.repeat === 'one') { wantPlay = true; userPaused = false; yt?.seekTo?.(0, true); yt?.playVideo?.(); return; }
+  if (pos < queue.length - 1) pos++;
+  else if (db.repeat === 'all') pos = 0;
+  else { if (auto) { pause(true); yt?.seekTo?.(0, true); } return; }
+  loadCurrent(0);
+}
+function prev() {
+  if (!queue.length) return;
+  const curPos = loadedId === cur()?.id ? (yt?.getCurrentTime?.() || 0) : pendingSeek;
+  if (curPos > 4 || pos === 0) {
+    pendingSeek = 0; resumeSeek = 0;
+    if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(0, true); if (!wantPlay || userPaused) resume(); }
+    else loadCurrent(0);
+    return;
+  }
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pos--; loadCurrent(0);
+}
+async function fillQueue() {
+  if (!db.settings.autoplay || radioBusy || db.repeat !== 'off' || pos < queue.length - 2 || !cur()) return;
+  radioBusy = true;
+  const q = queue, seed = cur().id;
+  try {
+    const d = await api({ mode:'radio', id:seed });
+    if (q === queue && d?.tracks) {
+      const have = new Set(queue.map(t => t.id));
+      queue.push(...d.tracks.filter(t => !have.has(t.id)).slice(0, 15));
+      renderRightPanel();
+    }
+  } catch (_) {}
+  radioBusy = false;
+}
+
+/* Lyrics & Artist info for Right Panel */
+const lyrCache = new Map(), artistCache = new Map(), artistFullCache = new Map();
+let curLyrics = null, lyrActiveIdx = -1, curRightArtist = null;
+const cleanSongTitle = s => String(s || '').replace(/\s*[\(\[](?:official|lyrics?|audio|video|slowed|reverb|feat\.?[^)\]]*|ft\.?[^)\]]*)[\)\]]/gi, '').replace(/\s*-\s*(?:slowed|remix|live|version).*$/i, '').trim();
+function parseLrc(txt) {
+  const out = [];
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const tags = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    const line = raw.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '').trim();
+    if (!tags.length || !line) continue;
+    for (const m of tags) out.push({ t: +m[1] * 60 + +m[2], text: line });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+async function fetchLyricsFor(t) {
+  if (!t) return null;
+  if (lyrCache.has(t.id)) return lyrCache.get(t.id);
+  const artist = (t.artist || '').split(',')[0].trim(), title = cleanSongTitle(t.title) || t.title;
+  const pick = arr => Array.isArray(arr) ? (arr.find(x => x.syncedLyrics) || arr.find(x => x.plainLyrics) || null) : null;
+  let res = null;
+  try { const r = await fetch('https://lrclib.net/api/get?' + new URLSearchParams({ artist_name: artist, track_name: title })); if (r.ok) res = await r.json(); } catch (_) {}
+  if (!res?.syncedLyrics && !res?.plainLyrics) try { const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: title, artist_name: artist })); if (r.ok) res = pick(await r.json()); } catch (_) {}
+  const parsed = res?.syncedLyrics ? { synced: true, lines: parseLrc(res.syncedLyrics) }
+    : res?.plainLyrics ? { synced: false, lines: res.plainLyrics.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(text => ({ t: -1, text })) }
+    : { synced: false, lines: [] };
+  lyrCache.set(t.id, parsed);
+  return parsed;
+}
+async function loadRightMeta(t) {
+  curLyrics = null; lyrActiveIdx = -1; curRightArtist = null;
+  if (rightTab === 'now') renderRightPanel();
+  const tid = t.id;
+  fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); } });
+  const aName = (t.artist || '').split(',')[0].trim();
+  if (aName && db.settings.artistCard !== false) {
+    const key = aName.toLowerCase();
+    let a = artistCache.get(key) || null;
+    if (!a) {
+      try { const d = await api({ mode:'search', q:aName }); a = d.artists?.find(x => x.name.toLowerCase() === key) || d.artists?.[0] || null; if (a) artistCache.set(key, a); } catch (_) {}
+    }
+    if (cur()?.id === tid && a) {
+      reg(a);
+      curRightArtist = { a, full: artistFullCache.get(a.id) || null };
+      if (rightTab === 'now') renderRightPanel();
+      if (!artistFullCache.has(a.id)) {
+        try { const full = await api({ mode:'artist', id:a.id }); artistFullCache.set(a.id, full); if (cur()?.id === tid) { curRightArtist = { a, full }; if (rightTab === 'now') renderRightPanel(); } } catch (_) {}
+      }
+    }
+  }
+}
+
+function showTrack() {
+  const t = cur(); if (!t) return;
+  $('pcMiniCover').src = hqCover(t.cover, 240, true);
+  $('pcMiniTitle').textContent = t.title;
+  $('pcMiniArtist').textContent = t.artist;
+  const liked = db.liked.some(x => x.id === t.id);
+  $('pcMiniLike').classList.toggle('liked', liked);
+  $('pcMiniLike').innerHTML = ic(liked ? 'checkCircle' : 'plusCircle');
+  document.title = `${t.title} · ${t.artist} – Youfy`;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({
+    title: t.title, artist: t.artist, album: 'Youfy',
+    artwork: [96, 256, 512].map(s => ({ src: hqCover(t.cover || 'icon-512.png', s, true), sizes: `${s}x${s}` }))
+  });
+  setPlaying(); loadRightMeta(t); renderRightPanel(); paintCenterPlaying();
+}
+function setPlaying() {
+  $('pcPlayBtn').innerHTML = ic(wantPlay ? 'pause' : 'play');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
+  renderFriendsUI();
+  window.YoufyFB?.publishActivity?.();
+}
+function paintCenterPlaying() {
+  const tid = cur()?.id || '';
+  document.querySelectorAll('.pcTrackRow[data-tid]').forEach(r => r.classList.toggle('playing', r.dataset.tid === tid));
+}
+function updateProgress(c, d) {
+  const p = d ? Math.min(1, Math.max(0, c / d)) : 0;
+  if (!seeking) {
+    $('pcSeek').value = p * 1000;
+    $('pcSeek').style.setProperty('--v', (p * 100).toFixed(2) + '%');
+    $('pcTCur').textContent = fmt(c);
+  }
+  $('pcTDur').textContent = fmt(d);
+  if (rightTab === 'now' && curLyrics?.synced) {
+    let idx = -1;
+    for (let i = 0; i < curLyrics.lines.length; i++) if (c + 0.25 >= curLyrics.lines[i].t) idx = i; else break;
+    if (idx !== lyrActiveIdx) {
+      lyrActiveIdx = idx;
+      document.querySelectorAll('.pcLyrLine').forEach((el, k) => el.classList.toggle('on', k === idx));
+      if (idx >= 0) document.querySelectorAll('.pcLyrLine')[idx]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+}
+setInterval(() => {
+  if (yt && loadedId === cur()?.id && yt.getPlayerState?.() === 1) {
+    const c = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
+    updateProgress(c, d);
+    if (Math.floor(c) % 4 === 0) savePlayback(c, d);
+  }
+}, 400);
+
+$('pcSeek').addEventListener('input', () => {
+  seeking = true;
+  const p = $('pcSeek').value / 1000;
+  $('pcSeek').style.setProperty('--v', (p * 100).toFixed(2) + '%');
+  const d = yt?.getDuration?.() || restoredDur || 0;
+  $('pcTCur').textContent = fmt(p * d);
+});
+$('pcSeek').addEventListener('change', () => {
+  const d = yt?.getDuration?.() || restoredDur || 0;
+  const target = ($('pcSeek').value / 1000) * d;
+  if (loadedId === cur()?.id && yt?.seekTo) yt.seekTo(target, true);
+  else pendingSeek = target;
+  seeking = false; savePlayback(target, d);
+});
+
+function applyVolUI() {
+  const v = pcMuted ? 0 : pcVol;
+  $('pcVol').value = v;
+  $('pcVol').style.setProperty('--v', v + '%');
+  $('pcMuteBtn').innerHTML = ic(v === 0 ? 'mute' : 'vol');
+}
+$('pcVol').addEventListener('input', () => {
+  pcVol = Number($('pcVol').value);
+  pcMuted = pcVol === 0;
+  try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
+  try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol); } } catch (_) {}
+  applyVolUI();
+});
+applyVolUI();
+
+/* Navigation History */
+const navHist = [];
+let navIdx = -1;
+const navCur = () => navHist[navIdx] || null;
+function pushNav(state, replace = false) {
+  if (replace && navIdx >= 0) { navHist[navIdx] = state; }
+  else {
+    const c = navCur();
+    if (c && JSON.stringify(c) === JSON.stringify(state)) return;
+    navHist.splice(navIdx + 1);
+    navHist.push(state);
+    navIdx = navHist.length - 1;
+  }
+  updateNavBtns();
+  renderCurrentView();
+}
+function updateNavBtns() {
+  $('pcBackBtn').disabled = navIdx <= 0;
+  $('pcFwdBtn').disabled = navIdx >= navHist.length - 1;
+  $('pcHomeBtn').classList.toggle('on', navCur()?.view === 'home');
+}
+
+/* Home, Search, Detail, Library, Settings Views */
+const GENRES = [
+  { name:'Alle', q:'' },
+  { name:'Workout', q:'workout gym hits', bg:'#e8115b' },
+  { name:'Phonk', q:'phonk drift', bg:'#7d4b32' },
+  { name:'Hip Hop', q:'hip hop deutschrap', bg:'#bc5900' },
+  { name:'EDM', q:'edm electronic dance', bg:'#006450' },
+  { name:'Pop', q:'pop charts hits', bg:'#8d67ab' },
+  { name:'Deutschrap', q:'deutschrap', bg:'#1e3264' },
+  { name:'Rock', q:'rock classics hits', bg:'#e61e32' },
+  { name:'Chill', q:'chill lofi beats', bg:'#503750' }
+];
+const HOME_ARTISTS = ['The Weeknd', 'Travis Scott', 'Drake', 'Dua Lipa', 'Apache 207', 'Billie Eilish'];
+let activeGenre = 'Alle', libFilter = 'Alle', rightTab = 'now';
+const lists = {}, homeMem = {};
+
+function renderLibrary() {
+  $('pcLibChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n =>
+    `<button class="pcChip${libFilter === n ? ' on' : ''}" data-act="setLibFilter" data-n="${n}">${n}</button>`).join('');
+  const c = navCur();
+  let html = '';
+  if (libFilter !== 'Künstler') {
+    html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'liked' ? ' on' : ''}" data-act="openDetail" data-type="liked" data-id="liked">
+      <span class="pcLibLiked">${ic('heart')}</span>
+      <div class="pcLibMeta"><b>Lieblingssongs</b><span>Playlist · ${db.liked.length} Songs</span></div>
+    </button>`;
+    for (const p of db.own) {
+      html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'own' && c.id === p.id ? ' on' : ''}" data-act="openDetail" data-type="own" data-id="${esc(p.id)}">
+        <span class="pcLibThumb">${imgTag(p.tracks?.[0]?.cover || 'icon.svg')}</span>
+        <div class="pcLibMeta"><b>${esc(p.name)}</b><span>Eigene Playlist · ${p.tracks?.length || 0} Songs</span></div>
+      </button>`;
+    }
+    for (const p of db.saved) {
+      html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'playlist' && c.id === p.id ? ' on' : ''}" data-act="openDetail" data-type="playlist" data-id="${esc(p.id)}">
+        <span class="pcLibThumb">${imgTag(p.cover)}</span>
+        <div class="pcLibMeta"><b>${esc(p.title || p.name || 'Playlist')}</b><span>${esc(p.subtitle || 'Playlist')}</span></div>
+      </button>`;
+    }
+  }
+  if (libFilter !== 'Playlists') {
+    for (const a of db.follows) {
+      html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'artist' && c.id === a.id ? ' on' : ''}" data-act="openDetail" data-type="artist" data-id="${esc(a.id)}">
+        <span class="pcLibThumb round">${imgTag(a.cover)}</span>
+        <div class="pcLibMeta"><b>${esc(a.name)}</b><span>Künstler</span></div>
+      </button>`;
+    }
+  }
+  $('pcLibList').innerHTML = html || '<p style="font-size:13px;color:var(--sub);padding:14px 10px">Noch keine Einträge.</p>';
+}
+
+function renderCardGrid(arr, round = false, act = 'playlist') {
+  return `<div class="pcCardGrid">${arr.map(x => {
+    reg(x);
+    return `<button class="pcCard${round ? ' round' : ''}" data-act="openDetail" data-type="${act}" data-id="${esc(x.id)}">
+      ${imgTag(x.cover)}
+      <b>${esc(x.name || x.title)}</b>
+      <span>${esc(x.subtitle || (round ? 'Künstler' : 'Playlist'))}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function renderTrackList(tracks, listKey, ownEditable = false) {
+  lists[listKey] = tracks;
+  const curId = cur()?.id || '';
+  return `<div class="pcTracks">${tracks.map((t, i) => {
+    reg(t);
+    const liked = db.liked.some(x => x.id === t.id);
+    return `<div class="pcTrackRow${t.id === curId ? ' playing' : ''}" data-tid="${esc(t.id)}">
+      <span class="pcTrNum">${i + 1}</span>
+      ${imgTag(t.cover)}
+      <button class="pcTrMeta" data-act="playList" data-list="${listKey}" data-i="${i}" style="text-align:left">
+        <span class="pcTrTitle">${esc(t.title)}</span>
+        <span class="pcTrSub">${esc(t.artist)}</span>
+      </button>
+      <button class="pcTrBtn${liked ? ' liked' : ''}" data-act="like" data-id="${esc(t.id)}" title="Gefällt mir">${ic(liked ? 'checkCircle' : 'plusCircle')}</button>
+      <button class="pcTrBtn" data-act="pickPl" data-id="${esc(t.id)}" title="Zu Playlist hinzufügen">${ic('plus')}</button>
+      ${ownEditable ? `<button class="pcTrBtn" data-act="rmOwnTrack" data-i="${i}" title="Entfernen">${ic('trash')}</button>` : `<button class="pcTrBtn" data-act="shareSong" data-id="${esc(t.id)}" title="Teilen">${ic('share')}</button>`}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+async function renderHome(recentOnly = false) {
+  if (recentOnly && $('pcQuickBox')) {
+    const rec = db.recent.slice(0, 8);
+    lists.recent = rec;
+    $('pcQuickBox').innerHTML = rec.map((t, i) => {
+      reg(t);
+      return `<button class="pcQuickTile" data-act="playList" data-list="recent" data-i="${i}">${imgTag(t.cover)}<b>${esc(t.title)}</b></button>`;
+    }).join('');
+    return;
+  }
+  const body = $('pcCenterBody');
+  const chipsHtml = `<div class="pcHomeChips">${GENRES.map(g =>
+    `<button class="pcChip${activeGenre === g.name ? ' on' : ''}" data-act="setHomeGenre" data-n="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>`;
+  const rec = db.recent.slice(0, 8);
+  lists.recent = rec;
+  const quickHtml = rec.length ? `<div class="pcSecHead"><h2>Zuletzt gehört</h2></div><div class="pcQuickGrid" id="pcQuickBox">${rec.map((t, i) => {
+    reg(t);
+    return `<button class="pcQuickTile" data-act="playList" data-list="recent" data-i="${i}">${imgTag(t.cover)}<b>${esc(t.title)}</b></button>`;
+  }).join('')}</div>` : '';
+  const visibleGenres = activeGenre === 'Alle' ? GENRES.slice(1, 5) : GENRES.filter(g => g.name === activeGenre);
+  body.innerHTML = chipsHtml + quickHtml
+    + (activeGenre === 'Alle' ? `<div class="pcSecHead"><h2>Beliebte Künstler</h2></div><div id="pcHomeArtists"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
+    + visibleGenres.map(g => `<div class="pcSecHead"><h2>${esc(g.name)}</h2><button class="pcLink" data-act="openDetail" data-type="genre" data-id="${esc(g.name)}">Alle anzeigen</button></div><div id="pcHG-${esc(g.name)}"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>`).join('');
+
+  if (activeGenre === 'Alle') {
+    try {
+      const d = homeMem.__base || await api({ mode:'home', q: GENRES[1].q, artists: HOME_ARTISTS.join('|') });
+      homeMem.__base = d;
+      if ($('pcHomeArtists')) $('pcHomeArtists').innerHTML = renderCardGrid(d.artists || [], true, 'artist');
+      if ($('pcHG-' + GENRES[1].name)) $('pcHG-' + GENRES[1].name).innerHTML = renderCardGrid(d.playlists || [], false, 'playlist');
+    } catch (_) {
+      if ($('pcHomeArtists')) $('pcHomeArtists').innerHTML = '<p style="color:var(--sub)">Nicht erreichbar.</p>';
+    }
+  }
+  for (const g of visibleGenres) {
+    if (activeGenre === 'Alle' && g.name === GENRES[1].name) continue;
+    api({ mode:'search', q:g.q }).then(d => {
+      const box = $('pcHG-' + g.name);
+      if (box) box.innerHTML = renderCardGrid((d.playlists || []).slice(0, 8), false, 'playlist');
+    }).catch(() => {
+      const box = $('pcHG-' + g.name);
+      if (box) box.innerHTML = '<p style="color:var(--sub)">Nicht erreichbar.</p>';
+    });
+  }
+}
+
+async function renderSearch(q) {
+  const body = $('pcCenterBody');
+  const query = (q || '').trim();
+  if (!query) {
+    body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>Alle durchsuchen</h2></div>
+      <div class="pcCatGrid">${GENRES.slice(1).map(g =>
+        `<button class="pcCat" style="background:${g.bg}" data-act="openDetail" data-type="genre" data-id="${esc(g.name)}"><b>${esc(g.name)}</b></button>`).join('')}</div>`;
+    return;
+  }
+  body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>Suche nach „${esc(query)}“ …</h2></div>`;
+  try {
+    const d = await api({ mode:'search', q:query });
+    if (navCur()?.view !== 'search' || (navCur()?.q || '') !== query) return;
+    let html = '';
+    if (d.tracks?.length) html += `<div class="pcSecHead" style="margin-top:4px"><h2>Songs</h2></div>${renderTrackList(d.tracks, 'search')}`;
+    if (d.artists?.length) html += `<div class="pcSecHead"><h2>Künstler</h2></div>${renderCardGrid(d.artists, true, 'artist')}`;
+    if (d.playlists?.length) html += `<div class="pcSecHead"><h2>Playlists & Alben</h2></div>${renderCardGrid(d.playlists, false, 'playlist')}`;
+    body.innerHTML = html || '<p style="color:var(--sub)">Keine Ergebnisse gefunden.</p>';
+  } catch (e) {
+    body.innerHTML = `<p style="color:var(--sub)">${esc(e.message || 'Suche fehlgeschlagen')}</p>`;
+  }
+}
+
+let activeDetailData = null;
+async function renderDetailView(type, id, sharedData = null) {
+  const body = $('pcCenterBody');
+  const paint = (d) => {
+    activeDetailData = d;
+    const tracks = d.tracks || [];
+    lists.detail = tracks;
+    const title = d.title || d.name || 'Youfy';
+    const cover = d.cover || tracks[0]?.cover || 'icon.svg';
+    const isArtist = type === 'artist', isOwn = type === 'own';
+    const followed = isArtist && db.follows.some(a => a.id === id);
+    const saved = type === 'playlist' && db.saved.some(p => p.id === id);
+    body.innerHTML = `<div class="pcHero">
+        ${imgTag(cover, `pcHeroCover${isArtist ? ' round' : ''}`, !isArtist)}
+        <div class="pcHeroMeta">
+          <div class="pcHeroKind">${isArtist ? 'Künstler' : isOwn ? 'Eigene Playlist' : type === 'liked' ? 'Lieblingssongs' : 'Playlist'}</div>
+          <h1>${esc(title)}</h1>
+          <div class="pcHeroSub">${esc(d.subtitle || (d.subscribers ? d.subscribers + ' Abonnenten' : `${tracks.length} Songs`))}</div>
+        </div>
+      </div>
+      <div class="pcHeroActions">
+        ${tracks.length ? `<button class="pcPlayBig" data-act="playAll" data-list="detail">${ic('play')}<span>Abspielen</span></button>
+          <button class="pcOutlineBtn" data-act="playShuffle" data-list="detail">${ic('shuffle')}<span>Zufällig</span></button>` : ''}
+        ${isArtist ? `<button class="pcOutlineBtn${followed ? ' on' : ''}" data-act="follow" data-id="${esc(id)}">${followed ? 'Gefolgt' : 'Folgen'}</button>` : ''}
+        ${type === 'playlist' ? `<button class="pcOutlineBtn${saved ? ' on' : ''}" data-act="savePl" data-id="${esc(id)}">${saved ? 'In Bibliothek' : 'Speichern'}</button>` : ''}
+        ${isOwn ? `<button class="pcOutlineBtn" data-act="renameOwn" data-id="${esc(id)}">Umbenennen</button>
+          <button class="pcOutlineBtn" data-act="delOwn" data-id="${esc(id)}">Löschen</button>` : ''}
+        <button class="pcOutlineBtn" data-act="shareCurDetail">${ic('share')}<span>Teilen</span></button>
+      </div>
+      ${tracks.length ? renderTrackList(tracks, 'detail', isOwn) : '<p style="color:var(--sub)">Noch keine Titel in dieser Liste.</p>'}
+      ${d.albums?.length ? `<div class="pcSecHead"><h2>Alben & Singles</h2></div>${renderCardGrid(d.albums, false, 'playlist')}` : ''}
+      ${d.related?.length ? `<div class="pcSecHead"><h2>Ähnliche Künstler</h2></div>${renderCardGrid(d.related, true, 'artist')}` : ''}
+      ${isArtist && d.description ? `<div class="pcArtistInfo">
+        <div class="pcArtistInfoTop"><img src="${esc(hqCover(cover, 1080, false))}" alt="" referrerpolicy="no-referrer"><span>Über ${esc(title)}</span></div>
+        <div class="pcArtistInfoBody"><h3>${esc(title)}</h3><p>${esc(d.description)}</p></div>
+      </div>` : ''}`;
+  };
+
+  if (type === 'liked') { paint({ name:'Lieblingssongs', subtitle:`${db.liked.length} Lieblingssongs`, tracks: db.liked }); return; }
+  if (type === 'own') {
+    const p = db.own.find(x => x.id === id);
+    if (!p) { body.innerHTML = '<p style="color:var(--sub)">Playlist nicht gefunden.</p>'; return; }
+    paint({ name: p.name, subtitle:`Eigene Playlist · ${p.tracks.length} Songs`, tracks: p.tracks });
+    return;
+  }
+  if (type === 'shared' && sharedData) { paint(sharedData); return; }
+  if (type === 'genre') {
+    const g = GENRES.find(x => x.name === id) || { name: id, q: id };
+    body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>${esc(g.name)}</h2></div><p style="color:var(--sub)">Wird geladen …</p>`;
+    try {
+      const d = await api({ mode:'search', q: g.q });
+      if (navCur()?.type !== 'genre' || navCur()?.id !== id) return;
+      body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>${esc(g.name)}</h2></div>`
+        + (d.playlists?.length ? renderCardGrid(d.playlists, false, 'playlist') : '')
+        + (d.tracks?.length ? `<div class="pcSecHead"><h2>Beliebte Songs</h2></div>${renderTrackList(d.tracks, 'detail')}` : '');
+    } catch (e) { body.innerHTML = `<p style="color:var(--sub)">${esc(e.message)}</p>`; }
+    return;
+  }
+  body.innerHTML = '<p style="color:var(--sub);padding:16px">Wird geladen …</p>';
+  try {
+    const d = await api({ mode: type, id });
+    if (navCur()?.type !== type || navCur()?.id !== id) return;
+    reg({ id, name: d.name || d.title, title: d.title || d.name, cover: d.cover, subtitle: d.subtitle });
+    paint(d);
+  } catch (e) { body.innerHTML = `<p style="color:var(--sub);padding:16px">${esc(e.message)}</p>`; }
+}
+
+function renderSettingsView() {
+  const acc = window.YoufyFB?.getAccount?.();
+  const s = db.settings;
+  const sw = (k, title, sub, on) => `<div class="pcSetRow"><div><b>${title}</b><span>${sub}</span></div><button class="pcSwitch${on ? ' on' : ''}" data-act="toggleSetting" data-k="${k}" aria-pressed="${on}"></button></div>`;
+  $('pcCenterBody').innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>Einstellungen</h2></div>
+    <div class="pcSetBox">
+      <div class="pcSetRow">
+        <div><b>${esc(acc ? `${acc.displayName} (@${acc.username})` : 'Lokales Konto (Offline)')}</b><span>${acc ? 'Cloud-Synchronisierung mit deinem Youfy-Konto aktiv' : 'Nur lokal gespeichert'}</span></div>
+        ${acc ? `<button class="pcOutlineBtn" data-act="logout">Abmelden</button>` : ''}
+      </div>
+      ${sw('privateSession', 'Private Session', 'Deine Höraktivität wird vorübergehend nicht mit Freunden geteilt.', !!s.privateSession)}
+      ${sw('autoplay', 'Autoplay', 'Ähnliche Songs automatisch am Ende der Warteschlange anfügen.', s.autoplay !== false)}
+      ${sw('lyricsCard', 'Songtexte anzeigen', 'Zeigt synchronisierte Songtexte im rechten Bereich.', s.lyricsCard !== false)}
+      ${sw('artistCard', 'Künstlerinfos anzeigen', 'Zeigt Künstlerkarte und Biografie beim aktuellen Titel.', s.artistCard !== false)}
+    </div>`;
+}
+
+function renderCurrentView() {
+  const c = navCur(); if (!c) return;
+  $('pcCenterScroll').scrollTop = 0;
+  renderLibrary();
+  if (c.view === 'home') renderHome();
+  else if (c.view === 'search') renderSearch(c.q || '');
+  else if (c.view === 'detail') renderDetailView(c.type, c.id, c.data || null);
+  else if (c.view === 'settings') renderSettingsView();
+}
+
+/* Right Sidebar (Now / Queue / Friends) */
+let friendsList = [];
+const SELF_FRIEND_ID = '__self__';
+const FRIEND_COLORS = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#7048e8', '#2b8a3e', '#c2255c'];
+const FRIEND_STALE_MS = 3 * 60 * 1000;
+function friendColor(str) { let h = 0; for (const ch of String(str || 'F')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return FRIEND_COLORS[h % FRIEND_COLORS.length]; }
+function actUpdatedMs(act) { if (!act?.updatedAt) return 0; if (typeof act.updatedAt.toMillis === 'function') return act.updatedAt.toMillis(); if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000; return 0; }
+function isActPlaying(act) {
+  if (!act?.playing || !act?.track) return false;
+  const ms = actUpdatedMs(act);
+  if (!ms) return true;
+  if (Date.now() - ms <= FRIEND_STALE_MS) return true;
+  if (act._observedAt && Date.now() - act._observedAt <= FRIEND_STALE_MS) return true;
+  return false;
+}
+function getSelfFriendEntry() {
+  const acc = window.YoufyFB?.getAccount?.() || null;
+  const name = (acc?.displayName || '').trim() || acc?.username || 'Du';
+  const isPrivate = !!db.settings.privateSession;
+  const t = isPrivate ? null : (cur() || null);
+  return {
+    isSelf: true, accountId: SELF_FRIEND_ID, realAccountId: acc?.accountId || '', displayName: name, username: acc?.username || '', privateSession: isPrivate,
+    activity: { displayName: name, username: acc?.username || '', playing: Boolean(t && wantPlay && !userPaused), track: t ? { id: t.id, title: t.title, artist: t.artist, cover: t.cover } : null }
+  };
+}
+function renderFriendsUI() {
+  const liveCount = friendsList.filter(f => isActPlaying(f.activity)).length;
+  $('pcFriendsDot').hidden = liveCount === 0;
+  if (rightTab === 'friends') renderRightPanel();
+}
+setInterval(() => { if (rightTab === 'friends') renderRightPanel(); }, 15000);
+
+function renderRightPanel() {
+  document.querySelectorAll('.pcRTab').forEach(b => b.classList.toggle('on', b.dataset.rtab === rightTab));
+  const box = $('pcRBody');
+  if (rightTab === 'now') {
+    const t = cur();
+    if (!t) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Wähle einen Song aus, um Cover, Songtext und Künstlerinfos zu sehen.</p>'; return; }
+    const lyrHtml = db.settings.lyricsCard === false ? ''
+      : !curLyrics ? '<div class="pcLyrCard"><h4>Songtexte</h4><p style="font-size:13px;color:rgba(255,255,255,.78)">Werden geladen …</p></div>'
+      : curLyrics.lines?.length ? `<div class="pcLyrCard"><h4>Songtexte</h4><div class="pcLyrList">${curLyrics.lines.map((l, k) =>
+          `<button class="pcLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${esc(l.text)}</button>`).join('')}</div></div>`
+      : '';
+    const ra = curRightArtist;
+    const artistHtml = ra && db.settings.artistCard !== false ? `<div class="pcRArtistCard" data-act="openDetail" data-type="artist" data-id="${esc(ra.a.id)}">
+      <div class="pcRArtistCardTop"><img src="${esc(hqCover(ra.full?.cover || ra.a.cover || t.cover, 720, false))}" alt="" referrerpolicy="no-referrer"><span>Infos zum*zur Künstler*in</span></div>
+      <div class="pcRArtistCardBody"><b>${esc(ra.full?.name || ra.a.name)}</b><span>${esc(ra.full?.subscribers ? ra.full.subscribers + ' Abonnenten' : 'Künstler auf Youfy')}</span></div>
+    </div>` : '';
+    box.innerHTML = `<img class="pcNowArt" src="${esc(hqCover(t.cover, 720, true))}" alt="" referrerpolicy="no-referrer">
+      <div class="pcNowMeta">
+        <div style="min-width:0;flex:1"><b>${esc(t.title)}</b><span data-act="openCurArtist">${esc(t.artist)}</span></div>
+      </div>${lyrHtml}${artistHtml}`;
+  } else if (rightTab === 'queue') {
+    if (!queue.length) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
+    const row = (t, i, isCur) => `<button class="pcQRow${isCur ? ' playing' : ''}" data-act="playList" data-list="queue" data-i="${i}">
+      ${imgTag(t.cover)}<div class="pcLibMeta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></button>`;
+    lists.queue = queue;
+    box.innerHTML = `<div class="pcQSec"><span>Läuft gerade</span><button class="pcLink" data-act="clearQueue">Leeren</button></div>${row(cur(), pos, true)}`
+      + (queue.length > pos + 1 ? `<div class="pcQSec" style="margin-top:14px"><span>Als Nächstes (${queue.length - pos - 1})</span></div>${queue.slice(pos + 1).map((t, i) => row(t, pos + 1 + i, false)).join('')}` : '');
+  } else {
+    const self = getSelfFriendEntry();
+    const others = friendsList.filter(f => !self.realAccountId || f.accountId !== self.realAccountId);
+    box.innerHTML = `<button class="pcFriendInviteBtn" data-act="inviteFriend">${ic('userPlus')}<span>Freunde einladen</span></button>`
+      + [self, ...others].map(f => {
+        const act = f.activity;
+        const rawName = act?.displayName || f.displayName || f.username || (f.isSelf ? 'Du' : 'Freund');
+        const label = f.isSelf ? `${rawName} (Du)` : rawName;
+        const t = act?.track;
+        const isLive = f.isSelf ? !!(act?.playing && t) : isActPlaying(act);
+        const sub = f.isSelf && f.privateSession ? 'Private Session' : t ? `${t.title} · ${t.artist}` : 'Gerade ruhig';
+        if (t) reg(t);
+        return `<div class="pcFriendRow${isLive ? ' live' : ''}" role="button" tabindex="0" data-act="playFriend" data-fid="${esc(f.accountId)}">
+          <div class="pcFriendAv${isLive ? ' playing' : ''}" style="background:${friendColor(rawName)}">
+            <span>${esc((rawName.trim()[0] || '?').toUpperCase())}</span>
+            ${isLive ? '<span class="pcFriendDot"></span>' : ''}
+            ${t ? `<img class="pcFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer">` : ''}
+          </div>
+          <div class="pcFriendMeta"><b>${esc(label)}</b><span>${esc(sub)}</span></div>
+        </div>`;
+      }).join('');
+  }
+}
+
+document.querySelectorAll('.pcRTab').forEach(b => b.addEventListener('click', () => {
+  rightTab = b.dataset.rtab;
+  renderRightPanel();
+}));
+
+/* Create Playlist & Pick Playlist Modals */
+let createCb = null;
+function openCreateModal(title, initial, cb) {
+  $('pcCreateTitle').textContent = title;
+  $('pcCreateIn').value = initial || '';
+  createCb = cb;
+  $('pcCreateModal').hidden = false;
+  setTimeout(() => $('pcCreateIn').focus(), 20);
+}
+$('pcCreateCancel').onclick = () => { $('pcCreateModal').hidden = true; createCb = null; };
+$('pcCreateForm').onsubmit = e => {
+  e.preventDefault();
+  const val = $('pcCreateIn').value.trim();
+  if (!val) return;
+  $('pcCreateModal').hidden = true;
+  const cb = createCb; createCb = null; cb?.(val);
+};
+
+let pickTrack = null;
+function openPickModal(t) {
+  if (!t) return;
+  pickTrack = t;
+  const paint = () => {
+    const liked = db.liked.some(x => x.id === t.id);
+    $('pcPickBody').innerHTML = `<button class="pcQRow" data-act="togglePickLiked">${ic(liked ? 'checkCircle' : 'plusCircle')}<div class="pcLibMeta"><b>Lieblingssongs</b><span>${liked ? 'Gespeichert' : 'Hinzufügen'}</span></div></button>`
+      + db.own.map(p => {
+        const has = p.tracks.some(x => x.id === t.id);
+        return `<button class="pcQRow" data-act="togglePickPl" data-pid="${esc(p.id)}">${ic(has ? 'checkCircle' : 'plusCircle')}<div class="pcLibMeta"><b>${esc(p.name)}</b><span>${p.tracks.length} Songs</span></div></button>`;
+      }).join('');
+  };
+  paint();
+  $('pcPickModal').hidden = false;
+  window.__repaintPick = paint;
+}
+$('pcPickClose').onclick = () => { $('pcPickModal').hidden = true; pickTrack = null; };
+
+/* Search Form & Shortcuts */
+let searchDeb = 0;
+$('pcSearchInput').addEventListener('input', () => {
+  const q = $('pcSearchInput').value;
+  $('pcSearchClr').hidden = !q;
+  clearTimeout(searchDeb);
+  searchDeb = setTimeout(() => pushNav({ view:'search', q: q.trim() }, navCur()?.view === 'search'), 260);
+});
+$('pcSearchForm').onsubmit = e => {
+  e.preventDefault();
+  clearTimeout(searchDeb);
+  pushNav({ view:'search', q: $('pcSearchInput').value.trim() }, navCur()?.view === 'search');
+};
+$('pcSearchClr').onclick = () => {
+  $('pcSearchInput').value = ''; $('pcSearchClr').hidden = true;
+  pushNav({ view:'search', q:'' }, navCur()?.view === 'search');
+  $('pcSearchInput').focus();
+};
+
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('pcSearchInput').focus(); return; }
+  if (!inInput && e.key === '/') { e.preventDefault(); $('pcSearchInput').focus(); return; }
+  if (inInput) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.key.toLowerCase() === 'm') A.toggleMute();
+  else if (e.key === 'ArrowRight' && yt?.getCurrentTime) yt.seekTo(yt.getCurrentTime() + 5, true);
+  else if (e.key === 'ArrowLeft' && yt?.getCurrentTime) yt.seekTo(Math.max(0, yt.getCurrentTime() - 5), true);
+});
+
+/* Actions */
+function toggleLike(t) {
+  if (!t) return;
+  const i = db.liked.findIndex(x => x.id === t.id);
+  if (i < 0) db.liked.unshift(t); else db.liked.splice(i, 1);
+  save();
+  const isNow = i < 0;
+  if (cur()?.id === t.id) {
+    $('pcMiniLike').classList.toggle('liked', isNow);
+    $('pcMiniLike').innerHTML = ic(isNow ? 'checkCircle' : 'plusCircle');
+  }
+  renderLibrary();
+  if (navCur()?.view === 'detail' && navCur()?.type === 'liked') renderDetailView('liked', 'liked');
+  else document.querySelectorAll(`.pcTrBtn[data-act="like"][data-id="${CSS.escape(t.id)}"]`).forEach(b => { b.classList.toggle('liked', isNow); b.innerHTML = ic(isNow ? 'checkCircle' : 'plusCircle'); });
+}
+const srcForList = n => {
+  const c = navCur();
+  if (n === 'detail' && c?.view === 'detail') return { type: c.type, id: c.id, ...(c.type === 'shared' && c.data ? { data: c.data } : {}) };
+  return null;
+};
+
+const A = {
+  goHome: () => pushNav({ view:'home' }),
+  navBack: () => { if (navIdx > 0) { navIdx--; updateNavBtns(); renderCurrentView(); } },
+  navFwd: () => { if (navIdx < navHist.length - 1) { navIdx++; updateNavBtns(); renderCurrentView(); } },
+  setHomeGenre: e => { activeGenre = e.dataset.n; renderHome(); },
+  setLibFilter: e => { libFilter = e.dataset.n; renderLibrary(); },
+  openDetail: e => pushNav({ view:'detail', type: e.dataset.type, id: e.dataset.id }),
+  openSettings: () => pushNav({ view:'settings' }),
+  openFriendsTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); window.YoufyFB?.refreshFriends?.(); },
+  openNowTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'now'; renderRightPanel(); },
+  openQueueTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'queue'; renderRightPanel(); },
+  toggleRightPanel: () => $('pcSideR').classList.toggle('hidden'),
+  playList: e => {
+    const n = e.dataset.list, i = +e.dataset.i;
+    if (n === 'queue') { pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0); }
+    else if (n === 'search') play([lists.search[i]], 0, 'Suche');
+    else play(lists[n], i, 'Youfy', srcForList(n));
+  },
+  playAll: e => play(lists[e.dataset.list], 0, 'Youfy', srcForList(e.dataset.list)),
+  playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); paintModes(); play(l, Math.random() * l.length | 0, 'Youfy', srcForList(e.dataset.list)); },
+  like: e => toggleLike(items.get(e.dataset.id)),
+  likeNow: () => toggleLike(cur()),
+  pickPl: e => openPickModal(items.get(e.dataset.id)),
+  togglePickLiked: () => { if (pickTrack) { toggleLike(pickTrack); window.__repaintPick?.(); } },
+  togglePickPl: e => {
+    const p = db.own.find(x => x.id === e.dataset.pid); if (!p || !pickTrack) return;
+    const i = p.tracks.findIndex(x => x.id === pickTrack.id);
+    if (i < 0) p.tracks.push(pickTrack); else p.tracks.splice(i, 1);
+    save(); renderLibrary();
+    if (navCur()?.view === 'detail' && navCur()?.id === p.id) renderDetailView('own', p.id);
+    window.__repaintPick?.();
+  },
+  newPlaylist: () => openCreateModal('Neue Playlist erstellen', '', name => {
+    const pl = { id:'own-' + Date.now().toString(36), name, tracks:[] };
+    db.own.unshift(pl); save(); renderLibrary(); pushNav({ view:'detail', type:'own', id: pl.id }); toast('Playlist erstellt');
+  }),
+  renameOwn: e => {
+    const p = db.own.find(x => x.id === e.dataset.id); if (!p) return;
+    openCreateModal('Playlist umbenennen', p.name, name => { p.name = name; save(); renderLibrary(); renderDetailView('own', p.id); });
+  },
+  delOwn: e => {
+    db.own = db.own.filter(x => x.id !== e.dataset.id); save(); renderLibrary(); pushNav({ view:'home' }); toast('Playlist gelöscht');
+  },
+  rmOwnTrack: e => {
+    const c = navCur(); const p = db.own.find(x => x.id === c?.id); if (!p) return;
+    p.tracks.splice(+e.dataset.i, 1); save(); renderLibrary(); renderDetailView('own', p.id);
+  },
+  follow: e => {
+    const id = e.dataset.id; if (!id) return;
+    const i = db.follows.findIndex(a => a.id === id);
+    if (i < 0) { const obj = items.get(id); if (obj) db.follows.unshift(obj); } else db.follows.splice(i, 1);
+    save(); renderLibrary();
+    if (navCur()?.view === 'detail' && navCur()?.id === id) renderDetailView('artist', id);
+  },
+  savePl: e => {
+    const id = e.dataset.id; if (!id) return;
+    const i = db.saved.findIndex(p => p.id === id);
+    if (i < 0) { const obj = items.get(id); if (obj) db.saved.unshift(obj); } else db.saved.splice(i, 1);
+    save(); renderLibrary();
+    if (navCur()?.view === 'detail' && navCur()?.id === id) renderDetailView('playlist', id);
+  },
+  openCurArtist: async () => {
+    const t = cur(); if (!t) return;
+    const name = (t.artist || '').split(',')[0].trim(); if (!name) return;
+    try { const d = await api({ mode:'search', q:name }); const a = d.artists?.find(x => x.name.toLowerCase() === name.toLowerCase()) || d.artists?.[0]; if (a) { reg(a); pushNav({ view:'detail', type:'artist', id: a.id }); } } catch (_) {}
+  },
+  seekLyr: e => {
+    const target = +e.dataset.t;
+    if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(target, true); if (!wantPlay || userPaused) resume(); }
+    else { pendingSeek = target; loadCurrent(target); }
+  },
+  clearQueue: () => { pause(true); yt?.stopVideo?.(); queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = 'icon.svg'; $('pcMiniTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = 'Wähle einen Song'; renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
+  toggle, prev, next: () => next(false), shuffle: toggleShuffle,
+  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes(); },
+  toggleMute: () => {
+    pcMuted = !pcMuted;
+    try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol || 100); } } catch (_) {}
+    applyVolUI();
+  },
+  shareSong: e => shareUrl(buildShareUrl('song', e.dataset.id, items.get(e.dataset.id))),
+  shareNow: () => { const t = cur(); if (t) shareUrl(buildShareUrl('song', t.id, t)); },
+  shareCurDetail: () => { const c = navCur(); if (c?.view === 'detail') shareUrl(buildShareUrl(c.type, c.id, activeDetailData)); },
+  toggleSetting: e => {
+    const k = e.dataset.k; db.settings[k] = !(db.settings[k] !== false); if (k === 'privateSession') db.settings[k] = !e.classList.contains('on');
+    save(); renderSettingsView(); if (k === 'privateSession') { renderFriendsUI(); window.YoufyFB?.publishActivity?.(true); }
+  },
+  inviteFriend: () => window.YoufyFB?.createFriendInvite?.(),
+  playFriend: e => {
+    const fid = e.dataset.fid;
+    const f = fid === SELF_FRIEND_ID ? getSelfFriendEntry() : friendsList.find(x => x.accountId === fid);
+    const t = f?.activity?.track;
+    if (t) { reg(t); play([t], 0, f.displayName || 'Freunde'); }
+  },
+  logout: () => window.YoufyFB?.logout?.()
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el) A[el.dataset.act]?.(el, e);
+});
+
+function buildShareUrl(type, id, data) {
+  const base = location.origin + '/';
+  if (type === 'artist') return `${base}?artist=${encodeURIComponent(id)}`;
+  if (type === 'playlist') return `${base}?playlist=${encodeURIComponent(id)}`;
+  if (type === 'genre') return `${base}?genre=${encodeURIComponent(id)}`;
+  if (type === 'song') {
+    const q = new URLSearchParams({ song: id });
+    if (data?.albumId) q.set('album', data.albumId);
+    return `${base}?${q}`;
+  }
+  return base;
+}
+async function shareUrl(url) {
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
+  catch (_) { toast('Kopieren fehlgeschlagen'); }
+}
+
+async function handleDeepLink() {
+  const sp = new URLSearchParams(location.search);
+  let pendingFriend = '';
+  try { pendingFriend = sessionStorage.getItem('youfy.pendingFriendInvite') || ''; } catch (_) {}
+  const friendInv = sp.get('friend') || pendingFriend;
+  const pl = sp.get('playlist'), ar = sp.get('artist'), ge = sp.get('genre'), songId = sp.get('song'), albumParam = sp.get('album');
+  if (!friendInv && !pl && !ar && !ge && !songId) return;
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  try { sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {}
+  if (friendInv) { window.YoufyFB?.openFriendInvite?.(friendInv); return; }
+  if (ar) return pushNav({ view:'detail', type:'artist', id: ar });
+  if (pl) return pushNav({ view:'detail', type:'playlist', id: pl });
+  if (ge) return pushNav({ view:'detail', type:'genre', id: ge });
+  if (songId) {
+    try {
+      const songRes = await api({ mode:'song', id: songId });
+      const songTrack = songRes?.track;
+      const aid = albumParam || songRes?.albumId;
+      if (aid) {
+        pushNav({ view:'detail', type:'playlist', id: aid });
+        const d = await api({ mode:'playlist', id: aid });
+        const tracks = d?.tracks?.length ? d.tracks : (songTrack ? [songTrack] : []);
+        const idx = Math.max(0, tracks.findIndex(x => x.id === songId));
+        if (tracks.length) play(tracks, idx, d?.title || 'Album', { type:'playlist', id: aid });
+      } else if (songTrack) play([songTrack], 0, songTrack.title);
+    } catch (_) {}
+  }
+}
+
+try {
+  const f = new URLSearchParams(location.search).get('friend');
+  if (f) sessionStorage.setItem('youfy.pendingFriendInvite', f);
+} catch (_) {}
+
+window.__youfyAppBridge = {
+  getState: () => ({ ...db }),
+  hasLibraryData: s => Boolean(s && ['liked', 'follows', 'saved', 'own', 'history', 'recent'].some(k => Array.isArray(s[k]) && s[k].length > 0)),
+  applyRemoteState: r => {
+    if (!r) return;
+    db.liked = r.liked || []; db.follows = r.follows || []; db.saved = r.saved || [];
+    db.own = r.own || []; db.history = r.history || []; db.recent = r.recent || [];
+    db.shuffle = !!r.shuffle; db.repeat = r.repeat || 'off';
+    db.settings = { ...defSettings(), ...(r.settings || {}) };
+    save(true); paintModes(); renderLibrary(); renderCurrentView(); renderFriendsUI();
+  },
+  mergeRemoteState: r => {
+    if (!r) return { changedRemote: false };
+    const mergeById = (a, b, max) => { const out = [], seen = new Set(); for (const x of [...(a || []), ...(b || [])]) if (x?.id && !seen.has(x.id)) { seen.add(x.id); out.push(x); } return out.slice(0, max); };
+    db.liked = mergeById(db.liked, r.liked, 500);
+    db.follows = mergeById(db.follows, r.follows, 200);
+    db.saved = mergeById(db.saved, r.saved, 200);
+    db.recent = mergeById(db.recent, r.recent, 60);
+    save(true); paintModes(); renderLibrary(); renderCurrentView(); renderFriendsUI();
+    return { changedRemote: true };
+  },
+  setFriends: list => { friendsList = Array.isArray(list) ? list : []; renderFriendsUI(); },
+  getActivityState: () => {
+    const t = cur();
+    if (!t || db.settings.privateSession) return { playing: false, track: null };
+    return {
+      playing: Boolean(wantPlay && !userPaused),
+      track: {
+        id: String(t.id || '').slice(0, 64),
+        title: String(t.title || '').slice(0, 160),
+        artist: String(t.artist || '').slice(0, 160),
+        cover: (String(t.cover || '').length <= 500 ? String(t.cover || 'icon.svg') : `https://i.ytimg.com/vi/${t.id}/hqdefault.jpg`).slice(0, 500)
+      }
+    };
+  },
+  setUserBadge: acc => {
+    const name = acc?.displayName || acc?.username || 'Offline';
+    $('pcUserName').textContent = name;
+    $('pcUserAv').textContent = (name.trim()[0] || 'Y').toUpperCase();
+  },
+  toast,
+  onSignedIn: () => { paintModes(); renderLibrary(); renderRightPanel(); handleDeepLink(); }
+};
+
+paintModes(); restorePlayback(); pushNav({ view:'home' });
+</script>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+  collection, query, where, limit, onSnapshot, writeBatch,
+  serverTimestamp, increment
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCNjWuAW3u2ifQYWJW4hp9bmt8scfsdOVY",
+  authDomain: "youfymusic.firebaseapp.com",
+  projectId: "youfymusic",
+  storageBucket: "youfymusic.firebasestorage.app",
+  messagingSenderId: "360797000723",
+  appId: "1:360797000723:web:dd3d6175a1b7e9ac179be6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const fsDb = getFirestore(app);
+const ACC_KEY = 'youfy.account';
+
+let currentAccount = null, appEntered = false, pendingLogin = null, applyingRemote = false;
+let syncTimer = 0, activityTimer = 0, activityHeartbeatTimer = 0, lastActivitySig = '', lastActivityAt = 0, lastPublishedPlaying = false;
+let cachedIdToken = '', lastSentOfflineAt = 0, uidMapKey = '';
+let unsubAccount = null, unsubRequests = null, unsubFriends = null;
+const friendActivityUnsubs = new Map(), friendsDocMap = new Map(), friendActMap = new Map();
+let currentAlertReqId = null, pendingFriendReq = null;
+
+onIdTokenChanged(auth, async (u) => {
+  if (!u) { cachedIdToken = ''; return; }
+  try { cachedIdToken = await u.getIdToken(); } catch (_) {}
+});
+
+function saveLocalAccount(acc) {
+  currentAccount = acc;
+  try { if (acc) localStorage.setItem(ACC_KEY, JSON.stringify(acc)); else localStorage.removeItem(ACC_KEY); } catch (_) {}
+  window.__youfyAppBridge.setUserBadge(acc);
+}
+
+const isDirtySync = () => { try { return localStorage.getItem('youfy.dirtySync') === '1'; } catch (_) { return false; } };
+const setDirtySync = v => { try { if (v) localStorage.setItem('youfy.dirtySync', '1'); else localStorage.removeItem('youfy.dirtySync'); } catch (_) {} };
+const randomHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function pbkdf2Hex(password, saltHex) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', salt: new TextEncoder().encode(saltHex), iterations:100000, hash:'SHA-256' }, km, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const normalizeUsername = s => String(s || '').trim().toLowerCase();
+
+function showAuthView(id) {
+  for (const v of ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView']) {
+    $(v).hidden = v !== id;
+  }
+}
+
+function actUpdatedMs(act) {
+  if (!act?.updatedAt) return 0;
+  if (typeof act.updatedAt.toMillis === 'function') return act.updatedAt.toMillis();
+  if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000;
+  return 0;
+}
+function storeFriendActivity(fid, data) {
+  if (!data) { friendActMap.set(fid, null); return; }
+  const prev = friendActMap.get(fid);
+  const prevMs = actUpdatedMs(prev), newMs = actUpdatedMs(data);
+  const entry = { ...data };
+  if (prev && newMs > prevMs) entry._observedAt = Date.now();
+  else if (prev?._observedAt && newMs === prevMs) entry._observedAt = prev._observedAt;
+  friendActMap.set(fid, entry);
+}
+function pushFriendsToUI() {
+  const list = Array.from(friendsDocMap.values()).map(f => ({ ...f, activity: friendActMap.get(f.accountId) || null }));
+  window.__youfyAppBridge.setFriends(list);
+}
+
+async function ensureUidMap(accountId) {
+  const uid = auth.currentUser?.uid;
+  if (!uid || !accountId) return false;
+  if (uidMapKey === `${uid}:${accountId}`) return true;
+  try {
+    await setDoc(doc(fsDb, 'uidMap', uid), { accountId, updatedAt: serverTimestamp() });
+    uidMapKey = `${uid}:${accountId}`;
+    return true;
+  } catch (_) { return false; }
+}
+
+function scheduleHeartbeat(isPlaying) {
+  clearTimeout(activityHeartbeatTimer);
+  if (!isPlaying || !currentAccount?.accountId || !auth.currentUser) return;
+  activityHeartbeatTimer = setTimeout(() => {
+    const st = window.__youfyAppBridge.getActivityState();
+    if (st.playing && st.track?.id) publishActivity(true);
+  }, 90 * 1000);
+}
+
+function publishActivity(force = false) {
+  clearTimeout(activityTimer);
+  if (force) activityTimer = 0;
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  activityTimer = setTimeout(async () => {
+    const acc = currentAccount; if (!acc?.accountId || !auth.currentUser) return;
+    const st = window.__youfyAppBridge.getActivityState();
+    const validTrack = st.track?.id ? st.track : null;
+    const isPlaying = !!(st.playing && validTrack);
+    const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
+    const sig = JSON.stringify([acc.accountId, displayName, isPlaying, validTrack?.id || '', validTrack?.title || '']);
+    if (!force && !(isPlaying && Date.now() - lastActivityAt >= 90 * 1000) && sig === lastActivitySig) {
+      scheduleHeartbeat(isPlaying); return;
+    }
+    try {
+      await setDoc(doc(fsDb, 'activity', acc.accountId), {
+        accountId: acc.accountId, username: acc.username, displayName, playing: isPlaying, track: validTrack, updatedAt: serverTimestamp()
+      });
+      lastActivitySig = sig; lastActivityAt = Date.now(); lastPublishedPlaying = isPlaying;
+      scheduleHeartbeat(isPlaying);
+    } catch (_) {}
+  }, force ? 0 : 400);
+}
+
+function sendOfflineOnClose() {
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  const st = window.__youfyAppBridge.getActivityState();
+  if (!st.playing && !lastPublishedPlaying) return;
+  if (Date.now() - lastSentOfflineAt < 1000) return;
+  lastSentOfflineAt = Date.now(); lastPublishedPlaying = false; lastActivitySig = '';
+  const acc = currentAccount, validTrack = st.track?.id ? st.track : null;
+  const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
+  if (cachedIdToken) {
+    const docPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`;
+    const trackField = validTrack ? { mapValue: { fields: { id:{stringValue:validTrack.id}, title:{stringValue:validTrack.title||''}, artist:{stringValue:validTrack.artist||''}, cover:{stringValue:validTrack.cover||''} } } } : { nullValue: null };
+    try {
+      fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
+        method:'POST', keepalive:true,
+        headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${cachedIdToken}` },
+        body: JSON.stringify({ writes:[{ update:{ name:docPath, fields:{ accountId:{stringValue:acc.accountId}, username:{stringValue:acc.username}, displayName:{stringValue:displayName}, playing:{booleanValue:false}, track:trackField } }, updateTransforms:[{ fieldPath:'updatedAt', setToServerValue:'REQUEST_TIME' }] }] })
+      }).catch(() => {});
+    } catch (_) {}
+  }
+}
+window.addEventListener('pagehide', sendOfflineOnClose);
+window.addEventListener('beforeunload', sendOfflineOnClose);
+window.addEventListener('pageshow', (e) => { if (e.persisted || lastSentOfflineAt) publishActivity(true); });
+
+function subscribeFriendActivity(fid) {
+  if (!fid || friendActivityUnsubs.has(fid) || !auth.currentUser) return;
+  const unsub = onSnapshot(doc(fsDb, 'activity', fid), snap => {
+    storeFriendActivity(fid, snap.exists() ? snap.data() : null);
+    pushFriendsToUI();
+  }, () => {});
+  friendActivityUnsubs.set(fid, unsub);
+}
+
+async function refreshFriends() {
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  await ensureUidMap(currentAccount.accountId);
+  for (const fid of friendsDocMap.keys()) {
+    try {
+      const s = await getDoc(doc(fsDb, 'activity', fid));
+      storeFriendActivity(fid, s.exists() ? s.data() : null);
+    } catch (_) {}
+  }
+  pushFriendsToUI();
+}
+
+async function attachAccountListeners(acc) {
+  if (unsubAccount) unsubAccount();
+  if (unsubRequests) unsubRequests();
+  if (unsubFriends) unsubFriends();
+  for (const u of friendActivityUnsubs.values()) try { u(); } catch (_) {}
+  friendActivityUnsubs.clear(); friendsDocMap.clear(); friendActMap.clear();
+
+  await ensureUidMap(acc.accountId);
+  unsubAccount = onSnapshot(doc(fsDb, 'accounts', acc.accountId), snap => {
+    if (!snap.exists() || isDirtySync()) return;
+    const d = snap.data();
+    applyingRemote = true;
+    try { window.__youfyAppBridge.applyRemoteState(d); } finally { applyingRemote = false; }
+  });
+  unsubFriends = onSnapshot(collection(fsDb, 'accounts', acc.accountId, 'friends'), snap => {
+    const nextIds = new Set();
+    snap.forEach(d => { const data = d.data(); if (data?.accountId) { nextIds.add(data.accountId); friendsDocMap.set(data.accountId, data); subscribeFriendActivity(data.accountId); } });
+    for (const id of [...friendsDocMap.keys()]) if (!nextIds.has(id)) { friendsDocMap.delete(id); friendActMap.delete(id); friendActivityUnsubs.get(id)?.(); friendActivityUnsubs.delete(id); }
+    pushFriendsToUI();
+  });
+  unsubRequests = onSnapshot(query(collection(fsDb, 'accounts', acc.accountId, 'loginRequests'), where('status', '==', 'pending'), limit(5)), async snap => {
+    if (snap.empty) return;
+    const d = snap.docs[0], data = d.data();
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const codeHash = await sha256Hex(code);
+    await updateDoc(doc(fsDb, 'accounts', acc.accountId, 'loginRequests', d.id), { status:'ready', code, codeHash, respondedBy: auth.currentUser.uid, updatedAt: serverTimestamp() });
+    currentAlertReqId = d.id;
+    $('loginAlertDevice').textContent = `Ein anderes Gerät (${data.deviceLabel || 'Gerät'}) möchte sich anmelden.`;
+    $('loginAlertCode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`;
+    $('loginAlertModal').hidden = false;
+  });
+  publishActivity(true);
+}
+$('loginAlertCloseBtn').onclick = () => { $('loginAlertModal').hidden = true; };
+$('loginAlertIgnoreBtn').onclick = () => { $('loginAlertModal').hidden = true; };
+
+function enterApp(acc, { offline = false } = {}) {
+  saveLocalAccount(acc);
+  $('authGate').hidden = true;
+  if (!offline && auth.currentUser) attachAccountListeners(acc);
+  if (!appEntered) { appEntered = true; window.__youfyAppBridge.onSignedIn(); }
+}
+
+async function pushToCloud() {
+  if (!currentAccount?.accountId || !auth.currentUser || applyingRemote) return;
+  const st = window.__youfyAppBridge.getState();
+  try {
+    await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId), {
+      liked: st.liked.slice(0, 500), follows: st.follows.slice(0, 200), saved: st.saved.slice(0, 200),
+      own: st.own.slice(0, 100), history: st.history.slice(0, 50), recent: st.recent.slice(0, 60),
+      shuffle: !!st.shuffle, repeat: st.repeat || 'off', settings: st.settings || {}, updatedAt: serverTimestamp()
+    });
+    setDirtySync(false);
+  } catch (_) {}
+}
+
+window.YoufyFB = {
+  getAccount: () => currentAccount,
+  scheduleSync: () => { if (!applyingRemote && currentAccount) { setDirtySync(true); clearTimeout(syncTimer); syncTimer = setTimeout(pushToCloud, 700); } },
+  publishActivity,
+  refreshFriends,
+  createFriendInvite: async () => {
+    if (!currentAccount?.accountId || !auth.currentUser) return toast('Bitte zuerst anmelden');
+    const inviteId = randomHex(10);
+    await setDoc(doc(fsDb, 'friendInvites', inviteId), {
+      inviteId, fromAccountId: currentAccount.accountId, fromUsername: currentAccount.username,
+      fromDisplayName: String((currentAccount.displayName || '').trim() || currentAccount.username).slice(0, 50),
+      status: 'active', createdAt: serverTimestamp()
+    });
+    const url = `${location.origin}/?friend=${encodeURIComponent(inviteId)}`;
+    try { await navigator.clipboard.writeText(url); toast('Einladungslink kopiert!'); } catch (_) { toast(url); }
+  },
+  openFriendInvite: async (inviteId) => {
+    if (!currentAccount?.accountId || !auth.currentUser) return;
+    try {
+      const snap = await getDoc(doc(fsDb, 'friendInvites', inviteId));
+      if (!snap.exists() || snap.data().fromAccountId === currentAccount.accountId) return;
+      const inv = snap.data();
+      pendingFriendReq = { inviteId, ...inv };
+      $('friendReqAv').textContent = (inv.fromDisplayName?.[0] || 'F').toUpperCase();
+      $('friendReqAv').style.background = '#1ed760';
+      $('friendReqText').textContent = `${inv.fromDisplayName} (@${inv.fromUsername}) möchte dich auf Youfy als Freund hinzufügen.`;
+      $('friendReqModal').hidden = false;
+    } catch (_) {}
+  },
+  logout: async () => {
+    const acc = currentAccount;
+    saveLocalAccount(null); appEntered = false;
+    if (acc && auth.currentUser) {
+      try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'sessions', auth.currentUser.uid)); } catch (_) {}
+    }
+    showAuthView('authRegisterView'); $('authGate').hidden = false;
+  }
+};
+
+$('friendReqAcceptBtn').onclick = async () => {
+  if (!pendingFriendReq || !currentAccount?.accountId) return;
+  const inv = pendingFriendReq; $('friendReqModal').hidden = true; pendingFriendReq = null;
+  await ensureUidMap(currentAccount.accountId);
+  const b = writeBatch(fsDb);
+  b.set(doc(fsDb, 'accounts', currentAccount.accountId, 'friends', inv.fromAccountId), { accountId: inv.fromAccountId, username: inv.fromUsername, displayName: inv.fromDisplayName, inviteId: inv.inviteId, createdAt: serverTimestamp() });
+  b.set(doc(fsDb, 'accounts', inv.fromAccountId, 'friends', currentAccount.accountId), { accountId: currentAccount.accountId, username: currentAccount.username, displayName: currentAccount.displayName || currentAccount.username, inviteId: inv.inviteId, createdAt: serverTimestamp() });
+  await b.commit();
+  toast(`${inv.fromDisplayName} als Freund hinzugefügt!`);
+};
+$('friendReqDeclineBtn').onclick = () => { $('friendReqModal').hidden = true; pendingFriendReq = null; };
+
+$('toLoginBtn').onclick = () => showAuthView('authLoginUserView');
+$('toRegBtn').onclick = () => showAuthView('authRegisterView');
+$('backToRegBtn').onclick = () => showAuthView('authRegisterView');
+$('backToLoginUserFromCode').onclick = () => showAuthView('authLoginUserView');
+$('backToLoginUserFromPass').onclick = () => showAuthView('authLoginUserView');
+$('switchToPassBtn').onclick = () => showAuthView('authLoginPassView');
+$('switchToCodeBtn').onclick = () => showAuthView('authLoginCodeView');
+$('authOfflineBtn').onclick = () => { $('authGate').hidden = true; if (!appEntered) { appEntered = true; window.__youfyAppBridge.onSignedIn(); } };
+
+$('regForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const displayName = $('regName').value.trim(), username = normalizeUsername($('regUser').value), pw = $('regPass').value;
+  $('regErr').textContent = '';
+  if (pw !== $('regPass2').value) { $('regErr').textContent = 'Passwörter stimmen nicht überein.'; return; }
+  if (!/^[a-z0-9_.-]{3,30}$/.test(username)) { $('regErr').textContent = 'Benutzername: 3–30 Zeichen (a-z, 0-9, _, ., -).'; return; }
+  try {
+    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    if ((await getDoc(doc(fsDb, 'usernames', username))).exists()) { $('regErr').textContent = 'Benutzername ist vergeben.'; return; }
+    const accountId = 'acc_' + randomHex(12), salt = randomHex(16), passProof = await pbkdf2Hex(pw, salt), passHash = await sha256Hex(passProof);
+    const st = window.__youfyAppBridge.getState(), batch = writeBatch(fsDb);
+    batch.set(doc(fsDb, 'accounts', accountId), { accountId, username, displayName, liked:st.liked, follows:st.follows, saved:st.saved, own:st.own, history:st.history, recent:st.recent, shuffle:!!st.shuffle, repeat:st.repeat||'off', settings:st.settings, createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', accountId, 'private', 'auth'), { passHash, createdAt:serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'register', deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    batch.set(doc(fsDb, 'usernames', username), { accountId, username, displayName, salt, activeDeviceCount:1, createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
+    await batch.commit();
+    enterApp({ accountId, username, displayName });
+  } catch (err) { $('regErr').textContent = err?.message || 'Fehler bei der Registrierung.'; }
+};
+
+$('loginUserForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const username = normalizeUsername($('loginUserIn').value);
+  $('loginUserErr').textContent = '';
+  try {
+    const snap = await getDoc(doc(fsDb, 'usernames', username));
+    if (!snap.exists()) { $('loginUserErr').textContent = 'Benutzername nicht gefunden.'; return; }
+    const u = snap.data();
+    pendingLogin = { ...u, reqId: 'req_' + randomHex(10) };
+    if ((u.activeDeviceCount || 0) > 0) {
+      const user = auth.currentUser || (await signInAnonymously(auth)).user;
+      await setDoc(doc(fsDb, 'accounts', u.accountId, 'loginRequests', pendingLogin.reqId), { requesterUid:user.uid, deviceLabel:'Youfy PC', status:'pending', code:'', codeHash:'', createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
+      $('switchToCodeBtn').hidden = false; showAuthView('authLoginCodeView');
+    } else showAuthView('authLoginPassView');
+  } catch (err) { $('loginUserErr').textContent = err?.message || 'Fehler beim Suchen.'; }
+};
+
+$('loginCodeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const code = $('loginCodeIn').value.replace(/\s+/g, '');
+  try {
+    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'code', reqId:pendingLogin.reqId, proof:code, deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    const accSnap = await getDoc(doc(fsDb, 'accounts', pendingLogin.accountId));
+    window.__youfyAppBridge.applyRemoteState(accSnap.data());
+    enterApp({ accountId: pendingLogin.accountId, username: pendingLogin.username, displayName: accSnap.data().displayName });
+  } catch (_) { $('loginCodeErr').textContent = 'Code ungültig oder abgelaufen.'; }
+};
+
+$('loginPassForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    const derived = await pbkdf2Hex($('loginPassIn').value, pendingLogin.salt);
+    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'password', proof:derived, deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    const accSnap = await getDoc(doc(fsDb, 'accounts', pendingLogin.accountId));
+    window.__youfyAppBridge.applyRemoteState(accSnap.data());
+    enterApp({ accountId: pendingLogin.accountId, username: pendingLogin.username, displayName: accSnap.data().displayName });
+  } catch (_) { $('loginPassErr').textContent = 'Falsches Passwort.'; }
+};
+
+showAuthView('authLoadingView');
+let booted = false;
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { try { await signInAnonymously(auth); } catch (_) { showAuthView('authRegisterView'); $('authOfflineBtn').hidden = false; } return; }
+  if (booted) return;
+  booted = true;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
+  if (saved?.accountId) {
+    try {
+      const s = await getDoc(doc(fsDb, 'accounts', saved.accountId, 'sessions', user.uid));
+      const a = s.exists() ? await getDoc(doc(fsDb, 'accounts', saved.accountId)) : null;
+      if (a?.exists()) {
+        window.__youfyAppBridge.applyRemoteState(a.data());
+        enterApp({ accountId: saved.accountId, username: saved.username, displayName: a.data().displayName || saved.displayName });
+        return;
+      }
+    } catch (_) {}
+  }
+  $('authOfflineBtn').hidden = false;
+  showAuthView('authRegisterView');
+});
+</script>
+</body>
+</html>
