@@ -36,9 +36,9 @@ img{display:block;object-fit:cover;background:#1c1c22}
 .view::-webkit-scrollbar{display:none}
 .view.on{display:block}
 .wrap{max-width:720px;margin:0 auto}
-#veil{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none}
-#veil.flash{animation:screenFlash .15s cubic-bezier(.2,0,.2,1) forwards}
-@keyframes screenFlash{0%{opacity:.55}16%{opacity:1}26%{opacity:1}100%{opacity:0}}
+#veil{position:fixed;inset:0;z-index:6;background:#0b0b0f;opacity:0;pointer-events:none}
+#veil.in{opacity:1;transition:opacity 75ms cubic-bezier(.4,0,1,1)}
+#veil.out{opacity:0;transition:opacity 170ms cubic-bezier(0,0,.2,1)}
 .brand{display:flex;align-items:center;gap:12px}
 .brand img{width:44px;height:44px;border-radius:50%;background:transparent;box-shadow:0 6px 20px rgba(255,0,0,.32)}
 h1{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.15}
@@ -50,13 +50,55 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .glowTop{position:absolute;left:0;right:0;top:0;height:280px;pointer-events:none;z-index:-1;
   background:radial-gradient(70% 100% at 15% 0%,rgba(125,122,255,.22),transparent 70%),radial-gradient(60% 80% at 95% 0%,rgba(255,106,136,.13),transparent 70%)}
 
-/* Chips */
+/* Chips & Spotify Startseite */
 .scroller{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}
 .scroller::-webkit-scrollbar{display:none}
 .chips{margin-top:18px;gap:10px}
 .chip{flex:none;padding:11px 20px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:15px;color:#d0d0d6;transition:background .25s,transform .15s}
 .chip.on{background:var(--card2);color:#fff;border-color:transparent}
 .chip:active{transform:scale(.95)}
+
+.spHomeBar{display:flex;align-items:center;gap:10px;padding-top:2px;margin-bottom:4px}
+.spAvatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 3px 12px rgba(0,0,0,.35);transition:transform .15s}
+.spAvatar:active{transform:scale(.92)}
+.spAvatar img{width:100%;height:100%;background:transparent}
+.spChips{margin:0 -18px 0 0;padding:2px 18px 2px 2px;gap:8px;flex:1;min-width:0}
+.spChips .chip{padding:0 15px;height:34px;display:inline-flex;align-items:center;border:0;background:#26262d;color:#f3f3f7;font-size:13.5px;font-weight:600}
+.spChips .chip.on{background:#1ed760;color:#000;font-weight:750}
+
+.spQuickGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.spQuick{height:54px;border-radius:6px;background:#23232a;display:flex;align-items:center;gap:10px;padding-right:10px;overflow:hidden;text-align:left;transition:background .15s,transform .15s}
+.spQuick:active{transform:scale(.97);background:#2e2e37}
+.spQuick img,.spQuickHeart{width:54px;height:54px;flex:none}
+.spQuickHeart{display:grid;place-items:center;background:linear-gradient(135deg,#450af5 0%,#8e8ee5 65%,#c4efd9 100%);color:#fff}
+.spQuickHeart svg{width:22px;height:22px;fill:currentColor}
+.spQuick span{font-size:13px;font-weight:700;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.spQuickSkel{height:54px;border-radius:6px;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 70%) 0 0/300% 100%;animation:sk 1.2s linear infinite}
+
+.spSpot{margin-top:22px;border-radius:14px;padding:16px;background:linear-gradient(145deg,#0d5049 0%,#122f2d 55%,#16181e 100%);border:1px solid rgba(255,255,255,.06)}
+.spSpotTop{display:flex;align-items:flex-start;gap:13px;cursor:pointer}
+.spSpotTop>img{width:84px;height:84px;border-radius:8px;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.spSpotTop .meta{flex:1;min-width:0;padding-top:2px}
+.spSpotTop .meta b{font-size:17px;font-weight:750;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.spSpotTop .meta span{font-size:13px;color:#b8d0cd;margin-top:4px}
+.spSpotDesc{font-size:13px;line-height:1.4;color:#d6e3e1;margin-top:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.spSpotFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.spSpotPill{height:36px;padding:0 14px;border-radius:99px;background:rgba(0,0,0,.36);color:#fff;font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:7px;transition:transform .15s,background .15s}
+.spSpotPill:active{transform:scale(.95);background:rgba(0,0,0,.52)}
+.spSpotPill svg{width:17px;height:17px}
+.spSpotR{display:flex;align-items:center;gap:10px}
+.spSpotPlay{width:38px;height:38px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:transform .15s}
+.spSpotPlay:active{transform:scale(.9)}
+.spSpotPlay svg{width:19px;height:19px}
+
+.spTile{flex:none;width:144px;cursor:pointer;text-align:left}
+.spTile img{width:144px;height:144px;border-radius:6px;transition:transform .2s var(--ease)}
+.spTile:active img{transform:scale(.95)}
+.spTile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.25;margin-top:8px}
+.spTile span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a7a7b0;font-size:12.5px;margin-top:3px}
+.spTileGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.spTileGrid .spTile{width:100%}
+.spTileGrid .spTile img{width:100%;height:auto;aspect-ratio:1}
 
 /* Karten & Zeilen */
 .row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 12px;border-radius:22px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;transition:transform .2s var(--ease),background .2s;cursor:pointer}
@@ -280,9 +322,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 <body>
 
 <main>
-  <section class="view on" id="v-home"><div class="glowTop"></div><div class="wrap">
-    <div class="head"><div class="brand"><img src="icon.svg" alt=""><h1>Youfy</h1></div></div>
-    <div class="scroller chips" id="chips"></div>
+  <section class="view on" id="v-home"><div class="wrap">
+    <div class="spHomeBar">
+      <button class="spAvatar" data-act="goLib" aria-label="Mediathek"><img src="icon.svg" alt="Youfy"></button>
+      <div class="scroller spChips" id="chips"></div>
+    </div>
     <div id="homeBody"></div>
   </div></section>
 
@@ -446,10 +490,11 @@ function trackRow(t, listName, i) {
 }
 const trackList = (arr, name) => { lists[name] = arr; return arr.map((t, i) => trackRow(t, name, i)).join(''); };
 const listRow = p => `<button class="row" data-act="playlist" data-id="${esc(reg(p))}">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Playlist')}</span></div>${ic('chev')}</button>`;
-const tile = p => `<button class="tile" data-act="playlist" data-id="${esc(reg(p))}">${img(p.cover)}<b>${esc(p.title)}</b><span>${esc(p.subtitle || '')}</span></button>`;
+const tile = p => `<button class="spTile" data-act="playlist" data-id="${esc(reg(p))}">${img(p.cover)}<b>${esc(p.title)}</b><span>${esc(p.subtitle || '')}</span></button>`;
 const circle = a => `<button class="circle" data-act="artist" data-id="${esc(reg(a))}">${img(a.cover)}<b>${esc(a.name)}</b></button>`;
 const section = (title, body, right = '') => `<div class="secHead"><h2>${esc(title)}</h2>${right}</div>${body}`;
 const skel = n => '<div class="skel"></div>'.repeat(n);
+const tileSkel = n => `<div class="scroller">${'<div class="spTile"><div class="spQuickSkel" style="height:144px;border-radius:6px"></div></div>'.repeat(n)}</div>`;
 const errBox = (e, act) => `<p class="hint">${esc(e.message)}</p>${act ? `<button class="btn" data-act="${act}">Erneut versuchen</button>` : ''}`;
 
 /* ---------- Start ---------- */
@@ -467,18 +512,77 @@ const GENRES = [
 ];
 let genre = 'Alle', homeObs = null;
 
+function buildQuickItems(extra = []) {
+  const seen = new Set(), out = [];
+  if (genre === 'Alle') {
+    out.push(`<button class="spQuick" data-act="openLiked"><span class="spQuickHeart">${ic('heart')}</span><span>Lieblingssongs</span></button>`);
+    for (const p of db.own) {
+      if (out.length >= 8 || seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(`<button class="spQuick" data-act="own" data-id="${esc(p.id)}">${img(p.tracks[0]?.cover)}<span>${esc(p.name)}</span></button>`);
+    }
+    for (const p of db.saved) {
+      if (out.length >= 8 || seen.has(p.id)) continue;
+      seen.add(p.id); reg(p);
+      out.push(`<button class="spQuick" data-act="playlist" data-id="${esc(p.id)}">${img(p.cover)}<span>${esc(p.title)}</span></button>`);
+    }
+    for (const a of db.follows) {
+      if (out.length >= 8 || seen.has(a.id)) continue;
+      seen.add(a.id); reg(a);
+      out.push(`<button class="spQuick" data-act="artist" data-id="${esc(a.id)}">${img(a.cover)}<span>${esc(a.name)}</span></button>`);
+    }
+    if (db.recent.length && lists.recent) {
+      db.recent.forEach((t, i) => {
+        if (out.length >= 8 || seen.has(t.id)) return;
+        seen.add(t.id); reg(t);
+        out.push(`<button class="spQuick" data-act="playList" data-list="recent" data-i="${i}">${img(t.cover)}<span>${esc(t.title)}</span></button>`);
+      });
+    }
+  }
+  for (const x of extra) {
+    if (out.length >= 8 || !x?.id || seen.has(x.id)) continue;
+    seen.add(x.id); reg(x);
+    if (x.title) out.push(`<button class="spQuick" data-act="playlist" data-id="${esc(x.id)}">${img(x.cover)}<span>${esc(x.title)}</span></button>`);
+    else if (x.name) out.push(`<button class="spQuick" data-act="artist" data-id="${esc(x.id)}">${img(x.cover)}<span>${esc(x.name)}</span></button>`);
+  }
+  while (out.length < 8 && !extra.length) out.push('<div class="spQuickSkel"></div>');
+  return out.join('');
+}
+
+function renderSpotlight(p) {
+  const box = $('homeSpot');
+  if (!box || !p) return;
+  reg(p);
+  const saved = db.saved.some(x => x.id === p.id);
+  box.innerHTML = `<div class="spSpot">
+    <div class="spSpotTop" role="button" tabindex="0" data-act="playlist" data-id="${esc(p.id)}">
+      ${img(p.cover)}
+      <div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || `${genre === 'Alle' ? 'Für dich empfohlen' : genre} · Playlist`)}</span></div>
+      <span class="spMoreBtn" aria-hidden="true">${ic('moreV')}</span>
+    </div>
+    <p class="spSpotDesc">Ausgewählte Tracks aus ${esc(p.title)} – direkt starten oder in deiner Mediathek speichern.</p>
+    <div class="spSpotFoot">
+      <button class="spSpotPill" data-act="enqueuePlNow" data-id="${esc(p.id)}">${ic('queue')}Zur Queue</button>
+      <div class="spSpotR">
+        <button class="spIconBtn${saved ? ' saved' : ''}" data-act="savePl" data-id="${esc(p.id)}" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
+        <button class="spSpotPlay" data-act="playPlNow" data-id="${esc(p.id)}" aria-label="Abspielen">${ic('play')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderHome() {
   $('chips').innerHTML = ['Alle', ...GENRES.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
   homeObs?.disconnect();
   const shown = genre === 'Alle' ? GENRES : GENRES.filter(g => g.n === genre);
-  let html = '';
+  if (db.recent.length) lists.recent = db.recent;
+  let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div>`;
   if (genre === 'Alle' && db.recent.length) {
-    lists.recent = db.recent;
-    html += section('Zuletzt gehört', `<div class="scroller">${db.recent.slice(0, 12).map((t, i) => `<button class="tile" data-act="playList" data-list="recent" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`);
+    html += section('Zuletzt gehört', `<div class="scroller">${db.recent.slice(0, 12).map((t, i) => `<button class="spTile" data-act="playList" data-list="recent" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`);
   }
   html += section('Beliebte Künstler', `<div class="scroller" id="homeArtists">${'<div class="circle"><div class="skel" style="height:112px;border-radius:50%"></div></div>'.repeat(4)}</div>`);
-  html += shown.map(g => section(`${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${skel(3)}</div>`,
-    genre === 'Alle' ? `<button class="link" data-act="genre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
+  html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
+    genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="genre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
 
   homeArtists(shown[0]);
@@ -491,14 +595,28 @@ async function homeArtists(g) {
   const names = genre === 'Alle' ? 'Eminem|Daft Punk|The Weeknd|Linkin Park|NF|Tiësto|Apache 207|Billie Eilish' : g.a;
   try {
     const d = await api({ mode:'home', q:g.q, artists:names });
-    if (box.isConnected) box.innerHTML = d.artists.map(circle).join('') || '<p class="hint">Keine Künstler gefunden.</p>';
+    if (box.isConnected) {
+      box.innerHTML = d.artists.map(circle).join('') || '<p class="hint">Keine Künstler gefunden.</p>';
+      const qBox = $('homeQuick');
+      if (qBox) qBox.innerHTML = buildQuickItems([...d.playlists, ...d.artists]);
+      if (d.playlists[0] && !$('homeSpot')?.firstChild) renderSpotlight(d.playlists[0]);
+    }
   } catch (e) { if (box.isConnected) box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
 }
 async function loadGenre(el) {
   const g = GENRES.find(x => x.n === el.dataset.genre);
   try {
     const d = await api({ mode:'home', q:g.q });
-    el.innerHTML = d.playlists.slice(0, genre === 'Alle' ? 3 : 10).map(listRow).join('') || '<p class="hint">Keine Playlists gefunden.</p>';
+    el.innerHTML = d.playlists.length
+      ? (genre === 'Alle'
+        ? `<div class="scroller">${d.playlists.slice(0, 8).map(tile).join('')}</div>`
+        : `<div class="spTileGrid">${d.playlists.slice(0, 10).map(tile).join('')}</div>`)
+      : '<p class="hint">Keine Playlists gefunden.</p>';
+    if (genre !== 'Alle') {
+      const qBox = $('homeQuick');
+      if (qBox && d.playlists.length) qBox.innerHTML = buildQuickItems(d.playlists);
+      if (d.playlists[0]) renderSpotlight(d.playlists[0]);
+    }
   } catch (e) { el.innerHTML = errBox(e, 'reloadHome'); }
 }
 
@@ -562,25 +680,60 @@ function renderLibrary() {
 }
 
 /* ---------- Detailseiten (Playlist & Künstler im Spotify-Stil) ---------- */
-let detail = null;    // { type, id, data, tab, expanded, bioOpen }
-function flashScreen() {
-  const v = $('veil');
-  v.classList.remove('flash');
-  void v.offsetWidth;
-  v.classList.add('flash');
+let detail = null, veilSeq = 0;    // { type, id, data, tab, expanded, bioOpen }
+function swapScreen(fn) {
+  const seq = ++veilSeq, v = $('veil');
+  v.classList.remove('out');
+  v.getBoundingClientRect();
+  v.classList.add('in');
+  setTimeout(() => {
+    if (seq !== veilSeq) return;
+    fn();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (seq !== veilSeq) return;
+      v.classList.remove('in');
+      v.classList.add('out');
+    }));
+  }, 75);
 }
-$('veil').addEventListener('animationend', () => $('veil').classList.remove('flash'));
 function openDetail(type, id, replace) {
-  flashScreen();
-  detail = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false };
+  const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false };
+  detail = me;
   const el = $('detail');
-  $('spTop').classList.remove('scrolled');
-  $('spTopTitle').textContent = '';
-  if (!el.classList.contains('on')) { el.classList.add('on'); if (!replace) pushLayer(closeDetail); }
-  el.scrollTop = 0;
-  renderDetail();
+  if (!el.classList.contains('on') && !replace) pushLayer(closeDetail);
+  const req = type === 'own' ? null : api({ mode:type, id });
+  swapScreen(() => {
+    if (detail !== me) return;
+    $('spTop').classList.remove('scrolled');
+    $('spTopTitle').textContent = '';
+    el.classList.add('on');
+    el.scrollTop = 0;
+    if (type === 'own') {
+      const p = db.own.find(x => x.id === id);
+      if (p) { me.data = p; paintDetailView(); }
+    } else if (me.data) {
+      paintDetailView();
+    } else {
+      $('detailBody').innerHTML = `<div class="spHero"><div></div></div>${skel(5)}`;
+    }
+  });
+  if (req) {
+    req.then(d => {
+      if (detail !== me) return;
+      me.data = d;
+      if ($('detail').classList.contains('on')) paintDetailView();
+    }).catch(e => {
+      if (detail === me) $('detailBody').innerHTML = `<div style="padding-top:90px">${errBox(e, 'retryDetail')}</div>`;
+    });
+  }
 }
-function closeDetail() { flashScreen(); $('detail').classList.remove('on'); $('spTop').classList.remove('scrolled'); detail = null; }
+function closeDetail() {
+  detail = null;
+  swapScreen(() => {
+    $('detail').classList.remove('on');
+    $('spTop').classList.remove('scrolled');
+  });
+}
 $('detail').addEventListener('scroll', () => {
   $('spTop').classList.toggle('scrolled', $('detail').scrollTop > 170);
 });
@@ -1163,12 +1316,32 @@ const A = {
     else e.innerHTML = i < 0 ? ic('check') + 'Gefolgt' : ic('plus') + 'Folgen';
     if (tab === 'library') renderLibrary();
   },
+  goLib: () => setTab('library'),
+  openLiked: () => { libTab = 'Songs'; setTab('library'); },
+  playPlNow: async e => {
+    const id = e.dataset.id; toast('Lädt Playlist …');
+    try {
+      const d = await api({ mode:'playlist', id });
+      if (d.tracks?.length) play(d.tracks, 0, d.title || 'Playlist');
+      else toast('Keine Songs gefunden');
+    } catch (err) { toast(err.message); }
+  },
+  enqueuePlNow: async e => {
+    const id = e.dataset.id;
+    try {
+      const d = await api({ mode:'playlist', id });
+      if (!d.tracks?.length) return;
+      if (!queue.length) play(d.tracks, 0, d.title || 'Playlist');
+      else { queue.push(...d.tracks); renderQueue(); toast(`${d.tracks.length} Songs zur Queue hinzugefügt`); }
+    } catch (err) { toast(err.message); }
+  },
   savePl: e => {
     const id = e.dataset.id, i = db.saved.findIndex(p => p.id === id);
     if (i < 0) db.saved.unshift(items.get(id)); else db.saved.splice(i, 1);
     save();
     if (e.closest('#sheet')) goBack();
     if (detail?.type === 'playlist' && detail.data) paintDetailView();
+    else if (e.classList.contains('spIconBtn')) { e.classList.toggle('saved', i < 0); e.innerHTML = ic(i < 0 ? 'checkCircle' : 'plusCircle'); }
     else e.innerHTML = i < 0 ? ic('check') + 'Gespeichert' : ic('plus') + 'Speichern';
     if (tab === 'library') renderLibrary();
   },
@@ -1278,13 +1451,15 @@ function setTab(name) {
   const i = TABS.indexOf(name), same = tab === name;
   const hadDetail = $('detail').classList.contains('on');
   tab = name; lensTo(i); mark(i);
-  if (hadDetail) goBack();
-  else if (same) { $('v-' + name).scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  else flashScreen();
-  TABS.forEach(t => $('v-' + t).classList.toggle('on', t === name));
-  if (name === 'library') renderLibrary();
-  if (name === 'queue') renderQueue();
-  if (name === 'search' && !$('q').value.trim()) searchIdle();
+  const applyTab = () => {
+    TABS.forEach(t => $('v-' + t).classList.toggle('on', t === name));
+    if (name === 'library') renderLibrary();
+    if (name === 'queue') renderQueue();
+    if (name === 'search' && !$('q').value.trim()) searchIdle();
+  };
+  if (hadDetail) { applyTab(); goBack(); }
+  else if (same) $('v-' + name).scrollTo({ top: 0, behavior: 'smooth' });
+  else swapScreen(applyTab);
 }
 (function dragTabs() {
   const bar = $('tabs');
