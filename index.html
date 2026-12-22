@@ -582,18 +582,18 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#1ed760;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-#loginAlertModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:22px}
+#loginAlertModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.64);display:flex;align-items:center;justify-content:center;padding:24px}
 #loginAlertModal[hidden]{display:none!important}
-.loginAlertCard{width:min(380px,100%);background:#202026;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:center}
-.loginAlertBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(30,215,96,.15);color:#1ed760;font-size:12px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
-.loginAlertCard h2{font-size:21px;font-weight:800;margin-top:12px}
-.loginAlertCard p{font-size:13.5px;color:#b8b8c2;line-height:1.45;margin-top:8px}
-.loginAlertCode{margin:16px 0 12px;padding:14px 12px;border-radius:14px;background:#141418;border:1.5px solid rgba(30,215,96,.45);font-size:34px;font-weight:850;letter-spacing:6px;color:#fff;font-variant-numeric:tabular-nums}
-.loginAlertWarn{font-size:12.5px!important;color:#9e9ea8!important;background:rgba(255,255,255,.04);padding:10px 12px;border-radius:10px}
-.loginAlertBtns{display:flex;gap:10px;margin-top:16px}
-.loginAlertBtns button{flex:1;height:44px;border-radius:99px;font-size:14px;font-weight:750}
-.loginAlertIgnore{background:rgba(255,255,255,.1);color:#fff}
-.loginAlertClose{background:#1ed760;color:#000}
+.loginAlertCard{width:min(334px,100%);background:#fff;color:#121212;border-radius:16px;padding:28px 24px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center}
+.loginAlertCard h2{font-size:19.5px;font-weight:800;letter-spacing:-.3px;line-height:1.25;color:#121212}
+.loginAlertCard p{font-size:13.5px;color:#535353;line-height:1.45;margin-top:10px}
+.loginAlertCode{margin:16px 0 10px;padding:12px 14px;border-radius:12px;background:#f2f2f4;font-size:32px;font-weight:850;letter-spacing:6px;color:#121212;font-variant-numeric:tabular-nums}
+.loginAlertWarn{font-size:12.5px!important;color:#6a6a6a!important;margin-top:6px!important}
+.loginAlertBtns{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:20px}
+.loginAlertClose{height:48px;min-width:210px;padding:0 32px;border-radius:99px;background:#1ed760;color:#000;font-size:15.5px;font-weight:800;transition:transform .15s}
+.loginAlertClose:active{transform:scale(.96)}
+.loginAlertIgnore{height:42px;padding:0 24px;border-radius:99px;background:transparent;color:#121212;font-size:15px;font-weight:750;transition:opacity .15s}
+.loginAlertIgnore:active{opacity:.6}
 #featureBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 72px);width:min(420px,calc(100% - 28px));z-index:9;
   display:flex;align-items:center;gap:10px;padding:10px 10px 10px 13px;border-radius:12px;background:var(--hot);color:#141416;
   box-shadow:0 10px 26px rgba(0,0,0,.42);font-size:12.5px;line-height:1.38;font-weight:600;transition:bottom .22s var(--ease)}
@@ -889,6 +889,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
         <button class="authPrimary" type="submit" id="regBtn">Konto erstellen</button>
       </form>
       <div class="authSwitch">Schon ein Konto? <button type="button" id="toLoginBtn">Anmelden</button></div>
+      <button type="button" class="authAltBtn" id="authOfflineBtn" hidden>Offline mit lokalem Speicher fortfahren</button>
     </div>
 
     <div id="authLoginUserView" hidden>
@@ -949,14 +950,13 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 
 <div id="loginAlertModal" role="dialog" aria-modal="true" hidden>
   <div class="loginAlertCard">
-    <span class="loginAlertBadge">Neue Anmeldung</span>
-    <h2>Anmeldeversuch</h2>
+    <h2>Neue Anmeldung</h2>
     <p id="loginAlertDevice">Ein anderes Gerät möchte sich mit deinem Konto anmelden.</p>
     <div class="loginAlertCode" id="loginAlertCode">000 000</div>
-    <p class="loginAlertWarn">Gib diesen Code auf dem neuen Gerät ein. Wenn du diese Anmeldung nicht gestartet hast, kannst du diesen Hinweis einfach ignorieren.</p>
+    <p class="loginAlertWarn">Gib diesen Code auf dem neuen Gerät ein. Wenn du das nicht bist, kannst du diese Meldung einfach ignorieren.</p>
     <div class="loginAlertBtns">
-      <button type="button" class="loginAlertIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
       <button type="button" class="loginAlertClose" id="loginAlertCloseBtn">OK</button>
+      <button type="button" class="loginAlertIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
     </div>
   </div>
 </div>
@@ -2879,7 +2879,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.dirtySync'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -3248,10 +3248,58 @@ async function handleDeepLink() {
 }
 
 /* ---------- Cloud-Hilfe für Firebase ---------- */
+function mergeArrById(localArr, remoteArr, maxLen) {
+  const out = [], seen = new Set();
+  for (const x of (Array.isArray(localArr) ? localArr : [])) {
+    if (!x?.id || seen.has(x.id)) continue;
+    seen.add(x.id); out.push(x);
+  }
+  for (const x of (Array.isArray(remoteArr) ? remoteArr : [])) {
+    if (!x?.id || seen.has(x.id)) continue;
+    seen.add(x.id); out.push(x);
+  }
+  return out.slice(0, maxLen);
+}
+function mergeOwnLists(localOwn, remoteOwn) {
+  const map = new Map(), order = [];
+  for (const p of (Array.isArray(localOwn) ? localOwn : [])) {
+    if (!p?.id || map.has(p.id)) continue;
+    map.set(p.id, { ...p, tracks: Array.isArray(p.tracks) ? p.tracks.slice() : [] });
+    order.push(p.id);
+  }
+  for (const p of (Array.isArray(remoteOwn) ? remoteOwn : [])) {
+    if (!p?.id) continue;
+    if (map.has(p.id)) {
+      const curPl = map.get(p.id);
+      curPl.tracks = mergeArrById(curPl.tracks, p.tracks, 500);
+    } else {
+      map.set(p.id, { ...p, tracks: Array.isArray(p.tracks) ? p.tracks.slice() : [] });
+      order.push(p.id);
+    }
+  }
+  return order.slice(0, 100).map(id => map.get(id));
+}
+function mergeHistory(localHist, remoteHist) {
+  const out = [], seen = new Set();
+  for (const h of [...(Array.isArray(localHist) ? localHist : []), ...(Array.isArray(remoteHist) ? remoteHist : [])]) {
+    if (typeof h !== 'string' || !h.trim()) continue;
+    const k = h.trim().toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(h.trim());
+  }
+  return out.slice(0, 50);
+}
+function hasLibData(state) {
+  if (!state || typeof state !== 'object') return false;
+  return ['liked', 'follows', 'saved', 'own', 'history', 'recent'].some(k => Array.isArray(state[k]) && state[k].length > 0);
+}
+
 window.__youfyAppBridge = {
   getState: () => db,
+  hasLibraryData: hasLibData,
   applyRemoteState: (remote) => {
     if (!remote || typeof remote !== 'object') return;
+    const prevHomeSig = JSON.stringify([db.own.length, db.saved.length, db.follows.length, db.recent.slice(0, 12).map(x => x.id)]);
     for (const k in DEF) {
       if (k === 'settings' && remote.settings && typeof remote.settings === 'object') {
         for (const sk in DEF_SET) if (typeof remote.settings[sk] === typeof DEF_SET[sk]) db.settings[sk] = remote.settings[sk];
@@ -3263,12 +3311,55 @@ window.__youfyAppBridge = {
     applyRuntimeSettings();
     modes();
     refresh();
+    const nextHomeSig = JSON.stringify([db.own.length, db.saved.length, db.follows.length, db.recent.slice(0, 12).map(x => x.id)]);
+    if (tab === 'home' && prevHomeSig !== nextHomeSig) renderHome();
     if ($('v-settings').classList.contains('on')) renderSettings();
+  },
+  mergeRemoteState: (remote) => {
+    if (!remote || typeof remote !== 'object') return { changedRemote: false };
+    const rLiked = new Set((Array.isArray(remote.liked) ? remote.liked : []).map(x => x?.id).filter(Boolean));
+    const rFollows = new Set((Array.isArray(remote.follows) ? remote.follows : []).map(x => x?.id).filter(Boolean));
+    const rSaved = new Set((Array.isArray(remote.saved) ? remote.saved : []).map(x => x?.id).filter(Boolean));
+    const rOwnMap = new Map((Array.isArray(remote.own) ? remote.own : []).filter(p => p?.id).map(p => [p.id, new Set((p.tracks || []).map(t => t?.id).filter(Boolean))]));
+    const rHist = new Set((Array.isArray(remote.history) ? remote.history : []).map(h => String(h || '').trim().toLowerCase()).filter(Boolean));
+    const rRecent = new Set((Array.isArray(remote.recent) ? remote.recent : []).map(x => x?.id).filter(Boolean));
+
+    const changedRemote =
+      db.liked.some(x => x?.id && !rLiked.has(x.id)) ||
+      db.follows.some(x => x?.id && !rFollows.has(x.id)) ||
+      db.saved.some(x => x?.id && !rSaved.has(x.id)) ||
+      db.own.some(p => p?.id && (!rOwnMap.has(p.id) || (p.tracks || []).some(t => t?.id && !rOwnMap.get(p.id).has(t.id)))) ||
+      db.history.some(h => h && !rHist.has(String(h).trim().toLowerCase())) ||
+      db.recent.some(x => x?.id && !rRecent.has(x.id));
+
+    db.liked = mergeArrById(db.liked, remote.liked, 500);
+    db.follows = mergeArrById(db.follows, remote.follows, 200);
+    db.saved = mergeArrById(db.saved, remote.saved, 200);
+    db.own = mergeOwnLists(db.own, remote.own);
+    db.history = mergeHistory(db.history, remote.history);
+    db.recent = mergeArrById(db.recent, remote.recent, 60);
+    if (typeof remote.shuffle === 'boolean') db.shuffle = db.shuffle || remote.shuffle;
+    if (['off', 'all', 'one'].includes(remote.repeat) && db.repeat === 'off') db.repeat = remote.repeat;
+    if (remote.settings && typeof remote.settings === 'object') {
+      const mergedSet = { ...DEF_SET };
+      for (const sk in DEF_SET) {
+        if (typeof db.settings[sk] === typeof DEF_SET[sk]) mergedSet[sk] = db.settings[sk];
+        else if (typeof remote.settings[sk] === typeof DEF_SET[sk]) mergedSet[sk] = remote.settings[sk];
+      }
+      db.settings = mergedSet;
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {}
+    applyRuntimeSettings();
+    modes();
+    refresh();
+    if (tab === 'home') renderHome();
+    if ($('v-settings').classList.contains('on')) renderSettings();
+    return { changedRemote };
   },
   resetLocalState: () => {
     A.clearQueue();
     db = { ...DEF, settings: { ...DEF_SET } };
-    try { localStorage.removeItem(KEY); } catch (_) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); } catch (_) {}
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
     detail = null; detailStack = []; layers.length = 0;
@@ -3478,6 +3569,11 @@ async function ensureAnonUser() {
   return cred.user;
 }
 
+const DIRTY_KEY = 'youfy.dirtySync';
+const isDirtySync = () => { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (_) { return false; } };
+const setDirtySync = (v) => { try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (_) {} };
+let retrySyncTimer = 0;
+
 function attachAccountListeners(acc) {
   stopListeners();
   const uid = auth.currentUser?.uid;
@@ -3491,7 +3587,16 @@ function attachAccountListeners(acc) {
       saveLocalAccount({ ...acc, displayName: data.displayName });
     }
     applyingRemote = true;
-    try { window.__youfyAppBridge.applyRemoteState(data); } finally { applyingRemote = false; }
+    try {
+      if (isDirtySync()) {
+        window.__youfyAppBridge.mergeRemoteState(data);
+        scheduleSync(150);
+      } else {
+        window.__youfyAppBridge.applyRemoteState(data);
+      }
+    } finally {
+      applyingRemote = false;
+    }
   }, (err) => {
     handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}`);
   });
@@ -3546,39 +3651,90 @@ function attachAccountListeners(acc) {
   });
 }
 
-function enterApp(acc) {
+let appEntered = false;
+async function pushToCloud() {
+  if (!currentAccount?.accountId) return false;
+  try {
+    const user = await ensureAnonUser();
+    if (!user) return false;
+    const payload = buildLibraryPayload(window.__youfyAppBridge.getState());
+    await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId), {
+      ...payload,
+      updatedAt: serverTimestamp()
+    });
+    setDirtySync(false);
+    clearTimeout(retrySyncTimer);
+    if (!unsubAccount) attachAccountListeners(currentAccount);
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `accounts/${currentAccount.accountId}`);
+    clearTimeout(retrySyncTimer);
+    retrySyncTimer = setTimeout(() => { if (isDirtySync()) pushToCloud(); }, 15000);
+    return false;
+  }
+}
+
+function enterApp(acc, opts = {}) {
   saveLocalAccount(acc);
   $('authGate').hidden = true;
   syncFeatureBanner(true);
-  attachAccountListeners(acc);
-  window.__youfyAppBridge.onSignedIn();
+  if (auth.currentUser && !opts.offline) {
+    attachAccountListeners(acc);
+    if (isDirtySync()) pushToCloud();
+  }
+  if (!appEntered) {
+    appEntered = true;
+    window.__youfyAppBridge.onSignedIn();
+  }
 }
 
-function scheduleSync() {
-  if (applyingRemote || !currentAccount?.accountId || !auth.currentUser) return;
+function scheduleSync(delay = 600) {
+  if (applyingRemote) return;
+  setDirtySync(true);
+  if (!currentAccount?.accountId) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    if (!currentAccount?.accountId || !auth.currentUser) return;
-    const path = `accounts/${currentAccount.accountId}`;
-    try {
-      const payload = buildLibraryPayload(window.__youfyAppBridge.getState());
-      await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId), {
-        ...payload,
-        updatedAt: serverTimestamp()
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, path);
-    }
-  }, 600);
+  syncTimer = setTimeout(() => { pushToCloud(); }, delay);
 }
+
+function resumeCloudSync() {
+  if (!currentAccount?.accountId) return;
+  if (isDirtySync()) pushToCloud();
+  else if (!unsubAccount) ensureAnonUser().then(() => { if (!unsubAccount && currentAccount) attachAccountListeners(currentAccount); }).catch(() => {});
+}
+window.addEventListener('online', resumeCloudSync);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resumeCloudSync();
+});
 
 async function completeLogin(accountId, username, displayName, cleanupReqId = '') {
   const accSnap = await getDoc(doc(fsDb, 'accounts', accountId));
   if (!accSnap.exists()) throw new Error('Konto konnte nicht geladen werden.');
   const accData = accSnap.data();
 
+  let hadLocalAdditions = false;
   applyingRemote = true;
-  try { window.__youfyAppBridge.applyRemoteState(accData); } finally { applyingRemote = false; }
+  try {
+    const res = window.__youfyAppBridge.mergeRemoteState(accData);
+    hadLocalAdditions = !!res?.changedRemote;
+  } finally {
+    applyingRemote = false;
+  }
+
+  if (hadLocalAdditions || isDirtySync()) {
+    setDirtySync(true);
+    try {
+      const payload = buildLibraryPayload(window.__youfyAppBridge.getState());
+      await updateDoc(doc(fsDb, 'accounts', accountId), {
+        ...payload,
+        updatedAt: serverTimestamp()
+      });
+      setDirtySync(false);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `accounts/${accountId}`);
+    }
+  } else {
+    setDirtySync(false);
+  }
 
   const uid = auth.currentUser?.uid;
   try {
@@ -3628,6 +3784,8 @@ async function logout() {
   }
   saveLocalAccount(null);
   pendingLogin = null;
+  appEntered = false;
+  clearTimeout(retrySyncTimer);
   dismissedReqIds.clear();
   for (const id of ['regName', 'regUser', 'regPass', 'regPass2', 'loginUserIn', 'loginCodeIn', 'loginPassIn']) {
     if ($(id)) $(id).value = '';
@@ -3756,6 +3914,7 @@ $('regForm').onsubmit = async (e) => {
     });
 
     await batch.commit();
+    setDirtySync(false);
     enterApp({ accountId, username, displayName });
     window.__youfyAppBridge.toast(`Willkommen bei Youfy, ${displayName}!`);
   } catch (err) {
@@ -3897,16 +4056,43 @@ $('loginPassForm').onsubmit = async (e) => {
 
 /* ---------- Boot & Auth State ---------- */
 let booted = false;
+let savedAccBoot = null;
+try { savedAccBoot = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
+
+$('authOfflineBtn').onclick = () => {
+  $('authGate').hidden = true;
+  syncFeatureBanner(true);
+  if (!appEntered) {
+    appEntered = true;
+    window.__youfyAppBridge.onSignedIn();
+  }
+  window.__youfyAppBridge.toast('Offline-Modus (lokaler Speicher aktiv)');
+};
+
 showAuthView('authLoadingView');
+let bootFallbackTimer = 0;
+if (savedAccBoot?.accountId && savedAccBoot?.username) {
+  bootFallbackTimer = setTimeout(() => {
+    if (!appEntered) enterApp(savedAccBoot, { offline: true });
+  }, 3500);
+}
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     try {
       await signInAnonymously(auth);
     } catch (err) {
+      clearTimeout(bootFallbackTimer);
       console.error('Anonymous auth failed:', err);
+      if (savedAccBoot?.accountId && savedAccBoot?.username) {
+        enterApp(savedAccBoot, { offline: true });
+        return;
+      }
       showAuthView('authRegisterView');
-      $('regErr').textContent = 'Bitte aktiviere „Anonym“ unter Firebase Authentication → Anmeldemethode.';
+      $('authOfflineBtn').hidden = false;
+      $('regErr').textContent = err?.code === 'auth/operation-not-allowed'
+        ? 'Bitte aktiviere „Anonym“ unter Firebase Authentication → Anmeldemethode.'
+        : 'Keine Verbindung zu Firebase. Du kannst lokal weitermachen.';
     }
     return;
   }
@@ -3923,22 +4109,48 @@ onAuthStateChanged(auth, async (user) => {
       if (sessSnap.exists()) {
         const accSnap = await getDoc(doc(fsDb, 'accounts', savedAcc.accountId));
         if (accSnap.exists()) {
+          clearTimeout(bootFallbackTimer);
+          const accData = accSnap.data();
+          const localState = window.__youfyAppBridge.getState();
+          const needsMerge = isDirtySync() || (window.__youfyAppBridge.hasLibraryData(localState) && !window.__youfyAppBridge.hasLibraryData(accData));
+          let changedRemote = false;
           applyingRemote = true;
-          try { window.__youfyAppBridge.applyRemoteState(accSnap.data()); } finally { applyingRemote = false; }
+          try {
+            if (needsMerge) {
+              const res = window.__youfyAppBridge.mergeRemoteState(accData);
+              changedRemote = !!res?.changedRemote;
+            } else {
+              window.__youfyAppBridge.applyRemoteState(accData);
+            }
+          } finally {
+            applyingRemote = false;
+          }
+          if (needsMerge && (changedRemote || isDirtySync())) setDirtySync(true);
+          else setDirtySync(false);
+
           enterApp({
             accountId: savedAcc.accountId,
             username: savedAcc.username,
-            displayName: accSnap.data().displayName || savedAcc.displayName
+            displayName: accData.displayName || savedAcc.displayName
           });
           return;
         }
       }
+      clearTimeout(bootFallbackTimer);
+      saveLocalAccount(null);
+      appEntered = false;
     } catch (err) {
+      clearTimeout(bootFallbackTimer);
       handleFirestoreError(err, OperationType.GET, `accounts/${savedAcc.accountId}/sessions/${user.uid}`);
+      enterApp(savedAcc, { offline: true });
+      return;
     }
-    saveLocalAccount(null);
   }
 
+  clearTimeout(bootFallbackTimer);
+  if (window.__youfyAppBridge.hasLibraryData(window.__youfyAppBridge.getState())) {
+    $('authOfflineBtn').hidden = false;
+  }
   showAuthView('authRegisterView');
 });
 </script>
