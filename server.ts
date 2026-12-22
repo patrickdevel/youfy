@@ -702,6 +702,7 @@ const PUBLIC_FILES: Record<string, string> = {
   '/icon-192.png': 'icon-192.png',
   '/icon-512.png': 'icon-512.png',
   '/manifest.webmanifest': 'manifest.webmanifest',
+  '/src/assets/images/friends_promo_card_1797964947000.jpg': 'src/assets/images/friends_promo_card_1797964947000.jpg',
 };
 
 app.get(Object.keys(PUBLIC_FILES), (req: Request, res: Response) => {
