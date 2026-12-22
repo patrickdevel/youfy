@@ -10,6 +10,7 @@
 import json
 import os
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
@@ -172,15 +173,140 @@ def find(q):
     return {"track": first, "alternatives": alternatives, "queue": queue}
 
 
+_SYNONYM_MAP = [
+    ("weihnacht", "christmas"),
+    ("christkind", "christmas"),
+    ("advent", "christmas"),
+    ("nikolaus", "christmas"),
+    ("christmas", "weihnachten"),
+    ("xmas", "weihnachten"),
+    ("ostern", "easter"),
+    ("silvester", "new year"),
+    ("neujahr", "new year"),
+    ("geburtstag", "birthday"),
+    ("hochzeit", "wedding"),
+    ("liebe", "love songs"),
+    ("verliebt", "love songs"),
+    ("herzschmerz", "heartbreak"),
+    ("liebeskummer", "heartbreak sad"),
+    ("traurig", "sad songs"),
+    ("glucklich", "happy hits"),
+    ("frohlich", "happy hits"),
+    ("gute laune", "feel good hits"),
+    ("sommer", "summer hits"),
+    ("winter", "winter"),
+    ("herbst", "autumn chill"),
+    ("fruhling", "spring"),
+    ("regen", "rain chill"),
+    ("nacht", "night drive"),
+    ("abend", "evening chill"),
+    ("morgen", "morning"),
+    ("schlaf", "sleep"),
+    ("einschlaf", "sleep"),
+    ("ruhig", "chill lofi"),
+    ("entspann", "chill"),
+    ("chillen", "chill lofi"),
+    ("lernen", "study lofi"),
+    ("konzentr", "focus"),
+    ("fokus", "focus"),
+    ("sport", "workout"),
+    ("training", "workout"),
+    ("pumpen", "gym workout"),
+    ("fitness", "workout"),
+    ("joggen", "running workout"),
+    ("laufen", "running"),
+    ("tanz", "dance hits"),
+    ("feiern", "party hits"),
+    ("auto", "driving music"),
+    ("autofahr", "road trip"),
+    ("wut", "angry rage"),
+    ("aggressiv", "rage phonk"),
+    ("kinder", "kinderlieder"),
+]
+
+
+def _norm_q(s):
+    s = str(s or "").replace("\u200b", "").replace("ß", "ss").replace("ẞ", "ss")
+    s = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn").lower().strip()
+
+
+def _expand_query(q):
+    qn = _norm_q(q)
+    if not qn:
+        return ""
+    for key, target in _SYNONYM_MAP:
+        if key in qn and target not in qn:
+            expanded = re.sub(re.escape(key) + r"[a-z0-9]*", target, qn, count=1)
+            return re.sub(r"\s+", " ", expanded).strip()
+    return ""
+
+
+def _interleave(primary, extra, limit):
+    seen = set()
+    out = []
+    p_head = primary[:6]
+    p_tail = primary[6:]
+    for x in p_head:
+        if x and x.get("id") and x["id"] not in seen:
+            seen.add(x["id"])
+            out.append(x)
+    i = j = 0
+    while len(out) < limit and (i < len(p_tail) or j < len(extra)):
+        if i < len(p_tail):
+            x = p_tail[i]
+            i += 1
+            if x and x.get("id") and x["id"] not in seen:
+                seen.add(x["id"])
+                out.append(x)
+        if len(out) < limit and j < len(extra):
+            x = extra[j]
+            j += 1
+            if x and x.get("id") and x["id"] not in seen:
+                seen.add(x["id"])
+                out.append(x)
+    return out[:limit]
+
+
 def search_all(q):
     yt = client()
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        f_songs = pool.submit(_safe, lambda: yt.search(q, filter="songs", limit=12), [])
+    alt_q = _expand_query(q)
+    workers = 7 if alt_q else 4
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        f_top = pool.submit(_safe, lambda: yt.search(q, limit=15), [])
+        f_songs = pool.submit(_safe, lambda: yt.search(q, filter="songs", limit=14), [])
+        f_videos = pool.submit(_safe, lambda: yt.search(q, filter="videos", limit=6), [])
         f_artists = pool.submit(_safe, lambda: yt.search(q, filter="artists", limit=6), [])
-        f_playlists = pool.submit(_safe, lambda: yt.search(q, filter="playlists", limit=10), [])
-        songs = _unique_by_id([track(x) for x in (f_songs.result() or [])])[:12]
-        artists = _unique_by_id([_artist_card(x) for x in (f_artists.result() or [])])[:6]
-        playlists = _unique_by_id([_playlist_card(x) for x in (f_playlists.result() or [])])[:10]
+        f_playlists = pool.submit(_safe, lambda: yt.search(q, filter="playlists", limit=12), [])
+        if alt_q:
+            f_alt_songs = pool.submit(_safe, lambda: yt.search(alt_q, filter="songs", limit=10), [])
+            f_alt_artists = pool.submit(_safe, lambda: yt.search(alt_q, filter="artists", limit=4), [])
+            f_alt_pl = pool.submit(_safe, lambda: yt.search(alt_q, filter="playlists", limit=8), [])
+
+        top_raw = f_top.result() or []
+        top_songs = [track(x) for x in top_raw if x.get("resultType") in ("song", "video")]
+        top_artists = [_artist_card(x) for x in top_raw if x.get("resultType") == "artist"]
+        top_playlists = [
+            (_album_card(x, "Album") if x.get("resultType") == "album" else _playlist_card(x))
+            for x in top_raw if x.get("resultType") in ("playlist", "album")
+        ]
+
+        pri_songs = _unique_by_id([track(x) for x in (f_songs.result() or [])] + top_songs + [track(x) for x in (f_videos.result() or [])])
+        pri_artists = _unique_by_id([_artist_card(x) for x in (f_artists.result() or [])] + top_artists)
+        pri_playlists = _unique_by_id([_playlist_card(x) for x in (f_playlists.result() or [])] + top_playlists)
+
+        if alt_q:
+            alt_songs = _unique_by_id([track(x) for x in (f_alt_songs.result() or [])])
+            alt_artists = _unique_by_id([_artist_card(x) for x in (f_alt_artists.result() or [])])
+            alt_playlists = _unique_by_id([_playlist_card(x) for x in (f_alt_pl.result() or [])])
+            songs = _interleave(pri_songs, alt_songs, 16)
+            artists = _interleave(pri_artists, alt_artists, 8)
+            playlists = _interleave(pri_playlists, alt_playlists, 14)
+        else:
+            songs = pri_songs[:16]
+            artists = pri_artists[:8]
+            playlists = pri_playlists[:14]
+
     return {"tracks": songs, "artists": artists, "playlists": playlists}
 
 
@@ -431,7 +557,7 @@ class handler(BaseHTTPRequestHandler):
             else:
                 result = find(q)
 
-            empty = not result or (mode in ("search", "home") and all(not v for v in result.values()))
+            empty = not result or (mode == "home" and all(not v for v in result.values()))
             if empty:
                 return self._send(404, {"error": f"Nichts gefunden zu „{q}“." if q else "Nichts gefunden."})
             return self._send(200, result)

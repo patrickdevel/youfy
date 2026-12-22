@@ -194,17 +194,168 @@ async function handleFind(q: string) {
   return { track: first, alternatives, queue };
 }
 
+const SYNONYM_MAP: [string, string][] = [
+  ['weihnacht', 'christmas'],
+  ['christkind', 'christmas'],
+  ['advent', 'christmas'],
+  ['nikolaus', 'christmas'],
+  ['christmas', 'weihnachten'],
+  ['xmas', 'weihnachten'],
+  ['ostern', 'easter'],
+  ['silvester', 'new year'],
+  ['neujahr', 'new year'],
+  ['geburtstag', 'birthday'],
+  ['hochzeit', 'wedding'],
+  ['liebe', 'love songs'],
+  ['verliebt', 'love songs'],
+  ['herzschmerz', 'heartbreak'],
+  ['liebeskummer', 'heartbreak sad'],
+  ['traurig', 'sad songs'],
+  ['glucklich', 'happy hits'],
+  ['frohlich', 'happy hits'],
+  ['gute laune', 'feel good hits'],
+  ['sommer', 'summer hits'],
+  ['winter', 'winter'],
+  ['herbst', 'autumn chill'],
+  ['fruhling', 'spring'],
+  ['regen', 'rain chill'],
+  ['nacht', 'night drive'],
+  ['abend', 'evening chill'],
+  ['morgen', 'morning'],
+  ['schlaf', 'sleep'],
+  ['einschlaf', 'sleep'],
+  ['ruhig', 'chill lofi'],
+  ['entspann', 'chill'],
+  ['chillen', 'chill lofi'],
+  ['lernen', 'study lofi'],
+  ['konzentr', 'focus'],
+  ['fokus', 'focus'],
+  ['sport', 'workout'],
+  ['training', 'workout'],
+  ['pumpen', 'gym workout'],
+  ['fitness', 'workout'],
+  ['joggen', 'running workout'],
+  ['laufen', 'running'],
+  ['tanz', 'dance hits'],
+  ['feiern', 'party hits'],
+  ['auto', 'driving music'],
+  ['autofahr', 'road trip'],
+  ['wut', 'angry rage'],
+  ['aggressiv', 'rage phonk'],
+  ['kinder', 'kinderlieder'],
+];
+
+function normQ(s: string): string {
+  return String(s || '')
+    .replace(/\u200b/g, '')
+    .replace(/[ßẞ]/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function expandSearchQuery(q: string): string {
+  const qn = normQ(q);
+  if (!qn) return '';
+  for (const [key, target] of SYNONYM_MAP) {
+    if (qn.includes(key) && !qn.includes(target)) {
+      const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return qn.replace(new RegExp(`${esc}[a-z0-9]*`), target).replace(/\s+/g, ' ').trim();
+    }
+  }
+  return '';
+}
+
+function interleaveUnique<T extends { id: string }>(primary: T[], extra: T[], limit: number): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const x of primary.slice(0, 6)) {
+    if (x?.id && !seen.has(x.id)) {
+      seen.add(x.id);
+      out.push(x);
+    }
+  }
+  const tail = primary.slice(6);
+  let i = 0;
+  let j = 0;
+  while (out.length < limit && (i < tail.length || j < extra.length)) {
+    if (i < tail.length) {
+      const x = tail[i++];
+      if (x?.id && !seen.has(x.id)) {
+        seen.add(x.id);
+        out.push(x);
+      }
+    }
+    if (out.length < limit && j < extra.length) {
+      const x = extra[j++];
+      if (x?.id && !seen.has(x.id)) {
+        seen.add(x.id);
+        out.push(x);
+      }
+    }
+  }
+  return out.slice(0, limit);
+}
+
 async function handleSearchAll(q: string) {
   const yt = await getClient();
-  const [songsRaw, artistsRaw, playlistsRaw] = await Promise.all([
-    safe(() => yt.searchSongs(q, { limit: 12 }), []),
-    safe(() => yt.searchArtists(q, { limit: 6 }), []),
-    safe(() => yt.searchPlaylists(q, { limit: 10 }), []),
+  const altQ = expandSearchQuery(q);
+  const [topRaw, songsRaw, videosRaw, artistsRaw, playlistsRaw, altSongsRaw, altArtistsRaw, altPlaylistsRaw] =
+    await Promise.all([
+      safe(() => yt.search(q), []),
+      safe(() => yt.searchSongs(q, { limit: 14 }), []),
+      safe(() => yt.searchVideos(q, { limit: 6 }), []),
+      safe(() => yt.searchArtists(q, { limit: 6 }), []),
+      safe(() => yt.searchPlaylists(q, { limit: 12 }), []),
+      altQ ? safe(() => yt.searchSongs(altQ, { limit: 10 }), []) : Promise.resolve([]),
+      altQ ? safe(() => yt.searchArtists(altQ, { limit: 4 }), []) : Promise.resolve([]),
+      altQ ? safe(() => yt.searchPlaylists(altQ, { limit: 8 }), []) : Promise.resolve([]),
+    ]);
+
+  const topSongs: TrackItem[] = [];
+  const topArtists: CardItem[] = [];
+  const topPlaylists: CardItem[] = [];
+  for (const item of topRaw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as unknown as RawTrack & { type?: string; artistId?: string; playlistId?: string; albumId?: string; year?: number | string };
+    if (rec.type === 'SONG' || rec.type === 'VIDEO') {
+      const tr = toTrack(rec);
+      if (tr) topSongs.push(tr);
+    } else if (rec.type === 'ARTIST') {
+      const ar = toArtistCard(rec as unknown as ArtistDetailed);
+      if (ar) topArtists.push(ar);
+    } else if (rec.type === 'PLAYLIST') {
+      const pl = toPlaylistCard(rec as unknown as PlaylistDetailed);
+      if (pl) topPlaylists.push(pl);
+    } else if (rec.type === 'ALBUM') {
+      const al = toAlbumCard(rec as unknown as AlbumDetailed, 'Album');
+      if (al) topPlaylists.push(al);
+    }
+  }
+
+  const priSongs = uniqueById([
+    ...songsRaw.map((s) => toTrack(s)),
+    ...topSongs,
+    ...videosRaw.map((v) => toTrack(v)),
   ]);
+  const priArtists = uniqueById([...artistsRaw.map(toArtistCard), ...topArtists]);
+  const priPlaylists = uniqueById([...playlistsRaw.map(toPlaylistCard), ...topPlaylists]);
+
+  if (!altQ) {
+    return {
+      tracks: priSongs.slice(0, 16),
+      artists: priArtists.slice(0, 8),
+      playlists: priPlaylists.slice(0, 14),
+    };
+  }
+  const altSongs = uniqueById(altSongsRaw.map((s) => toTrack(s)));
+  const altArtists = uniqueById(altArtistsRaw.map(toArtistCard));
+  const altPlaylists = uniqueById(altPlaylistsRaw.map(toPlaylistCard));
   return {
-    tracks: uniqueById(songsRaw.map((s) => toTrack(s))).slice(0, 12),
-    artists: uniqueById(artistsRaw.map(toArtistCard)).slice(0, 6),
-    playlists: uniqueById(playlistsRaw.map(toPlaylistCard)).slice(0, 10),
+    tracks: interleaveUnique(priSongs, altSongs, 16),
+    artists: interleaveUnique(priArtists, altArtists, 8),
+    playlists: interleaveUnique(priPlaylists, altPlaylists, 14),
   };
 }
 
@@ -627,7 +778,7 @@ app.get('/api/music', async (req: Request, res: Response) => {
 
     const empty =
       !result ||
-      ((mode === 'search' || mode === 'home') &&
+      (mode === 'home' &&
         Object.values(result as Record<string, unknown[]>).every((v) => !v?.length));
 
     if (empty) {

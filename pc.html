@@ -967,20 +967,113 @@ function updateNavBtns() {
 }
 
 /* Home, Search, Detail, Library, Settings Views */
+const splitArtists = str => {
+  const seen = new Set();
+  return String(str || '').replace(/\u200b/g, '').split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|·|;)\s*/i)
+    .map(s => s.trim()).filter(s => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
+};
 const GENRES = [
   { name:'Alle', q:'' },
-  { name:'Workout', q:'workout gym hits', bg:'#e8115b' },
-  { name:'Phonk', q:'phonk drift', bg:'#7d4b32' },
-  { name:'Hip Hop', q:'hip hop deutschrap', bg:'#bc5900' },
-  { name:'EDM', q:'edm electronic dance', bg:'#006450' },
-  { name:'Pop', q:'pop charts hits', bg:'#8d67ab' },
-  { name:'Deutschrap', q:'deutschrap', bg:'#1e3264' },
-  { name:'Rock', q:'rock classics hits', bg:'#e61e32' },
-  { name:'Chill', q:'chill lofi beats', bg:'#503750' }
+  { name:'Workout', q:'workout gym hits', bg:'#e8115b', a:'Eminem|NF|Daft Punk|Skillet', k:['workout','gym','fitness','training','motivation','pump','running'] },
+  { name:'Phonk', q:'phonk drift', bg:'#7d4b32', a:'Kordhell|INTERWORLD|Ghostface Playa|DVRST', k:['phonk','drift','mc orsen','shadowraze','lxst cxntury'] },
+  { name:'Hip Hop', q:'hip hop deutschrap', bg:'#bc5900', a:'Kendrick Lamar|Drake|Travis Scott|50 Cent', k:['hip hop','rap','kanye','metro boomin','future','21 savage','playboi','carti','j cole','snoop','nas'] },
+  { name:'EDM', q:'edm electronic dance', bg:'#006450', a:'Tiësto|David Guetta|Martin Garrix|Avicii', k:['edm','dance','house','electronic','calvin harris','alan walker','skrillex','fred again','kygo','zedd'] },
+  { name:'Pop', q:'pop charts hits', bg:'#8d67ab', a:'The Weeknd|Taylor Swift|Dua Lipa|Billie Eilish', k:['pop','olivia rodrigo','ariana grande','harry styles','ed sheeran','bruno mars','sabrina carpenter','tate mcrae','lady gaga'] },
+  { name:'Deutschrap', q:'deutschrap', bg:'#1e3264', a:'Apache 207|Luciano|Ufo361|Bonez MC', k:['deutschrap','german rap','raf camora','gzuz','pashanim','reezy','ski aggu','makko','ayliva','nina chuba','capital','kollegah','kontra k','shirin','bausa','cro'] },
+  { name:'Rock', q:'rock classics hits', bg:'#e61e32', a:'Linkin Park|AC/DC|Queen|Imagine Dragons', k:['rock','metal','punk','nirvana','metallica','green day','red hot chili','foo fighters','rammstein','system of a down','arctic monkeys','slipknot'] },
+  { name:'Chill', q:'chill lofi beats', bg:'#503750', a:'Lofi Girl|Joji|Cigarettes After Sex|ODESZA', k:['chill','lofi','lo-fi','ambient','study','sleep','frank ocean','lana del rey','mac miller','daniel caesar'] }
 ];
 const HOME_ARTISTS = ['The Weeknd', 'Travis Scott', 'Drake', 'Dua Lipa', 'Apache 207', 'Billie Eilish'];
-let activeGenre = 'Alle', libFilter = 'Alle', rightTab = 'now';
+const GENRE_HITS_KEY = 'youfy.genreHits';
+let activeGenre = 'Alle', libFilter = 'Alle', rightTab = 'now', pcHomeSeq = 0, pcHomeMixLabel = 'Für dich gemixt';
 const lists = {}, homeMem = {};
+
+function getGenreHits() {
+  try { return JSON.parse(localStorage.getItem(GENRE_HITS_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function bumpGenreHit(name) {
+  if (!name || name === 'Alle') return;
+  try {
+    const hits = getGenreHits();
+    hits[name] = (Number(hits[name]) || 0) + 1;
+    localStorage.setItem(GENRE_HITS_KEY, JSON.stringify(hits));
+  } catch (_) {}
+}
+function buildTasteProfile() {
+  const artistMap = new Map();
+  const addArtist = (raw, weight, artistId = '') => {
+    for (const name of splitArtists(raw)) {
+      const k = name.toLowerCase();
+      if (!k || k === 'unbekannter künstler') continue;
+      const curA = artistMap.get(k) || { name, score: 0, id: '' };
+      curA.score += weight;
+      if (artistId && !curA.id) curA.id = artistId;
+      artistMap.set(k, curA);
+    }
+  };
+  (db.follows || []).forEach((a, i) => addArtist(a?.name, Math.max(4.5, 7 - i * 0.2), a?.id || ''));
+  (db.recent || []).slice(0, 20).forEach((t, i) => addArtist(t?.artist, Math.max(1.4, 4.6 - i * 0.16)));
+  (db.liked || []).slice(0, 40).forEach((t, i) => addArtist(t?.artist, Math.max(1.5, 3 - i * 0.04)));
+  const ownTracks = (db.own || []).flatMap(p => Array.isArray(p?.tracks) ? p.tracks : []);
+  ownTracks.slice(0, 50).forEach(t => addArtist(t?.artist, 1.4));
+
+  const topArtists = [...artistMap.values()].sort((a, b) => b.score - a.score);
+  const seedTrack = db.recent?.[0] || db.liked?.[0] || ownTracks[0] || null;
+  const seedArtist = topArtists[0] || null;
+  const secondArtist = topArtists[1] || null;
+
+  const hits = getGenreHits();
+  const textSignals = [
+    ...(db.recent || []).slice(0, 20).map(t => ({ text: `${t?.title || ''} ${t?.artist || ''}`.toLowerCase(), w: 1.8 })),
+    ...(db.liked || []).slice(0, 30).map(t => ({ text: `${t?.title || ''} ${t?.artist || ''}`.toLowerCase(), w: 1.5 })),
+    ...(db.saved || []).map(p => ({ text: `${p?.title || ''} ${p?.subtitle || ''}`.toLowerCase(), w: 2.2 })),
+    ...(db.own || []).map(p => ({ text: `${p?.name || ''}`.toLowerCase(), w: 1.8 })),
+    ...(db.history || []).slice(0, 15).map(h => ({ text: String(h || '').toLowerCase(), w: 2.1 }))
+  ];
+
+  const baseGenres = GENRES.slice(1);
+  const scored = baseGenres.map((g, idx) => {
+    let sc = Math.min(Number(hits[g.name]) || 0, 12) * 1.6;
+    const tokens = new Set([
+      g.name.toLowerCase(),
+      ...g.q.toLowerCase().split(/\s+/).filter(w => w.length > 2),
+      ...(g.a ? g.a.split('|').map(x => x.trim().toLowerCase()) : []),
+      ...(g.k || [])
+    ]);
+    for (const a of topArtists) {
+      const al = a.name.toLowerCase();
+      for (const tok of tokens) {
+        if (tok && (al.includes(tok) || tok.includes(al))) { sc += a.score * 1.9; break; }
+      }
+    }
+    for (const sig of textSignals) {
+      for (const tok of tokens) {
+        if (tok.length > 2 && sig.text.includes(tok)) { sc += sig.w; break; }
+      }
+    }
+    return { g, sc, idx };
+  });
+  scored.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
+  const rankedGenres = scored.map(x => x.g);
+  const topGenre = scored[0]?.sc > 0 ? scored[0].g : null;
+  const hasPersonalization = topArtists.length > 0 || Boolean(seedTrack) || db.saved.length > 0 || db.history.length > 0 || Boolean(topGenre);
+  return { topArtists, seedTrack, seedArtist, secondArtist, rankedGenres, topGenre, hasPersonalization };
+}
+function buildPcHomeArtists(taste) {
+  const out = [], seen = new Set();
+  const push = n => {
+    const clean = String(n || '').trim(), k = clean.toLowerCase();
+    if (!clean || seen.has(k)) return;
+    seen.add(k); out.push(clean);
+  };
+  if (taste?.hasPersonalization) {
+    for (const a of taste.topArtists.slice(0, 4)) push(a.name);
+    if (taste.topGenre?.a) for (const n of taste.topGenre.a.split('|')) if (out.length < 7) push(n);
+    for (const g of taste.rankedGenres.slice(0, 3)) if (g.a) for (const n of g.a.split('|')) if (out.length < 8) push(n);
+  }
+  for (const n of HOME_ARTISTS) if (out.length < 8) push(n);
+  return out.slice(0, 8);
+}
 
 function renderLibrary() {
   $('pcLibChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n =>
@@ -1057,8 +1150,12 @@ async function renderHome(recentOnly = false) {
     }).join('');
     return;
   }
+  const seq = ++pcHomeSeq;
+  const expectedGenre = activeGenre;
   const body = $('pcCenterBody');
-  const chipsHtml = `<div class="pcHomeChips">${GENRES.map(g =>
+  const taste = buildTasteProfile();
+  const orderedChips = [GENRES[0], ...taste.rankedGenres];
+  const chipsHtml = `<div class="pcHomeChips">${orderedChips.map(g =>
     `<button class="pcChip${activeGenre === g.name ? ' on' : ''}" data-act="setHomeGenre" data-n="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>`;
   const rec = db.recent.slice(0, 8);
   lists.recent = rec;
@@ -1066,27 +1163,110 @@ async function renderHome(recentOnly = false) {
     reg(t);
     return `<button class="pcQuickTile" data-act="playList" data-list="recent" data-i="${i}">${imgTag(t.cover)}<b>${esc(t.title)}</b></button>`;
   }).join('')}</div>` : '';
-  const visibleGenres = activeGenre === 'Alle' ? GENRES.slice(1, 5) : GENRES.filter(g => g.name === activeGenre);
+  const isPersonal = activeGenre === 'Alle' && taste.hasPersonalization;
+  const visibleGenres = activeGenre === 'Alle' ? taste.rankedGenres.slice(0, 4) : taste.rankedGenres.filter(g => g.name === activeGenre);
+
   body.innerHTML = chipsHtml + quickHtml
-    + (activeGenre === 'Alle' ? `<div class="pcSecHead"><h2>Beliebte Künstler</h2></div><div id="pcHomeArtists"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
+    + (isPersonal ? `<div id="pcHomeForYou"><div class="pcSecHead"><h2>Für dich empfohlen</h2></div><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
+    + (isPersonal && taste.seedTrack ? `<div id="pcHomeMix"><div class="pcSecHead"><h2>Mix zu „${esc(taste.seedTrack.title)}“</h2></div><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
+    + (isPersonal && taste.seedArtist ? `<div id="pcHomeMoreArtist"></div>` : '')
+    + (activeGenre === 'Alle' ? `<div class="pcSecHead"><h2>${isPersonal ? 'Künstler für dich' : 'Beliebte Künstler'}</h2></div><div id="pcHomeArtists"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
     + visibleGenres.map(g => `<div class="pcSecHead"><h2>${esc(g.name)}</h2><button class="pcLink" data-act="openDetail" data-type="genre" data-id="${esc(g.name)}">Alle anzeigen</button></div><div id="pcHG-${esc(g.name)}"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>`).join('');
 
   if (activeGenre === 'Alle') {
+    const artistList = buildPcHomeArtists(taste);
+    const mainQ = isPersonal
+      ? (taste.seedArtist ? `${taste.seedArtist.name} mix` : (taste.topGenre?.q || visibleGenres[0].q))
+      : visibleGenres[0].q;
+    const subQ = isPersonal
+      ? (taste.secondArtist ? `${taste.secondArtist.name} playlist` : (taste.topGenre && taste.topGenre.q !== mainQ ? taste.topGenre.q : ''))
+      : '';
+    const cacheKey = `${mainQ}|${artistList.join('|')}`;
+    const mergeUnique = (arr, keyFn) => {
+      const out = [], seen = new Set();
+      for (const item of arr) {
+        if (!item?.id) continue;
+        const k = keyFn(item);
+        if (seen.has(k)) continue;
+        seen.add(k); out.push(item);
+      }
+      return out;
+    };
+
     try {
-      const d = homeMem.__base || await api({ mode:'home', q: GENRES[1].q, artists: HOME_ARTISTS.join('|') });
-      homeMem.__base = d;
-      if ($('pcHomeArtists')) $('pcHomeArtists').innerHTML = renderCardGrid(d.artists || [], true, 'artist');
-      if ($('pcHG-' + GENRES[1].name)) $('pcHG-' + GENRES[1].name).innerHTML = renderCardGrid(d.playlists || [], false, 'playlist');
+      const [d, dSub] = await Promise.all([
+        homeMem[cacheKey] ? Promise.resolve(homeMem[cacheKey]) : api({ mode:'home', q: mainQ, artists: artistList.join('|') }).then(res => (homeMem[cacheKey] = res)),
+        subQ ? (homeMem['sub:' + subQ] ? Promise.resolve(homeMem['sub:' + subQ]) : api({ mode:'home', q: subQ }).then(res => (homeMem['sub:' + subQ] = res)).catch(() => null)) : Promise.resolve(null)
+      ]);
+      if (seq !== pcHomeSeq || activeGenre !== expectedGenre) return;
+      let artists = d.artists || [];
+      if ($('pcHomeArtists')) $('pcHomeArtists').innerHTML = renderCardGrid(artists, true, 'artist');
+
+      if (isPersonal && $('pcHomeForYou')) {
+        const mergedPl = mergeUnique([...(d.playlists || []), ...(dSub?.playlists || [])], x => x.id);
+        const savedIds = new Set(db.saved.map(p => p.id));
+        const freshPl = mergedPl.filter(p => !savedIds.has(p.id));
+        const shownPl = (freshPl.length >= 4 ? freshPl : mergedPl).slice(0, 8);
+        $('pcHomeForYou').innerHTML = shownPl.length
+          ? `<div class="pcSecHead"><h2>Für dich empfohlen</h2></div>${renderCardGrid(shownPl, false, 'playlist')}`
+          : '';
+        if (taste.seedArtist) {
+          const sLower = taste.seedArtist.name.toLowerCase();
+          const matchedArtist = taste.seedArtist.id
+            ? { id: taste.seedArtist.id }
+            : (artists.find(a => a.name?.toLowerCase() === sLower || a.name?.toLowerCase().includes(sLower)) || artists[0]);
+          if (matchedArtist?.id) {
+            api({ mode:'artist', id: matchedArtist.id }).then(ad => {
+              if (seq !== pcHomeSeq || activeGenre !== expectedGenre) return;
+              if (ad?.related?.length && $('pcHomeArtists')) {
+                const blended = mergeUnique([...artists.slice(0, 4), ...ad.related, ...artists.slice(4)], x => x.id).slice(0, 8);
+                $('pcHomeArtists').innerHTML = renderCardGrid(blended, true, 'artist');
+              }
+              const moreBox = $('pcHomeMoreArtist');
+              if (moreBox) {
+                const shownIds = new Set(shownPl.map(x => x.id));
+                const morePl = mergeUnique([...(ad?.albums || []), ...(d.playlists || [])], x => x.id).filter(x => !shownIds.has(x.id)).slice(0, 8);
+                moreBox.innerHTML = morePl.length >= 2
+                  ? `<div class="pcSecHead"><h2>Mehr wie ${esc(taste.seedArtist.name)}</h2><button class="pcLink" data-act="openDetail" data-type="artist" data-id="${esc(matchedArtist.id)}">Zum Künstler</button></div>${renderCardGrid(morePl, false, 'playlist')}`
+                  : '';
+              }
+            }).catch(() => {});
+          }
+        }
+      } else if ($('pcHG-' + visibleGenres[0].name)) {
+        $('pcHG-' + visibleGenres[0].name).innerHTML = renderCardGrid((d.playlists || []).slice(0, 8), false, 'playlist');
+      }
     } catch (_) {
+      if (seq !== pcHomeSeq) return;
       if ($('pcHomeArtists')) $('pcHomeArtists').innerHTML = '<p style="color:var(--sub)">Nicht erreichbar.</p>';
+      if ($('pcHomeForYou')) $('pcHomeForYou').innerHTML = '';
+    }
+
+    if (isPersonal && taste.seedTrack?.id && $('pcHomeMix')) {
+      api({ mode:'radio', id: taste.seedTrack.id }).then(rd => {
+        if (seq !== pcHomeSeq || activeGenre !== expectedGenre) return;
+        const mix = (rd.tracks || []).filter(t => t.id !== taste.seedTrack.id).slice(0, 8);
+        const mixBox = $('pcHomeMix');
+        if (!mixBox) return;
+        if (!mix.length) { mixBox.innerHTML = ''; return; }
+        lists.homeMix = mix;
+        pcHomeMixLabel = `Mix zu „${taste.seedTrack.title}“`;
+        mixBox.innerHTML = `<div class="pcSecHead"><h2>${esc(pcHomeMixLabel)}</h2><button class="pcLink" data-act="playAll" data-list="homeMix">Alle abspielen</button></div>
+          <div class="pcCardGrid">${mix.map((t, i) => {
+            reg(t);
+            return `<button class="pcCard" data-act="playList" data-list="homeMix" data-i="${i}">${imgTag(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`;
+          }).join('')}</div>`;
+      }).catch(() => { if (seq === pcHomeSeq && $('pcHomeMix')) $('pcHomeMix').innerHTML = ''; });
     }
   }
   for (const g of visibleGenres) {
-    if (activeGenre === 'Alle' && g.name === GENRES[1].name) continue;
-    api({ mode:'search', q:g.q }).then(d => {
+    if (activeGenre === 'Alle' && !isPersonal && g.name === visibleGenres[0].name) continue;
+    api({ mode:'home', q:g.q }).then(d => {
+      if (seq !== pcHomeSeq || activeGenre !== expectedGenre) return;
       const box = $('pcHG-' + g.name);
       if (box) box.innerHTML = renderCardGrid((d.playlists || []).slice(0, 8), false, 'playlist');
     }).catch(() => {
+      if (seq !== pcHomeSeq) return;
       const box = $('pcHG-' + g.name);
       if (box) box.innerHTML = '<p style="color:var(--sub)">Nicht erreichbar.</p>';
     });
@@ -1110,7 +1290,7 @@ async function renderSearch(q) {
     if (d.tracks?.length) html += `<div class="pcSecHead" style="margin-top:4px"><h2>Songs</h2></div>${renderTrackList(d.tracks, 'search')}`;
     if (d.artists?.length) html += `<div class="pcSecHead"><h2>Künstler</h2></div>${renderCardGrid(d.artists, true, 'artist')}`;
     if (d.playlists?.length) html += `<div class="pcSecHead"><h2>Playlists & Alben</h2></div>${renderCardGrid(d.playlists, false, 'playlist')}`;
-    body.innerHTML = html || '<p style="color:var(--sub)">Keine Ergebnisse gefunden.</p>';
+    body.innerHTML = html || `<p style="color:var(--sub)">Keine Ergebnisse für „${esc(query)}“ gefunden.</p>`;
   } catch (e) {
     body.innerHTML = `<p style="color:var(--sub)">${esc(e.message || 'Suche fehlgeschlagen')}</p>`;
   }
@@ -1163,14 +1343,14 @@ async function renderDetailView(type, id, sharedData = null) {
   }
   if (type === 'shared' && sharedData) { paint(sharedData); return; }
   if (type === 'genre') {
-    const g = GENRES.find(x => x.name === id) || { name: id, q: id };
+    const g = GENRES.find(x => x.name === id) || { name: id, q: id, a: '' };
     body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>${esc(g.name)}</h2></div><p style="color:var(--sub)">Wird geladen …</p>`;
     try {
-      const d = await api({ mode:'search', q: g.q });
+      const d = await api({ mode:'home', q: g.q, artists: g.a || '' });
       if (navCur()?.type !== 'genre' || navCur()?.id !== id) return;
       body.innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>${esc(g.name)}</h2></div>`
         + (d.playlists?.length ? renderCardGrid(d.playlists, false, 'playlist') : '')
-        + (d.tracks?.length ? `<div class="pcSecHead"><h2>Beliebte Songs</h2></div>${renderTrackList(d.tracks, 'detail')}` : '');
+        + (d.artists?.length ? `<div class="pcSecHead"><h2>Künstler</h2></div>${renderCardGrid(d.artists, true, 'artist')}` : '');
     } catch (e) { body.innerHTML = `<p style="color:var(--sub)">${esc(e.message)}</p>`; }
     return;
   }
@@ -1389,9 +1569,9 @@ const A = {
   goHome: () => pushNav({ view:'home' }),
   navBack: () => { if (navIdx > 0) { navIdx--; updateNavBtns(); renderCurrentView(); } },
   navFwd: () => { if (navIdx < navHist.length - 1) { navIdx++; updateNavBtns(); renderCurrentView(); } },
-  setHomeGenre: e => { activeGenre = e.dataset.n; renderHome(); },
+  setHomeGenre: e => { activeGenre = e.dataset.n; bumpGenreHit(activeGenre); renderHome(); },
   setLibFilter: e => { libFilter = e.dataset.n; renderLibrary(); },
-  openDetail: e => pushNav({ view:'detail', type: e.dataset.type, id: e.dataset.id }),
+  openDetail: e => { if (e.dataset.type === 'genre') bumpGenreHit(e.dataset.id); pushNav({ view:'detail', type: e.dataset.type, id: e.dataset.id }); },
   openSettings: () => pushNav({ view:'settings' }),
   openFriendsTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); window.YoufyFB?.refreshFriends?.(); },
   openNowTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'now'; renderRightPanel(); },
@@ -1401,9 +1581,9 @@ const A = {
     const n = e.dataset.list, i = +e.dataset.i;
     if (n === 'queue') { pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0); }
     else if (n === 'search') play([lists.search[i]], 0, 'Suche');
-    else play(lists[n], i, 'Youfy', srcForList(n));
+    else play(lists[n], i, n === 'homeMix' ? pcHomeMixLabel : 'Youfy', srcForList(n));
   },
-  playAll: e => play(lists[e.dataset.list], 0, 'Youfy', srcForList(e.dataset.list)),
+  playAll: e => play(lists[e.dataset.list], 0, e.dataset.list === 'homeMix' ? pcHomeMixLabel : 'Youfy', srcForList(e.dataset.list)),
   playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); paintModes(); play(l, Math.random() * l.length | 0, 'Youfy', srcForList(e.dataset.list)); },
   like: e => toggleLike(items.get(e.dataset.id)),
   likeNow: () => toggleLike(cur()),

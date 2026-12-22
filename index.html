@@ -1254,18 +1254,130 @@ const errBox = (e, act) => `<p class="hint">${esc(e.message)}</p>${act ? `<butto
 
 /* ---------- Start ---------- */
 const GENRES = [
-  { n:'Workout',   q:'workout',          a:'Eminem|NF|Daft Punk|Skillet', c:'#e8590c' },
-  { n:'Phonk',     q:'phonk',            a:'Kordhell|INTERWORLD|Ghostface Playa|DVRST', c:'#7048e8' },
-  { n:'Hip Hop',   q:'hip hop hits',     a:'Kendrick Lamar|Drake|Travis Scott|50 Cent', c:'#c2255c' },
-  { n:'EDM',       q:'edm',              a:'Tiësto|David Guetta|Martin Garrix|Avicii', c:'#1c7ed6' },
-  { n:'Pop',       q:'pop hits',         a:'The Weeknd|Taylor Swift|Dua Lipa|Billie Eilish', c:'#d6336c' },
-  { n:'Deutschrap',q:'deutschrap',       a:'Apache 207|Luciano|Ufo361|Bonez MC', c:'#2b8a3e' },
-  { n:'Rock',      q:'rock klassiker',   a:'Linkin Park|AC/DC|Queen|Imagine Dragons', c:'#c92a2a' },
-  { n:'Chill',     q:'chill lofi',       a:'Lofi Girl|Joji|Cigarettes After Sex|ODESZA', c:'#0c8599' },
-  { n:'Techno',    q:'techno',           a:'Charlotte de Witte|Amelie Lens|Boris Brejcha|Paul Kalkbrenner', c:'#5f3dc4' },
-  { n:'Hardtekk & Hardstyle', q:'hardtekk hardstyle', a:'Headhunterz|Sub Zero Project|Sefa|Brennan Heart', c:'#a61e4d' }
+  { n:'Workout',   q:'workout',          a:'Eminem|NF|Daft Punk|Skillet', c:'#e8590c', k:['workout','gym','fitness','training','motivation','pump','running'] },
+  { n:'Phonk',     q:'phonk',            a:'Kordhell|INTERWORLD|Ghostface Playa|DVRST', c:'#7048e8', k:['phonk','drift','mc orsen','shadowraze','lxst cxntury'] },
+  { n:'Hip Hop',   q:'hip hop hits',     a:'Kendrick Lamar|Drake|Travis Scott|50 Cent', c:'#c2255c', k:['hip hop','rap','kanye','metro boomin','future','21 savage','playboi','carti','j cole','snoop','nas'] },
+  { n:'EDM',       q:'edm',              a:'Tiësto|David Guetta|Martin Garrix|Avicii', c:'#1c7ed6', k:['edm','dance','house','electronic','calvin harris','alan walker','skrillex','fred again','kygo','zedd'] },
+  { n:'Pop',       q:'pop hits',         a:'The Weeknd|Taylor Swift|Dua Lipa|Billie Eilish', c:'#d6336c', k:['pop','olivia rodrigo','ariana grande','harry styles','ed sheeran','bruno mars','sabrina carpenter','tate mcrae','lady gaga'] },
+  { n:'Deutschrap',q:'deutschrap',       a:'Apache 207|Luciano|Ufo361|Bonez MC', c:'#2b8a3e', k:['deutschrap','german rap','raf camora','gzuz','pashanim','reezy','ski aggu','makko','ayliva','nina chuba','capital','kollegah','kontra k','shirin','bausa','cro'] },
+  { n:'Rock',      q:'rock klassiker',   a:'Linkin Park|AC/DC|Queen|Imagine Dragons', c:'#c92a2a', k:['rock','metal','punk','nirvana','metallica','green day','red hot chili','foo fighters','rammstein','system of a down','arctic monkeys','slipknot'] },
+  { n:'Chill',     q:'chill lofi',       a:'Lofi Girl|Joji|Cigarettes After Sex|ODESZA', c:'#0c8599', k:['chill','lofi','lo-fi','ambient','study','sleep','frank ocean','lana del rey','mac miller','daniel caesar'] },
+  { n:'Techno',    q:'techno',           a:'Charlotte de Witte|Amelie Lens|Boris Brejcha|Paul Kalkbrenner', c:'#5f3dc4', k:['techno','rave','club','trance','i hate models','999999999','klangkuenstler','marlon hoffstadt'] },
+  { n:'Hardtekk & Hardstyle', q:'hardtekk hardstyle', a:'Headhunterz|Sub Zero Project|Sefa|Brennan Heart', c:'#a61e4d', k:['hardtekk','hardstyle','uptempo','tekk','komacasper','angernoizer','da tweekaz','ran-d','hardcore','frenchcore'] }
 ];
-let genre = 'Alle', homeObs = null;
+const GENRE_HITS_KEY = 'youfy.genreHits';
+let genre = 'Alle', homeObs = null, homeRenderSeq = 0, homeMixLabel = 'Für dich gemixt', lastHomeTasteSig = '';
+
+function getGenreHits() {
+  try { return JSON.parse(localStorage.getItem(GENRE_HITS_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function bumpGenreHit(name) {
+  if (!name || name === 'Alle') return;
+  try {
+    const hits = getGenreHits();
+    hits[name] = (Number(hits[name]) || 0) + 1;
+    localStorage.setItem(GENRE_HITS_KEY, JSON.stringify(hits));
+  } catch (_) {}
+}
+function buildTasteProfile() {
+  const artistMap = new Map();
+  const addArtist = (raw, weight, artistId = '') => {
+    for (const name of splitArtists(raw)) {
+      const k = name.toLowerCase();
+      if (!k || k === 'unbekannter künstler') continue;
+      const curA = artistMap.get(k) || { name, score: 0, id: '' };
+      curA.score += weight;
+      if (artistId && !curA.id) curA.id = artistId;
+      artistMap.set(k, curA);
+    }
+  };
+  (db.follows || []).forEach((a, i) => addArtist(a?.name, Math.max(4.5, 7 - i * 0.2), a?.id || ''));
+  (db.recent || []).slice(0, 20).forEach((t, i) => addArtist(t?.artist, Math.max(1.4, 4.6 - i * 0.16)));
+  (db.liked || []).slice(0, 40).forEach((t, i) => addArtist(t?.artist, Math.max(1.5, 3 - i * 0.04)));
+  const ownTracks = (db.own || []).flatMap(p => Array.isArray(p?.tracks) ? p.tracks : []);
+  ownTracks.slice(0, 50).forEach(t => addArtist(t?.artist, 1.4));
+
+  const topArtists = [...artistMap.values()].sort((a, b) => b.score - a.score);
+  const seedTrack = db.recent?.[0] || db.liked?.[0] || ownTracks[0] || null;
+  const seedArtist = topArtists[0] || null;
+  const secondArtist = topArtists[1] || null;
+
+  const hits = getGenreHits();
+  const textSignals = [
+    ...(db.recent || []).slice(0, 20).map(t => ({ text: `${t?.title || ''} ${t?.artist || ''}`.toLowerCase(), w: 1.8 })),
+    ...(db.liked || []).slice(0, 30).map(t => ({ text: `${t?.title || ''} ${t?.artist || ''}`.toLowerCase(), w: 1.5 })),
+    ...(db.saved || []).map(p => ({ text: `${p?.title || ''} ${p?.subtitle || ''}`.toLowerCase(), w: 2.2 })),
+    ...(db.own || []).map(p => ({ text: `${p?.name || ''}`.toLowerCase(), w: 1.8 })),
+    ...(db.history || []).slice(0, 15).map(h => ({ text: String(h || '').toLowerCase(), w: 2.1 }))
+  ];
+
+  const scoredGenres = GENRES.map((g, idx) => {
+    let sc = Math.min(Number(hits[g.n]) || 0, 12) * 1.6;
+    const tokens = new Set([
+      g.n.toLowerCase(),
+      ...g.q.toLowerCase().split(/\s+/).filter(w => w.length > 2),
+      ...g.a.split('|').map(x => x.trim().toLowerCase()),
+      ...(g.k || [])
+    ]);
+    for (const a of topArtists) {
+      const al = a.name.toLowerCase();
+      for (const tok of tokens) {
+        if (tok && (al.includes(tok) || tok.includes(al))) { sc += a.score * 1.9; break; }
+      }
+    }
+    for (const sig of textSignals) {
+      for (const tok of tokens) {
+        if (tok.length > 2 && sig.text.includes(tok)) { sc += sig.w; break; }
+      }
+    }
+    return { g, sc, idx };
+  });
+  scoredGenres.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
+  const rankedGenres = scoredGenres.map(x => x.g);
+  const topGenre = scoredGenres[0]?.sc > 0 ? scoredGenres[0].g : null;
+  const hasPersonalization = topArtists.length > 0 || Boolean(seedTrack) || db.saved.length > 0 || db.history.length > 0 || Boolean(topGenre);
+  return { topArtists, seedTrack, seedArtist, secondArtist, rankedGenres, topGenre, hasPersonalization };
+}
+function getTasteSignature() {
+  const t = buildTasteProfile();
+  return [
+    t.topArtists.slice(0, 3).map(a => a.name).join(','),
+    t.topGenre?.n || '',
+    t.seedTrack?.id || '',
+    db.follows.length,
+    db.liked.length,
+    db.saved.length
+  ].join('|');
+}
+function buildHomeArtistNames(taste, forGenre = null) {
+  const out = [], seen = new Set();
+  const pushName = (name) => {
+    const clean = String(name || '').trim();
+    const k = clean.toLowerCase();
+    if (!clean || seen.has(k)) return;
+    seen.add(k);
+    out.push(clean);
+  };
+  if (forGenre) {
+    const gTokens = [...forGenre.a.split('|').map(x => x.trim().toLowerCase()), ...(forGenre.k || [])];
+    for (const a of (taste?.topArtists || [])) {
+      if (out.length >= 2) break;
+      const al = a.name.toLowerCase();
+      if (gTokens.some(tok => tok && (al.includes(tok) || tok.includes(al)))) pushName(a.name);
+    }
+    for (const n of forGenre.a.split('|')) pushName(n);
+    return out.slice(0, 8).join('|');
+  }
+  if (taste?.hasPersonalization) {
+    for (const a of taste.topArtists.slice(0, 4)) pushName(a.name);
+    if (taste.topGenre) for (const n of taste.topGenre.a.split('|')) if (out.length < 7) pushName(n);
+    for (const g of taste.rankedGenres.slice(0, 3)) for (const n of g.a.split('|')) if (out.length < 8) pushName(n);
+  }
+  for (const n of ['Eminem', 'Daft Punk', 'The Weeknd', 'Linkin Park', 'NF', 'Tiësto', 'Apache 207', 'Billie Eilish']) {
+    if (out.length < 8) pushName(n);
+  }
+  return out.slice(0, 8).join('|');
+}
 
 function buildQuickItems(extra = []) {
   const seen = new Set(), out = [];
@@ -1324,7 +1436,7 @@ function renderSpotlight(p, spotLabel = '') {
       <div class="meta"><b>${esc(p.title)}</b><span>${esc(sub)}</span></div>
       <button class="spMoreBtn" data-act="spotMenu" data-id="${esc(p.id)}" aria-label="Mehr">${ic('moreV')}</button>
     </div>
-    <p class="spSpotDesc">Ausgewählte Tracks aus ${esc(p.title)} – direkt starten oder in deiner Mediathek speichern.</p>
+    <p class="spSpotDesc">${spotLabel && genre === 'Alle' ? `${esc(spotLabel)} – ` : ''}Ausgewählte Tracks aus ${esc(p.title)} – direkt starten oder in deiner Mediathek speichern.</p>
     <div class="spSpotFoot">
       <button class="spSpotPill" data-act="enqueuePlNow" data-id="${esc(p.id)}">${ic('queue')}Zur Queue</button>
       <div class="spSpotR">
@@ -1356,13 +1468,24 @@ function paintHomeRecent(preserveScroll = false) {
 }
 
 function renderHome() {
-  $('chips').innerHTML = ['Alle', ...GENRES.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  const seq = ++homeRenderSeq;
+  const expectedGenre = genre;
+  const taste = buildTasteProfile();
+  lastHomeTasteSig = getTasteSignature();
+  const orderedGenres = taste.rankedGenres;
+  $('chips').innerHTML = ['Alle', ...orderedGenres.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
   homeObs?.disconnect();
   lastHomeExtra = [];
-  const shown = genre === 'Alle' ? GENRES : GENRES.filter(g => g.n === genre);
+  const shown = genre === 'Alle' ? orderedGenres : orderedGenres.filter(g => g.n === genre);
   if (db.recent.length) lists.recent = db.recent;
+
   let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
-  html += section('Beliebte Künstler', `<div class="scroller" id="homeArtists">${'<div class="circle"><div class="skel" style="height:112px;border-radius:50%"></div></div>'.repeat(4)}</div>`);
+  if (genre === 'Alle' && taste.hasPersonalization) {
+    html += `<div id="homeForYouSlot">${section('Für dich empfohlen', tileSkel(3))}</div>`;
+    if (taste.seedTrack) html += `<div id="homeMixSlot">${section(`Mix zu „${taste.seedTrack.title}“`, tileSkel(3))}</div>`;
+    if (taste.seedArtist) html += `<div id="homeMoreArtistSlot"></div>`;
+  }
+  html += section(genre === 'Alle' && taste.hasPersonalization ? 'Künstler für dich' : 'Beliebte Künstler', `<div class="scroller" id="homeArtists">${'<div class="circle"><div class="skel" style="height:112px;border-radius:50%"></div></div>'.repeat(4)}</div>`);
   html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
     genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="openGenre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
@@ -1370,40 +1493,148 @@ function renderHome() {
 
   let spotTarget = shown[0];
   if (genre === 'Alle') {
-    let lastG = '';
-    try { lastG = localStorage.getItem('youfy_last_spot_g') || ''; } catch (_) {}
-    const spotPool = [...GENRES, ...SEARCH_CATS];
-    spotTarget = pickDifferent(spotPool, lastG, x => x.n) || shown[0];
-    try { localStorage.setItem('youfy_last_spot_g', spotTarget.n); } catch (_) {}
+    if (taste.hasPersonalization) {
+      const topPool = taste.rankedGenres.slice(0, 3);
+      let lastG = '';
+      try { lastG = localStorage.getItem('youfy_last_spot_g') || ''; } catch (_) {}
+      spotTarget = pickDifferent(topPool, lastG, x => x.n) || shown[0];
+      try { localStorage.setItem('youfy_last_spot_g', spotTarget.n); } catch (_) {}
+    } else {
+      let lastG = '';
+      try { lastG = localStorage.getItem('youfy_last_spot_g') || ''; } catch (_) {}
+      spotTarget = pickDifferent([...GENRES, ...SEARCH_CATS], lastG, x => x.n) || shown[0];
+      try { localStorage.setItem('youfy_last_spot_g', spotTarget.n); } catch (_) {}
+    }
   }
-  homeArtists(spotTarget);
-  // Kategorien erst laden, wenn sie in Sichtweite kommen
-  homeObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { homeObs.unobserve(e.target); loadGenre(e.target); } }), { root: $('v-home'), rootMargin: '300px' });
+  homeArtists(spotTarget, taste, seq, expectedGenre);
+  if (genre === 'Alle' && taste.hasPersonalization && taste.seedTrack) {
+    loadPersonalizedMix(taste, seq, expectedGenre);
+  }
+  homeObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { homeObs.unobserve(e.target); loadGenre(e.target, seq, expectedGenre); } }), { root: $('v-home'), rootMargin: '300px' });
   $('homeBody').querySelectorAll('[data-genre]').forEach(el => homeObs.observe(el));
 }
-async function homeArtists(g) {
-  const box = $('homeArtists');
-  const names = genre === 'Alle' ? 'Eminem|Daft Punk|The Weeknd|Linkin Park|NF|Tiësto|Apache 207|Billie Eilish' : g.a;
+
+async function loadPersonalizedMix(taste, seq, expectedGenre) {
+  const slot = $('homeMixSlot');
+  if (!slot || !taste.seedTrack?.id) return;
   try {
-    const d = await api({ mode:'home', q:g.q, artists:names });
-    if (box.isConnected) {
-      box.innerHTML = d.artists.map(circle).join('') || '<p class="hint">Keine Künstler gefunden.</p>';
-      lastHomeExtra = [...d.playlists, ...d.artists];
-      const qBox = $('homeQuick');
-      if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
-      if (d.playlists?.length && !$('homeSpot')?.firstChild) {
-        let lastId = '';
-        try { lastId = localStorage.getItem('youfy_last_spot_id') || ''; } catch (_) {}
-        const spot = pickDifferent(d.playlists, lastId, p => p.id);
-        if (spot) renderSpotlight(spot, g.n);
+    const d = await api({ mode:'radio', id: taste.seedTrack.id });
+    if (seq !== homeRenderSeq || genre !== expectedGenre || !slot.isConnected) return;
+    const mix = (d.tracks || []).filter(t => t.id !== taste.seedTrack.id).slice(0, 12);
+    if (!mix.length) { slot.innerHTML = ''; return; }
+    lists.homeMix = mix;
+    homeMixLabel = `Mix zu „${taste.seedTrack.title}“`;
+    slot.innerHTML = section(
+      homeMixLabel,
+      `<div class="scroller">${mix.map((t, i) => `<button class="spTile" data-act="playList" data-list="homeMix" data-i="${i}">${img(t.cover)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`,
+      `<button class="link" style="color:#1ed760" data-act="playAll" data-list="homeMix">Abspielen</button>`
+    );
+  } catch (_) {
+    if (seq === homeRenderSeq && slot.isConnected) slot.innerHTML = '';
+  }
+}
+
+async function homeArtists(g, taste, seq, expectedGenre) {
+  const box = $('homeArtists');
+  const isPersonal = expectedGenre === 'Alle' && taste?.hasPersonalization;
+  const names = buildHomeArtistNames(taste, expectedGenre === 'Alle' ? null : g);
+  const mainQ = isPersonal
+    ? (taste.seedArtist ? `${taste.seedArtist.name} mix` : (taste.topGenre?.q || g.q))
+    : g.q;
+  const subQ = isPersonal
+    ? (taste.secondArtist ? `${taste.secondArtist.name} playlist` : (taste.topGenre && taste.topGenre.q !== mainQ ? taste.topGenre.q : ''))
+    : '';
+  try {
+    const [d, dSub] = await Promise.all([
+      api({ mode:'home', q: mainQ, artists: names }),
+      subQ ? api({ mode:'home', q: subQ }).catch(() => null) : Promise.resolve(null)
+    ]);
+    if (seq !== homeRenderSeq || genre !== expectedGenre || !box.isConnected) return;
+
+    let artists = d.artists || [];
+    const mergeUnique = (arr, keyFn) => {
+      const out = [], seen = new Set();
+      for (const item of arr) {
+        if (!item?.id) continue;
+        const k = keyFn(item);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(item);
+      }
+      return out;
+    };
+
+    const allPl = mergeUnique([...(d.playlists || []), ...(dSub?.playlists || [])], x => x.id);
+    const savedIds = new Set(db.saved.map(p => p.id));
+    const freshPl = allPl.filter(p => !savedIds.has(p.id));
+    const spotPool = freshPl.length ? freshPl : allPl;
+
+    let spotId = '';
+    if (spotPool.length && !$('homeSpot')?.firstChild) {
+      let lastId = '';
+      try { lastId = localStorage.getItem('youfy_last_spot_id') || ''; } catch (_) {}
+      const spot = pickDifferent(spotPool, lastId, p => p.id);
+      if (spot) {
+        spotId = spot.id;
+        const spotCtx = isPersonal
+          ? (taste.seedArtist ? `Basierend auf ${taste.seedArtist.name}` : `Für dich · ${taste.topGenre?.n || g.n}`)
+          : g.n;
+        renderSpotlight(spot, spotCtx);
       }
     }
-  } catch (e) { if (box.isConnected) box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+
+    const forYouSlot = $('homeForYouSlot');
+    const forYouList = spotPool.filter(p => p.id !== spotId).slice(0, 10);
+    if (forYouSlot && isPersonal) {
+      forYouSlot.innerHTML = forYouList.length
+        ? section('Für dich empfohlen', `<div class="scroller">${forYouList.map(tile).join('')}</div>`)
+        : '';
+    }
+
+    box.innerHTML = artists.map(circle).join('') || '<p class="hint">Keine Künstler gefunden.</p>';
+    lastHomeExtra = [...forYouList, ...artists];
+    const qBox = $('homeQuick');
+    if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
+
+    if (isPersonal && taste.seedArtist) {
+      const seedName = taste.seedArtist.name.toLowerCase();
+      const matchedArtist = taste.seedArtist.id
+        ? { id: taste.seedArtist.id }
+        : (artists.find(a => a.name?.toLowerCase() === seedName || a.name?.toLowerCase().includes(seedName)) || artists[0]);
+      if (matchedArtist?.id) {
+        api({ mode:'artist', id: matchedArtist.id }).then(ad => {
+          if (seq !== homeRenderSeq || genre !== expectedGenre) return;
+          if (ad?.related?.length && box.isConnected) {
+            const blended = mergeUnique([...artists.slice(0, 4), ...ad.related, ...artists.slice(4)], x => x.id).slice(0, 10);
+            box.innerHTML = blended.map(circle).join('');
+            lastHomeExtra = [...forYouList, ...blended];
+            if ($('homeQuick')) $('homeQuick').innerHTML = buildQuickItems(lastHomeExtra);
+          }
+          const moreSlot = $('homeMoreArtistSlot');
+          if (moreSlot) {
+            const shownIds = new Set([spotId, ...forYouList.map(x => x.id)]);
+            const moreCards = mergeUnique([...(ad?.albums || []), ...(d.playlists || [])], x => x.id)
+              .filter(x => !shownIds.has(x.id))
+              .slice(0, 8);
+            moreSlot.innerHTML = moreCards.length >= 2
+              ? section(`Mehr wie ${taste.seedArtist.name}`, `<div class="scroller">${moreCards.map(tile).join('')}</div>`,
+                  `<button class="link" style="color:#a7a7b0" data-act="artist" data-id="${esc(matchedArtist.id)}">Zum Künstler</button>`)
+              : '';
+          }
+        }).catch(() => {});
+      }
+    }
+  } catch (e) {
+    if (seq !== homeRenderSeq) return;
+    if (box.isConnected) box.innerHTML = `<p class="hint">${esc(e.message)}</p>`;
+    if ($('homeForYouSlot') && isPersonal) $('homeForYouSlot').innerHTML = '';
+  }
 }
-async function loadGenre(el) {
+async function loadGenre(el, seq = homeRenderSeq, expectedGenre = genre) {
   const g = GENRES.find(x => x.n === el.dataset.genre);
   try {
     const d = await api({ mode:'home', q:g.q });
+    if (seq !== homeRenderSeq || genre !== expectedGenre || !el.isConnected) return;
     el.innerHTML = d.playlists.length
       ? (genre === 'Alle'
         ? `<div class="scroller">${d.playlists.slice(0, 8).map(tile).join('')}</div>`
@@ -1420,7 +1651,7 @@ async function loadGenre(el) {
         if (spot) renderSpotlight(spot, g.n);
       }
     }
-  } catch (e) { el.innerHTML = errBox(e, 'reloadHome'); }
+  } catch (e) { if (seq === homeRenderSeq && el.isConnected) el.innerHTML = errBox(e, 'reloadHome'); }
 }
 
 /* ---------- Suche (Spotify-Design) ---------- */
@@ -1540,14 +1771,14 @@ async function doSearch(q, remember) {
   try {
     const d = await api({ mode:'search', q });
     if (seq !== searchSeq) return;
-    const artistsHtml = d.artists.length
-      ? section('Künstler*innen', d.artists.slice(0, 4).map(a => `<button class="spResArtist" data-act="artist" data-id="${esc(reg(a))}">
+    const artistsHtml = (d.artists || []).length
+      ? section('Künstler*innen', d.artists.slice(0, 6).map(a => `<button class="spResArtist" data-act="artist" data-id="${esc(reg(a))}">
           ${img(a.cover)}
           <div class="meta"><div class="spResVerified"><b>${esc(a.name)}</b>${ic('verified')}</div><span>Künstler*in</span></div>
         </button>`).join(''))
       : '';
-    const tracksHtml = d.tracks.length ? section('Songs', spTrackList(d.tracks, 'search')) : '';
-    const plHtml = d.playlists.length
+    const tracksHtml = (d.tracks || []).length ? section('Songs', spTrackList(d.tracks, 'search')) : '';
+    const plHtml = (d.playlists || []).length
       ? section('Playlists', d.playlists.map(p => `<button class="spLibRow" data-act="playlist" data-id="${esc(reg(p))}">
           <span class="spLibArt">${img(p.cover)}</span>
           <div class="meta"><b>${esc(p.title)}</b><div class="spLibSub"><span>Playlist · ${esc(p.subtitle || 'Youfy')}</span></div></div>
@@ -3238,7 +3469,7 @@ function insert(t, next_) {
   renderQueue(); toast(next_ ? 'Kommt als Nächstes' : 'Zur Queue hinzugefügt');
 }
 const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data?.title || $('detailBody').querySelector('h1')?.textContent || 'Playlist')
-  : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
+  : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
 const srcOf = name => name === 'detail' && detail
   ? { type: detail.type, id: detail.id, ...(detail.type === 'shared' && detail.data ? { data: detail.data } : {}) }
   : name === 'liked' ? { type: 'liked', id: 'liked' }
@@ -3246,10 +3477,10 @@ const srcOf = name => name === 'detail' && detail
   : null;
 
 const A = {
-  genre: e => { genre = e.dataset.name; renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
-  openGenre: e => openDetail('genre', e.dataset.name),
+  genre: e => { genre = e.dataset.name; bumpGenreHit(genre); renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
+  openGenre: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
   reloadHome: () => renderHome(),
-  browse: e => openDetail('genre', e.dataset.name),
+  browse: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
   lib: e => { libTab = (libTab === e.dataset.name && libTab !== 'Alle') ? 'Alle' : e.dataset.name; renderLibrary(); },
   toggleLibView: () => { libView = libView === 'list' ? 'grid' : 'list'; localStorage.setItem('youfy.libView', libView); renderLibrary(); },
   toggleLibSort: () => { libSort = libSort === 'recent' ? 'alpha' : 'recent'; localStorage.setItem('youfy.libSort', libSort); renderLibrary(); },
@@ -4093,6 +4324,7 @@ function setTab(name) {
   tab = name; mark(name);
   const applyTab = () => {
     TABS.forEach(t => $('v-' + t).classList.toggle('on', t === name));
+    if (name === 'home' && getTasteSignature() !== lastHomeTasteSig) renderHome();
     if (name === 'library') renderLibrary();
     if (name === 'queue') renderQueue();
     if (name === 'search' && !$('q').value.trim()) searchIdle();
@@ -4320,7 +4552,8 @@ window.__youfyAppBridge = {
     modes();
     refresh();
     const nextHomeSig = JSON.stringify([db.own.length, db.saved.length, db.follows.length, db.recent.slice(0, 12).map(x => x.id)]);
-    if (prevHomeSig !== nextHomeSig) paintHomeRecent(true);
+    if (getTasteSignature() !== lastHomeTasteSig) renderHome();
+    else if (prevHomeSig !== nextHomeSig) paintHomeRecent(true);
     if ($('v-settings').classList.contains('on')) renderSettings();
   },
   mergeRemoteState: (remote) => {
@@ -4360,7 +4593,8 @@ window.__youfyAppBridge = {
     applyRuntimeSettings();
     modes();
     refresh();
-    paintHomeRecent(true);
+    if (getTasteSignature() !== lastHomeTasteSig) renderHome();
+    else paintHomeRecent(true);
     if ($('v-settings').classList.contains('on')) renderSettings();
     return { changedRemote };
   },
@@ -4403,7 +4637,7 @@ window.__youfyAppBridge = {
   openDrawerFriends: () => { A.openDrawer(); },
   onSignedIn: () => {
     modes(); setPlaying();
-    if ($('homeBody')?.children.length) paintHomeRecent(true);
+    if ($('homeBody')?.children.length && getTasteSignature() === lastHomeTasteSig) paintHomeRecent(true);
     else renderHome();
     renderDrawerFriends();
     renderQueue();
