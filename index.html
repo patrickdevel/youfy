@@ -4205,7 +4205,7 @@ function stopFriendsListeners() {
   window.__youfyAppBridge.setFriends([]);
 }
 
-function stopListeners() {
+function stopListeners(clearFriendModal = false) {
   clearTimeout(syncTimer);
   clearTimeout(activityTimer);
   clearTimeout(activityRetryTimer);
@@ -4216,9 +4216,11 @@ function stopListeners() {
   if (unsubRequests) { unsubRequests(); unsubRequests = null; }
   stopFriendsListeners();
   $('loginAlertModal').hidden = true;
-  $('friendReqModal').hidden = true;
   currentAlertReqId = null;
-  pendingFriendReq = null;
+  if (clearFriendModal) {
+    $('friendReqModal').hidden = true;
+    pendingFriendReq = null;
+  }
 }
 
 async function ensureAnonUser() {
@@ -4700,7 +4702,7 @@ async function completeLogin(accountId, username, displayName, cleanupReqId = ''
 async function logout() {
   const acc = currentAccount;
   const uid = auth.currentUser?.uid;
-  stopListeners();
+  stopListeners(true);
   if (acc && uid) {
     try {
       await updateDoc(doc(fsDb, 'activity', acc.accountId), { playing: false, updatedAt: serverTimestamp() });
