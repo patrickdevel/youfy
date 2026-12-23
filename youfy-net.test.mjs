@@ -88,3 +88,49 @@ test('filterOfflinePlayable keeps only deduplicated tracks with cached audio sor
   assert.equal(offlineOnly[0].hasCover, true);
   assert.equal(offlineOnly[1].id, 'audioOld');
 });
+
+test('probe treats HTTP 404 (via fallback) and HTTP 503 as online rather than false offline', async () => {
+  const origFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('/api/health')) return { ok: false, status: 404, json: async () => ({}) };
+      if (String(url).includes('/icon.svg')) return { ok: true, status: 200, json: async () => ({}) };
+      throw new Error('unexpected url: ' + url);
+    };
+    const st404 = await YoufyNet.probe();
+    assert.equal(st404.status, 'online');
+
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+    const st503 = await YoufyNet.probe();
+    assert.equal(st503.status, 'online');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('probe treats AbortError timeout while online as slow rather than offline and requires two consecutive transport failures', async () => {
+  const origFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => {
+      const e = new Error('The operation was aborted.');
+      e.name = 'AbortError';
+      throw e;
+    };
+    const stSlow = await YoufyNet.probe();
+    assert.equal(stSlow.status, 'slow');
+
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    const stFirstFail = await YoufyNet.probe();
+    assert.notEqual(stFirstFail.status, 'offline');
+    const stSecondFail = await YoufyNet.probe();
+    assert.equal(stSecondFail.status, 'offline');
+
+    // Recovery back to online
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, streamEnabled: false }) });
+    const stBack = await YoufyNet.probe();
+    assert.equal(stBack.status, 'online');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+

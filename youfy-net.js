@@ -61,6 +61,7 @@
   let timerId = 0;
   let started = false;
   let probing = false;
+  let consecutiveFailures = 0;
 
   function emitIfChanged(next) {
     const changed = next.status !== state.status || next.label !== state.label;
@@ -94,10 +95,13 @@
     emitIfChanged(next);
   }
 
-  function scheduleNext() {
+  function scheduleNext(customDelayMs = 0) {
     clearTimeout(timerId);
     if (!started || typeof setTimeout === 'undefined') return;
-    const delay = state.status === 'online' ? 10000 : 3500;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const delay = customDelayMs > 0
+      ? customDelayMs
+      : (state.status === 'online' ? 30000 : state.status === 'slow' ? 8000 : 5000);
     timerId = setTimeout(() => {
       if (typeof document !== 'undefined' && document.hidden) {
         scheduleNext();
@@ -107,53 +111,86 @@
     }, delay);
   }
 
-  async function probe() {
-    if (typeof fetch !== 'function') return getState();
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      state.lastPingOk = false;
-      state.lastPingMs = null;
-      evaluateNow();
-      scheduleNext();
-      return getState();
-    }
-    if (probing) return getState();
-    probing = true;
+  async function timedFetch(url, timeoutMs) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = ctrl ? setTimeout(() => ctrl.abort(), 3500) : 0;
+    const timeout = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
     const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
     try {
-      const res = await fetch('/api/health?t=' + Date.now(), {
+      const res = await fetch(url, {
         cache: 'no-store',
         signal: ctrl ? ctrl.signal : undefined,
       });
       clearTimeout(timeout);
       const elapsed = Math.max(1, (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0);
-      if (res.ok) {
-        const d = await res.json().catch(() => null);
-        if (d && typeof d.streamEnabled === 'boolean') state.streamEnabled = d.streamEnabled;
-        state.lastPingOk = true;
-        state.lastPingMs = elapsed;
-        if (elapsed < 900) {
-          state.lastApiLatencyMs = 0;
-        }
-      } else {
-        state.lastPingOk = false;
-        state.lastPingMs = null;
-      }
+      return { ok: true, res, elapsed, aborted: false };
     } catch (err) {
       clearTimeout(timeout);
-      const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
-      if (err && err.name === 'AbortError' && online) {
+      return { ok: false, err, aborted: Boolean(err && err.name === 'AbortError') };
+    }
+  }
+
+  async function probe() {
+    if (typeof fetch !== 'function') return getState();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      consecutiveFailures = 2;
+      state.lastPingOk = false;
+      state.lastPingMs = null;
+      evaluateNow();
+      return getState();
+    }
+    if (probing) return getState();
+    probing = true;
+    let retryQuick = false;
+    try {
+      let attempt = await timedFetch('/api/health?t=' + Date.now(), 5000);
+      if (attempt.ok && attempt.res) {
+        if (attempt.res.ok) {
+          const d = await attempt.res.json().catch(() => null);
+          if (d && typeof d.streamEnabled === 'boolean') state.streamEnabled = d.streamEnabled;
+        } else if (attempt.res.status === 404 || attempt.res.status === 405) {
+          const alt = await timedFetch('/icon.svg?t=' + Date.now(), 4000);
+          if (alt.ok) attempt = alt;
+        }
+        // Any HTTP response confirms network reachability
+        consecutiveFailures = 0;
         state.lastPingOk = true;
-        state.lastPingMs = 3500;
+        state.lastPingMs = attempt.elapsed;
+        if (attempt.elapsed < 900) {
+          state.lastApiLatencyMs = 0;
+        }
+      } else if (attempt.aborted && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        consecutiveFailures = 0;
+        state.lastPingOk = true;
+        state.lastPingMs = 5000;
       } else {
-        state.lastPingOk = false;
-        state.lastPingMs = null;
+        // Fallback probe before counting a transport failure
+        const alt = await timedFetch('/icon.svg?t=' + Date.now(), 4000);
+        if (alt.ok) {
+          consecutiveFailures = 0;
+          state.lastPingOk = true;
+          state.lastPingMs = alt.elapsed;
+        } else if (alt.aborted && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          consecutiveFailures = 0;
+          state.lastPingOk = true;
+          state.lastPingMs = 4000;
+        } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          consecutiveFailures = 2;
+          state.lastPingOk = false;
+          state.lastPingMs = null;
+        } else {
+          consecutiveFailures++;
+          if (consecutiveFailures >= 2) {
+            state.lastPingOk = false;
+            state.lastPingMs = null;
+          } else {
+            retryQuick = true;
+          }
+        }
       }
     } finally {
       probing = false;
       evaluateNow();
-      scheduleNext();
+      scheduleNext(retryQuick ? 1500 : 0);
     }
     return getState();
   }
@@ -163,10 +200,13 @@
     if (!started && typeof window !== 'undefined') {
       started = true;
       window.addEventListener('online', () => {
+        consecutiveFailures = 0;
         state.lastPingOk = true;
+        evaluateNow();
         probe();
       });
       window.addEventListener('offline', () => {
+        consecutiveFailures = 2;
         state.lastPingOk = false;
         state.lastPingMs = null;
         evaluateNow();
@@ -195,6 +235,7 @@
   function reportApiTiming(ms) {
     const val = Number(ms);
     if (!Number.isFinite(val) || val < 0) return;
+    consecutiveFailures = 0;
     state.lastPingOk = true;
     state.lastApiLatencyMs = val;
     state.lastApiAt = Date.now();
@@ -202,10 +243,15 @@
   }
 
   function reportNetworkError() {
-    state.lastPingOk = false;
-    state.lastPingMs = null;
-    evaluateNow();
-    scheduleNext();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      consecutiveFailures = 2;
+      state.lastPingOk = false;
+      state.lastPingMs = null;
+      evaluateNow();
+      return;
+    }
+    // Verify with health probe instead of assuming offline from a single API error
+    probe();
   }
 
   function getState() {
