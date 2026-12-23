@@ -61,18 +61,6 @@ test('classifyConnection flags slow API timings and recovers when healthy fast p
   );
 });
 
-test('formatOfflineBackupMeta produces expected card metadata and count', () => {
-  const meta1 = YoufyNet.formatOfflineBackupMeta([{ id: 'a' }]);
-  assert.equal(meta1.heading, 'Kein Internet? Keine Panik.');
-  assert.equal(meta1.title, 'Offline-Backup');
-  assert.equal(meta1.count, 1);
-  assert.equal(meta1.countText, '1 Song');
-
-  const meta3 = YoufyNet.formatOfflineBackupMeta([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
-  assert.equal(meta3.count, 3);
-  assert.equal(meta3.countText, '3 Songs');
-});
-
 test('filterOfflinePlayable keeps only deduplicated tracks with cached audio sorted newest-first', () => {
   const records = [
     { id: 'metaOnly', track: { id: 'metaOnly', title: 'Only Meta', artist: 'A' }, lastAccess: 900 },

@@ -36,17 +36,6 @@
     return { status: 'online', label: LABELS.online };
   }
 
-  function formatOfflineBackupMeta(tracks = []) {
-    const count = Array.isArray(tracks) ? tracks.length : 0;
-    return {
-      heading: 'Kein Internet? Keine Panik.',
-      title: 'Offline-Backup',
-      description: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
-      count,
-      countText: `${count} ${count === 1 ? 'Song' : 'Songs'}`,
-    };
-  }
-
   const state = {
     status: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online',
     label: typeof navigator !== 'undefined' && navigator.onLine === false ? LABELS.offline : '',
@@ -265,7 +254,6 @@
   const api = {
     LABELS,
     classifyConnection,
-    formatOfflineBackupMeta,
     startMonitor,
     probe,
     reportApiTiming,

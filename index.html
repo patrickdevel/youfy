@@ -799,33 +799,6 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 @keyframes youfyPlaySpin{to{transform:rotate(360deg)}}
 [data-play].is-loading svg,.pcPlayMain.is-loading svg{animation:youfyPlaySpin .82s linear infinite;transform-origin:center}
 
-/* Offline-Backup Home Card & Art */
-.spOfflineSec{margin:14px 0 4px;animation:offIn .34s var(--ease)}
-@keyframes offIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-.spOfflineHeading{font-size:22px;font-weight:850;letter-spacing:-.4px;color:#fff;margin-bottom:12px}
-.spOfflineCard{display:grid;grid-template-columns:150px minmax(0,1fr);border-radius:12px;background:#1c1c21;overflow:hidden;border:1px solid rgba(255,255,255,.06);box-shadow:0 10px 26px rgba(0,0,0,.38);cursor:pointer;transition:background .16s,transform .15s}
-.spOfflineCard:active{transform:scale(.985);background:#25252b}
-.spOfflineArt{position:relative;aspect-ratio:1;width:100%;height:100%;background:linear-gradient(155deg,#0c2666 0%,#0b1e54 58%,#08143b 100%);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden;user-select:none}
-.spOfflineArtLogo{position:absolute;top:10px;left:10px;width:16px;height:16px;border-radius:50%;opacity:.92;background:transparent!important}
-.spOfflineArtSvg{width:76%;height:76%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
-.spOfflineArtLbl{position:absolute;left:11px;right:10px;bottom:10px;font-size:16px;font-weight:850;letter-spacing:-.35px;color:#fff;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.45)}
-.spOfflineBody{display:flex;flex-direction:column;padding:14px 14px 12px 15px;min-width:0}
-.spOfflineBody b{font-size:16px;font-weight:800;color:#fff;line-height:1.2}
-.spOfflineBody p{font-size:13px;line-height:1.38;color:#a9a9b3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.spOfflineFoot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
-.spOfflineSave{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#b8b8c2;transition:color .15s,transform .15s}
-.spOfflineSave:active{transform:scale(.88)}
-.spOfflineSave.saved{color:#1ed760}
-.spOfflineSave svg{width:26px;height:26px}
-.spOfflinePlay{width:38px;height:38px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .14s}
-.spOfflinePlay:active{transform:scale(.9)}
-.spOfflinePlay svg{width:19px;height:19px}
-.spOfflineHero{background:linear-gradient(160deg,#12358c 0%,#0b215c 54%,var(--bg) 100%)}
-.spOfflineHero::after{display:none}
-.spOfflineHeroBox{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:136px;height:136px;border-radius:16px;overflow:hidden;box-shadow:0 18px 46px rgba(0,0,0,.48);pointer-events:none}
-.spOfflineLibIcon{width:100%;height:100%;background:linear-gradient(155deg,#0c2666 0%,#09163e 100%);display:grid;place-items:center;padding:16%}
-.spOfflineLibIcon svg{width:100%;height:100%}
-
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -1545,74 +1518,6 @@ function paintHomeRecent(preserveScroll = false) {
   if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
 }
 
-const OFFLINE_SAVE_KEY = 'youfy.offlineSaved';
-const isOfflineBackupSaved = () => { try { return localStorage.getItem(OFFLINE_SAVE_KEY) === '1'; } catch (_) { return false; } };
-function setOfflineBackupSaved(v) { try { localStorage.setItem(OFFLINE_SAVE_KEY, v ? '1' : '0'); } catch (_) {} }
-let cachedOfflineTracks = [];
-async function refreshOfflineTracksCache() {
-  try {
-    cachedOfflineTracks = (await window.YoufyCache?.getOfflineTracks?.({ audioOnly: false })) || [];
-    cachedOfflineTracks.forEach(reg);
-  } catch (_) {
-    cachedOfflineTracks = [];
-  }
-  return cachedOfflineTracks;
-}
-function offlineLogoSvg() {
-  return `<svg class="spOfflineArtSvg" viewBox="0 0 120 120" aria-hidden="true">
-    <defs>
-      <linearGradient id="youfyOffGrad" x1="12%" y1="18%" x2="90%" y2="85%">
-        <stop offset="0%" stop-color="#f2ff00"/>
-        <stop offset="48%" stop-color="#19f58f"/>
-        <stop offset="100%" stop-color="#00e1ff"/>
-      </linearGradient>
-    </defs>
-    <path d="M56 18L34 55C27 67 31 82 43 89C55 96 70 92 77 80L94 51L78 41L62 69C59 74 52 76 47 73C42 70 40 63 43 58L71 11Z" fill="url(#youfyOffGrad)" stroke="none"/>
-    <path d="M64 102L86 65C93 53 89 38 77 31C65 24 50 28 43 40L26 69L42 79L58 51C61 46 68 44 73 47C78 50 80 57 77 62L49 109Z" fill="url(#youfyOffGrad)" stroke="none"/>
-    <path d="M61 24L47 48M73 72L59 96" stroke="#0b1e54" stroke-width="5.5" stroke-linecap="round"/>
-  </svg>`;
-}
-function buildOfflineHomeHtml(tracks = cachedOfflineTracks) {
-  const isOff = window.YoufyNet?.isOffline?.();
-  if (!isOff) return '';
-  lists.offlineBackup = tracks;
-  const saved = isOfflineBackupSaved();
-  const meta = window.YoufyNet?.formatOfflineBackupMeta?.(tracks) || {
-    heading: 'Kein Internet? Keine Panik.',
-    title: 'Offline-Backup',
-    description: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
-  };
-  return `<div class="spOfflineSec">
-    <h2 class="spOfflineHeading">${esc(meta.heading)}</h2>
-    <div class="spOfflineCard" role="button" tabindex="0" data-act="openOfflineBackup" aria-label="Offline-Backup öffnen">
-      <div class="spOfflineArt">
-        <img class="spOfflineArtLogo" src="icon.svg" alt="">
-        ${offlineLogoSvg()}
-        <span class="spOfflineArtLbl">${esc(meta.title)}</span>
-      </div>
-      <div class="spOfflineBody">
-        <b>${esc(meta.title)}</b>
-        <p>${esc(meta.description)}</p>
-        <div class="spOfflineFoot">
-          <button type="button" class="spOfflineSave${saved ? ' saved' : ''}" data-act="toggleOfflineBackupSave" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
-          <button type="button" class="spOfflinePlay" data-act="playOfflineBackup" aria-label="Abspielen">${ic('play')}</button>
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-async function paintHomeOfflineSlot() {
-  const slot = $('homeOfflineSlot');
-  if (!slot) return;
-  if (!window.YoufyNet?.isOffline?.()) {
-    slot.innerHTML = '';
-    return;
-  }
-  await refreshOfflineTracksCache();
-  if (!$('homeOfflineSlot')?.isConnected) return;
-  $('homeOfflineSlot').innerHTML = buildOfflineHomeHtml(cachedOfflineTracks);
-}
-
 let homeOfflineLoadedWhenOnline = true;
 function renderHome() {
   const seq = ++homeRenderSeq;
@@ -1627,7 +1532,7 @@ function renderHome() {
   if (db.recent.length) lists.recent = db.recent;
   homeOfflineLoadedWhenOnline = !window.YoufyNet?.isOffline?.();
 
-  let html = `<div id="homeOfflineSlot">${buildOfflineHomeHtml()}</div><div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
+  let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
   if (genre === 'Alle' && taste.hasPersonalization) {
     html += `<div id="homeForYouSlot">${section('Für dich empfohlen', tileSkel(3))}</div>`;
     if (taste.seedTrack) html += `<div id="homeMixSlot">${section(`Mix zu „${taste.seedTrack.title}“`, tileSkel(3))}</div>`;
@@ -1637,7 +1542,6 @@ function renderHome() {
   html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
     genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="openGenre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
-  paintHomeOfflineSlot();
   paintHomeRecent(false);
 
   let spotTarget = shown[0];
@@ -1973,16 +1877,6 @@ function renderLibrary() {
       act: 'openLiked',
       data: ''
     });
-    if (isOfflineBackupSaved() || window.YoufyNet?.isOffline?.()) {
-      entries.push({
-        playing: active && playSrc?.type === 'offline',
-        title: 'Offline-Backup',
-        sub: `Playlist · ${cachedOfflineTracks.length} ${cachedOfflineTracks.length === 1 ? 'Song' : 'Songs'}`,
-        offlineArt: true,
-        act: 'openOfflineBackup',
-        data: ''
-      });
-    }
     for (const p of db.own) {
       entries.push({
         playing: active && playSrc?.type === 'own' && playSrc?.id === p.id,
@@ -2025,7 +1919,7 @@ function renderLibrary() {
     <button class="spLibSort" data-act="toggleLibSort">${ic('sort')}<span>${libSort === 'recent' ? 'Zuletzt' : 'A–Z'}</span></button>
     <button class="spLibViewBtn" data-act="toggleLibView" aria-label="Ansicht wechseln">${ic(libView === 'list' ? 'grid' : 'list')}</button>
   </div>`;
-  const artHtml = x => `<span class="spLibArt${x.round ? ' round' : ''}">${x.heart ? `<span class="spLibHeart">${ic('heart')}</span>` : x.offlineArt ? `<span class="spOfflineLibIcon">${offlineLogoSvg()}</span>` : (x.cover ? img(x.cover) : `<span class="spLibEmpty">${ic('music')}</span>`)}</span>`;
+  const artHtml = x => `<span class="spLibArt${x.round ? ' round' : ''}">${x.heart ? `<span class="spLibHeart">${ic('heart')}</span>` : (x.cover ? img(x.cover) : `<span class="spLibEmpty">${ic('music')}</span>`)}</span>`;
   const subHtml = x => `<div class="spLibSub">${x.pinned ? `<span class="spPin">${ic('pin')}</span>` : ''}<span>${esc(x.sub)}</span></div>`;
 
   const body = libView === 'grid'
@@ -2064,7 +1958,6 @@ function swapScreen(fn) {
 }
 function detailReq(type, id) {
   if (type === 'own' || type === 'liked' || type === 'shared') return null;
-  if (type === 'offline') return refreshOfflineTracksCache().then(tracks => ({ title: 'Offline-Backup', tracks }));
   if (type === 'genre') {
     const g = findGenre(id);
     return api({ mode:'home', q:g.q, artists:g.a });
@@ -2105,9 +1998,6 @@ function openDetail(type, id, replace) {
       if (p) { me.data = p; paintDetailView(); }
     } else if (type === 'liked') {
       me.data = { name:'Lieblingssongs', tracks: db.liked };
-      paintDetailView();
-    } else if (type === 'offline') {
-      me.data = { title:'Offline-Backup', tracks: cachedOfflineTracks };
       paintDetailView();
     } else if (me.data) {
       paintDetailView();
@@ -2292,44 +2182,6 @@ function paintDetailView() {
     return;
   }
 
-  if (me.type === 'offline') {
-    const offTracks = d.tracks || cachedOfflineTracks || [];
-    const audioReadyCount = offTracks.filter(t => t.hasAudio).length;
-    const statsLabel = !offTracks.length
-      ? '0 Songs'
-      : audioReadyCount === offTracks.length
-        ? `${offTracks.length} ${offTracks.length === 1 ? 'Song' : 'Songs'} · Offline abspielbar`
-        : audioReadyCount > 0
-          ? `${audioReadyCount} offline abspielbar · ${offTracks.length} im Cache`
-          : `${offTracks.length} Songs im Cache · Offline-Audio nur mit Server-Stream`;
-    const saved = isOfflineBackupSaved();
-    $('spTopTitle').textContent = 'Offline-Backup';
-    lists.detail = offTracks;
-    box.innerHTML = `<div class="spHero spOfflineHero"><span class="spOfflineHeroBox"><span class="spOfflineArt" style="width:100%;height:100%"><img class="spOfflineArtLogo" src="icon.svg" alt="">${offlineLogoSvg()}</span></span><div><h1>Offline-Backup</h1></div></div>
-      <div class="spMeta">
-        <p class="spDesc">Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.</p>
-        <div class="spCreator"><img src="icon.svg" alt=""><span>Youfy · Zwischenspeicher</span></div>
-        <div class="spStats">${esc(statsLabel)}</div>
-      </div>
-      <div class="spActions">
-        <div class="spActL">
-          <span class="spThumb" style="width:30px;height:38px;border-radius:5px;overflow:hidden"><span class="spOfflineLibIcon">${offlineLogoSvg()}</span></span>
-          <button class="spIconBtn${saved ? ' saved' : ''}" data-act="toggleOfflineBackupSave" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
-          <button class="spIconBtn" data-act="detailMenu" aria-label="Mehr">${ic('moreV')}</button>
-        </div>
-        <div class="spActR">
-          <button class="spIconBtn${db.shuffle ? ' on' : ''}" data-act="toggleDetailShuffle" aria-label="Zufällig">${ic('shuffle')}</button>
-          <button class="spPlayFab" data-act="playDetailFab" data-list="detail" aria-label="Abspielen">${ic('play')}</button>
-        </div>
-      </div>
-      <div class="spPills">
-        <button class="spPill" data-act="enqueueAll" data-list="detail">${ic('queue')}Zur Queue</button>
-        <button class="spPill" data-act="playNextAll" data-list="detail">${ic('next')}Als Nächstes</button>
-      </div>
-      ${spTrackList(offTracks, 'detail') || '<p class="hint">Noch keine Songs für die Offline-Wiedergabe zwischengespeichert.</p>'}`;
-    return;
-  }
-
   // Playlist / Album / Geteilte Playlist
   const isShared = me.type === 'shared';
   const on = !isShared && db.saved.some(p => p.id === me.id);
@@ -2391,13 +2243,6 @@ async function renderDetail() {
   }
   if (me.type === 'liked') {
     me.data = { name:'Lieblingssongs', tracks: db.liked };
-    paintDetailView();
-    return;
-  }
-  if (me.type === 'offline') {
-    await refreshOfflineTracksCache();
-    if (detail !== me) return;
-    me.data = { title:'Offline-Backup', tracks: cachedOfflineTracks };
     paintDetailView();
     return;
   }
@@ -2890,7 +2735,7 @@ function setNowFrom(from, src) {
   const lbl = $('nowFromLabel');
   if (!lbl) return;
   lbl.textContent = src?.type === 'artist' ? 'Wiedergabe aus Künstler*in'
-    : (src?.type === 'playlist' || src?.type === 'own' || src?.type === 'liked' || src?.type === 'shared' || src?.type === 'offline') ? 'Wiedergabe aus Playlist'
+    : (src?.type === 'playlist' || src?.type === 'own' || src?.type === 'liked' || src?.type === 'shared') ? 'Wiedergabe aus Playlist'
     : src?.type === 'genre' ? 'Wiedergabe aus Genre'
     : 'Wiedergabe aus';
 }
@@ -4195,41 +4040,14 @@ function insert(t, next_) {
   renderQueue(); toast(next_ ? 'Kommt als Nächstes' : 'Zur Queue hinzugefügt');
 }
 const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data?.title || $('detailBody').querySelector('h1')?.textContent || 'Playlist')
-  : ({ search:'Suche', liked:'Lieblingssongs', offlineBackup:'Offline-Backup', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
+  : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
 const srcOf = name => name === 'detail' && detail
   ? { type: detail.type, id: detail.id, ...(detail.type === 'shared' && detail.data ? { data: detail.data } : {}) }
   : name === 'liked' ? { type: 'liked', id: 'liked' }
-  : name === 'offlineBackup' ? { type: 'offline', id: 'offline' }
   : name === 'likedArtist' && detail?.type === 'artist' ? { type: 'artist', id: detail.id }
   : null;
 
 const A = {
-  openOfflineBackup: () => openDetail('offline', 'offline'),
-  toggleOfflineBackupSave: () => {
-    const nextSaved = !isOfflineBackupSaved();
-    setOfflineBackupSaved(nextSaved);
-    paintHomeOfflineSlot();
-    if (detail?.type === 'offline' && detail.data) paintDetailView();
-    if (tab === 'library') renderLibrary();
-    toast(nextSaved ? 'Offline-Backup in Bibliothek gespeichert' : 'Offline-Backup aus Bibliothek entfernt');
-  },
-  playOfflineBackup: async () => {
-    const offTracks = await refreshOfflineTracksCache();
-    if (!offTracks.length) {
-      toast('Noch keine Songs im Zwischenspeicher.');
-      openDetail('offline', 'offline');
-      return;
-    }
-    const isOffline = Boolean(window.YoufyNet?.isOffline?.());
-    const audioReady = offTracks.filter(t => t.hasAudio);
-    const listToPlay = isOffline && audioReady.length ? audioReady : offTracks;
-    if (isOffline && !audioReady.length) {
-      toast(`${offTracks.length} Songs im Cache, aber keine Offline-Audiodateien gespeichert.`);
-      openDetail('offline', 'offline');
-      return;
-    }
-    play(listToPlay, db.shuffle ? (Math.random() * listToPlay.length | 0) : 0, 'Offline-Backup', { type: 'offline', id: 'offline' });
-  },
   genre: e => { genre = e.dataset.name; bumpGenreHit(genre); renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
   openGenre: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
   reloadHome: () => renderHome(),
@@ -4482,15 +4300,6 @@ const A = {
       return;
     }
     if (me.type === 'own') return A.listMenu({ dataset: { id: me.id } });
-    if (me.type === 'offline') {
-      const on = isOfflineBackupSaved();
-      openSheet(`<div class="spSheetHead"><span class="spThumb" style="width:48px;height:48px;border-radius:6px;overflow:hidden"><span class="spOfflineLibIcon">${offlineLogoSvg()}</span></span><div class="meta"><b>Offline-Backup</b><span>Playlist · ${(d.tracks || []).length} ${(d.tracks || []).length === 1 ? 'Song' : 'Songs'}</span></div></div>`
-        + item('toggleOfflineBackupSave', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', '', on ? 'saved' : '')
-        + item('playAll', 'play', 'Abspielen', 'data-list="detail"')
-        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
-        + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"'));
-      return;
-    }
     if (me.type === 'artist') {
       const on = db.follows.some(a => a.id === me.id);
       openSheet(`<div class="spSheetHead">${img(d.cover)}<div class="meta"><b>${esc(d.name)}</b><span>${esc(d.subscribers ? d.subscribers + ' Abonnenten' : 'Künstler')}</span></div></div>`
@@ -4556,7 +4365,7 @@ const A = {
       if (t) return gotoArtist(t);
       return;
     }
-    if (src?.type && ['playlist', 'artist', 'own', 'liked', 'genre', 'offline'].includes(src.type)) {
+    if (src?.type && ['playlist', 'artist', 'own', 'liked', 'genre'].includes(src.type)) {
       if (src.type === 'own' && !db.own.some(x => x.id === src.id)) {
         toast('Playlist existiert nicht mehr');
         return;
@@ -5701,7 +5510,6 @@ window.__youfyStartClassic = () => {
     document.body.classList.toggle('net-slow', slow);
     const bar = $('netBar');
     if (bar) bar.textContent = st.label || '';
-    paintHomeOfflineSlot();
     if (tab === 'library') renderLibrary();
     if (!off && !homeOfflineLoadedWhenOnline && tab === 'home') renderHome();
   });
