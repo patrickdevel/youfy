@@ -414,10 +414,10 @@ body.create-open #createTabBtn .tabCreateClose svg{width:22px;height:22px;stroke
 body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 
 /* Now Playing (Spotify-Design, scrollbar mit Next, LRCLIB Songtexten & Künstlerinfo) */
-#now{position:fixed;inset:0;z-index:20;background:var(--bg);
-  transform:translateY(102%);transition:transform .4s var(--ease),visibility .4s,border-radius .22s ease;visibility:hidden;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:none}
+#now{position:fixed;inset:0;z-index:20;background:var(--bg);border-radius:18px 18px 0 0;
+  transform:translate3d(0,102%,0);transition:transform .32s cubic-bezier(.22,1,.36,1),visibility .32s,border-radius .28s cubic-bezier(.22,1,.36,1);visibility:hidden;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:none;will-change:transform}
 #now::-webkit-scrollbar{display:none}
-#now.on{transform:none;visibility:visible}
+#now.on{transform:none;visibility:visible;border-radius:0}
 #nowBg{display:none}
 
 .nowSticky{position:fixed;top:0;left:0;right:0;z-index:4;min-height:70px;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 14px) max(16px,calc(50% - 224px)) 14px;
@@ -451,6 +451,8 @@ body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 .coverAnim{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
 .coverAnim.on{opacity:1}
 .coverSlide.is-empty img{opacity:0}
+@keyframes nowCoverIn{0%{opacity:0}100%{opacity:1}}
+#now.on .coverMedia{animation:nowCoverIn .22s cubic-bezier(.22,1,.36,1) .08s both}
 
 .titleRow{display:flex;align-items:center;gap:12px;margin-top:8px}
 .titleRow .meta>b{font-size:22px;font-weight:800;letter-spacing:-.35px;color:#fff;overflow:hidden;text-overflow:clip}
@@ -484,6 +486,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .nowFootBtns .iconBtn svg{width:21px;height:21px}
 
 .nowCards{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+@keyframes nowCardsIn{0%{opacity:0;transform:translate3d(0,56px,0)}100%{opacity:1;transform:none}}
+#now.on .nowCards{animation:nowCardsIn .28s cubic-bezier(.22,1,.36,1) .24s both}
 .nowCard{background:#202026;border-radius:16px;padding:16px;overflow:hidden}
 .nowCardHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .nowCardHead h3{font-size:16px;font-weight:800}
