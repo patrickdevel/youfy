@@ -87,6 +87,13 @@ test('filterOfflinePlayable keeps only deduplicated tracks with cached audio sor
   assert.equal(offlineOnly[0].hasAudio, true);
   assert.equal(offlineOnly[0].hasCover, true);
   assert.equal(offlineOnly[1].id, 'audioOld');
+
+  const allCached = YoufyCache.filterOfflinePlayable(records, { audioOnly: false });
+  assert.equal(allCached.length, 3);
+  assert.equal(allCached[0].id, 'audioNew');
+  assert.equal(allCached[1].id, 'audioOld');
+  assert.equal(allCached[2].id, 'metaOnly');
+  assert.equal(allCached[2].hasAudio, false);
 });
 
 test('probe treats HTTP 404 (via fallback) and HTTP 503 as online rather than false offline', async () => {

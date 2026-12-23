@@ -1806,7 +1806,7 @@ function setOfflineBackupSaved(v) { try { localStorage.setItem(OFFLINE_SAVE_KEY,
 let cachedOfflineTracks = [];
 async function refreshOfflineTracksCache() {
   try {
-    cachedOfflineTracks = (await window.YoufyCache?.getOfflineTracks?.({ audioOnly: true })) || [];
+    cachedOfflineTracks = (await window.YoufyCache?.getOfflineTracks?.({ audioOnly: false })) || [];
     cachedOfflineTracks.forEach(reg);
   } catch (_) {
     cachedOfflineTracks = [];
@@ -2143,9 +2143,17 @@ async function renderDetailView(type, id, sharedData = null) {
   if (type === 'offline') {
     await refreshOfflineTracksCache();
     if (navCur()?.view !== 'detail' || navCur()?.type !== 'offline') return;
+    const audioReadyCount = cachedOfflineTracks.filter(t => t.hasAudio).length;
+    const infoSuffix = !cachedOfflineTracks.length
+      ? '0 Songs'
+      : audioReadyCount === cachedOfflineTracks.length
+        ? `${cachedOfflineTracks.length} Songs · Offline abspielbar`
+        : audioReadyCount > 0
+          ? `${audioReadyCount} offline abspielbar · ${cachedOfflineTracks.length} im Cache`
+          : `${cachedOfflineTracks.length} Songs im Cache · Offline-Audio nur mit Server-Stream`;
     paint({
       title: 'Offline-Backup',
-      subtitle: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
+      subtitle: `Diese Playlist enthält zwischengespeicherte Songs. (${infoSuffix})`,
       tracks: cachedOfflineTracks
     });
     return;
@@ -2479,11 +2487,19 @@ const A = {
   playOfflineBackup: async () => {
     const offTracks = await refreshOfflineTracksCache();
     if (!offTracks.length) {
-      toast('Noch keine Offline-Songs im Zwischenspeicher.');
+      toast('Noch keine Songs im Zwischenspeicher.');
       pushNav({ view:'detail', type:'offline', id:'offline' });
       return;
     }
-    play(offTracks, db.shuffle ? (Math.random() * offTracks.length | 0) : 0, 'Offline-Backup', { type:'offline', id:'offline' });
+    const isOffline = Boolean(window.YoufyNet?.isOffline?.());
+    const audioReady = offTracks.filter(t => t.hasAudio);
+    const listToPlay = isOffline && audioReady.length ? audioReady : offTracks;
+    if (isOffline && !audioReady.length) {
+      toast(`${offTracks.length} Songs im Cache, aber keine Offline-Audiodateien gespeichert.`);
+      pushNav({ view:'detail', type:'offline', id:'offline' });
+      return;
+    }
+    play(listToPlay, db.shuffle ? (Math.random() * listToPlay.length | 0) : 0, 'Offline-Backup', { type:'offline', id:'offline' });
   },
   goHome: () => pushNav({ view:'home' }),
   navBack: () => { if (navIdx > 0) { navIdx--; updateNavBtns(); renderCurrentView(); } },
