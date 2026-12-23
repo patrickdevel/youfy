@@ -763,6 +763,28 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 .spSwitch.on{background:#1ed760}
 .spSwitch.on::after{transform:translateX(18px)}
 .spSetVal{font-size:13px;font-weight:700;color:#1ed760;flex:none}
+.spCacheCard{display:flex;flex-direction:column;gap:11px;margin:10px 2px 6px;padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.spCacheHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.spCacheHead .meta{min-width:0}
+.spCacheHead b{display:block;font-size:15px;font-weight:700;color:#fff}
+.spCacheHead span{display:block;font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.35;font-variant-numeric:tabular-nums}
+.spCacheLimitBadge{font-size:13px;font-weight:800;color:#1ed760;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
+.spCacheMeter{height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.spCacheFill{height:100%;width:0%;border-radius:99px;background:#1ed760;transition:width .22s var(--ease),background .2s}
+.spCacheFill.warn{background:#f59f00}
+.spCacheSliderRow{display:flex;align-items:center;gap:10px}
+.spCacheEdge{font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+#sheet input.spCacheRange{flex:1;min-width:0;width:auto;-webkit-appearance:none;appearance:none;height:26px;border-radius:0;background:transparent;padding:0;margin:0;cursor:pointer;touch-action:pan-x}
+#sheet input[type=range].spCacheRange::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,#1ed760 var(--v,100%),rgba(255,255,255,.22) var(--v,100%))}
+#sheet input[type=range].spCacheRange::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-6.5px;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+#sheet input[type=range].spCacheRange::-moz-range-track{height:5px;border-radius:99px;background:rgba(255,255,255,.22)}
+#sheet input[type=range].spCacheRange::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+.spCacheFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spCachePresets{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.spCacheChip{height:29px;padding:0 10px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e4e4ec;font-size:12px;font-weight:700;transition:background .15s,border-color .15s,color .15s}
+.spCacheChip.on{background:#1ed760;border-color:#1ed760;color:#000}
+.spCacheClearBtn{height:29px;padding:0 11px;border-radius:99px;border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:700}
+.spCacheClearBtn:active{background:rgba(255,255,255,.1)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -4263,8 +4285,16 @@ const A = {
   cycleLibSortSet: e => { A.toggleLibSort(); openSettingsGroup(e.dataset.group, true); renderSettings(); },
   clearCacheSet: () => {
     mem.clear(); lyrCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
-    window.YoufyCache?.clear?.().then(() => { if ($('sheet').classList.contains('on')) openSettingsGroup('quality', true); });
+    window.YoufyCache?.clear?.().then(() => { if ($('mobCacheCard')) paintMobCacheCard(); });
     toast('Zwischenspeicher geleert');
+  },
+  setCacheLimit: e => {
+    const mb = Number(e.dataset.mb);
+    if (!mb) return;
+    window.YoufyCache?.setLimitMb?.(mb).then(() => {
+      paintMobCacheCard();
+      toast(`Speicherlimit: ${window.YoufyCache?.formatLimitMb?.(mb) || mb + ' MB'}`);
+    });
   },
   clearRecentSet: () => { db.recent = []; save(); paintHomeRecent(true); toast('Hörverlauf geleert'); },
   clearHistSet: () => { db.history = []; save(); toast('Suchverlauf geleert'); },
@@ -4274,7 +4304,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.dirtySync'); sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -4291,9 +4321,9 @@ const SET_GROUPS = [
   { id:'playback', icon:'speaker', title:'Wiedergabe', sub:'Autoplay • Zufall • Wiederholen • Hintergrund-Audio' },
   { id:'display',  icon:'music',   title:'Inhalte und Darstellung', sub:'Cover-Auflösung • Songtexte • Künstlerinfos • Animationen' },
   { id:'privacy',  icon:'lock',    title:'Datenschutz und Verlauf', sub:'Private Session • Hörverlauf • Suchverlauf' },
-  { id:'quality',  icon:'sliders', title:'Medienqualität & Daten', sub:'Data Saver • Bildqualität • Cache' },
+  { id:'quality',  icon:'sliders', title:'Medienqualität & Daten', sub:'Data Saver • Bildqualität • Cache & Speicherlimit' },
   { id:'library',  icon:'library', title:'Bibliothek & Backup', sub:'Ansicht • Sortierung • Mediathek exportieren' },
-  { id:'about',    icon:'info',    title:'Über Youfy & Speicher', sub:'App-Infos • Lokale Daten zurücksetzen' }
+  { id:'about',    icon:'info',    title:'Über Youfy & Speicher', sub:'App-Infos • Speicherlimit • Zurücksetzen' }
 ];
 const qualLabel = q => ({ high:'Hoch (HD)', medium:'Mittel', low:'Datensparsam' }[q] || 'Hoch (HD)');
 const repLabel = r => ({ off:'Aus', all:'Alle', one:'Einen Titel' }[r] || 'Aus');
@@ -4331,6 +4361,79 @@ function renderSettings() {
     inp.oninput = () => { setQuery = inp.value; renderSettings(); const curIn = $('setSearchIn'); if (curIn) { curIn.focus(); curIn.setSelectionRange(curIn.value.length, curIn.value.length); } };
   }
 }
+function renderMobileCacheCard() {
+  const yc = window.YoufyCache;
+  const limitMb = yc?.getLimitMb?.() ?? 1024;
+  const limitTxt = yc?.formatLimitMb?.(limitMb) ?? '1 GB';
+  return `<div class="spCacheCard" id="mobCacheCard">
+    <div class="spCacheHead">
+      <div class="meta"><b>Song-Cache &amp; Speicherlimit</b><span id="mobCacheStats">Wird berechnet …</span></div>
+      <span class="spCacheLimitBadge" id="mobCacheLimitVal">${esc(limitTxt)}</span>
+    </div>
+    <div class="spCacheMeter" aria-hidden="true"><div class="spCacheFill" id="mobCacheMeterFill"></div></div>
+    <div class="spCacheSliderRow">
+      <span class="spCacheEdge">50 MB</span>
+      <input type="range" class="spCacheRange" id="mobCacheLimitRange" min="50" max="1024" step="1" value="${limitMb}" aria-label="Speicherlimit in Megabyte">
+      <span class="spCacheEdge">1 GB</span>
+    </div>
+    <div class="spCacheFoot">
+      <div class="spCachePresets" id="mobCachePresets">
+        <button type="button" class="spCacheChip" data-act="setCacheLimit" data-mb="100">100 MB</button>
+        <button type="button" class="spCacheChip" data-act="setCacheLimit" data-mb="250">250 MB</button>
+        <button type="button" class="spCacheChip" data-act="setCacheLimit" data-mb="500">500 MB</button>
+        <button type="button" class="spCacheChip" data-act="setCacheLimit" data-mb="1024">1 GB</button>
+      </div>
+      <button type="button" class="spCacheClearBtn" data-act="clearCacheSet">Cache leeren</button>
+    </div>
+  </div>`;
+}
+function paintMobCacheCard(previewMb = null) {
+  const yc = window.YoufyCache;
+  const activeMb = previewMb !== null ? (yc?.clampLimitMb?.(previewMb) ?? previewMb) : (yc?.getLimitMb?.() ?? 1024);
+  const minMb = yc?.MIN_LIMIT_MB ?? 50;
+  const maxMb = yc?.MAX_LIMIT_MB ?? 1024;
+  const pctRange = Math.max(0, Math.min(100, ((activeMb - minMb) / (maxMb - minMb)) * 100));
+  const valEl = $('mobCacheLimitVal');
+  if (valEl) valEl.textContent = yc?.formatLimitMb ? yc.formatLimitMb(activeMb) : (activeMb >= 1024 ? '1 GB' : `${activeMb} MB`);
+  const rng = $('mobCacheLimitRange');
+  if (rng) {
+    if (previewMb === null) rng.value = String(activeMb);
+    rng.style.setProperty('--v', pctRange.toFixed(1) + '%');
+  }
+  document.querySelectorAll('#mobCachePresets .spCacheChip').forEach(btn => {
+    btn.classList.toggle('on', Number(btn.dataset.mb) === activeMb);
+  });
+  yc?.stats?.().then(st => {
+    if (!st) return;
+    const usage = previewMb !== null && yc.calcUsage
+      ? yc.calcUsage(st.totalBytes, activeMb * 1024 * 1024)
+      : st;
+    const lbl = $('mobCacheStats');
+    if (lbl) {
+      const unit = st.count === 1 ? 'Song' : 'Songs';
+      lbl.textContent = `${usage.usedText} von ${usage.limitText} belegt (${usage.percent} %) · ${st.count} ${unit}`;
+    }
+    const fill = $('mobCacheMeterFill');
+    if (fill) {
+      fill.style.width = `${usage.barPercent.toFixed(1)}%`;
+      fill.classList.toggle('warn', usage.barPercent >= 90);
+    }
+  });
+}
+function wireMobileCacheCard() {
+  const rng = $('mobCacheLimitRange');
+  if (rng) {
+    rng.oninput = () => paintMobCacheCard(Number(rng.value));
+    rng.onchange = () => {
+      const mb = Number(rng.value);
+      window.YoufyCache?.setLimitMb?.(mb).then(() => {
+        paintMobCacheCard();
+        toast(`Speicherlimit: ${window.YoufyCache?.formatLimitMb?.(mb) || mb + ' MB'}`);
+      });
+    };
+  }
+  paintMobCacheCard();
+}
 function openSettingsGroup(gid, refreshOnly = false) {
   const s = db.settings;
   const swRow = (key, title, desc, on) => `<button class="spSetOpt" data-act="toggleSetting" data-key="${key}" data-group="${gid}">
@@ -4338,6 +4441,7 @@ function openSettingsGroup(gid, refreshOnly = false) {
   const valRow = (act, title, desc, val) => `<button class="spSetOpt" data-act="${act}" data-group="${gid}">
     <div class="meta"><b>${esc(title)}</b><span>${esc(desc)}</span></div><span class="spSetVal">${esc(val)}</span></button>`;
   let html = '';
+  let hasCacheCard = false;
   if (gid === 'account') {
     const acc = window.YoufyFB?.getAccount?.() || {};
     html = '<h2>Konto & Geräte</h2>'
@@ -4365,11 +4469,8 @@ function openSettingsGroup(gid, refreshOnly = false) {
     html = '<h2>Medienqualität & Daten</h2>'
       + swRow('dataSaver', 'Data Saver-Modus', 'Lädt kompaktere Cover, um Datenvolumen zu sparen', s.dataSaver)
       + valRow('cycleQuality', 'Bildqualität', 'Maximale Cover-Größe für Player & Details', qualLabel(s.coverQuality))
-      + item('clearCacheSet', 'close', 'Song-, API- & Songtext-Cache leeren (<span id="mobCacheStats">wird geladen …</span>)');
-    window.YoufyCache?.stats?.().then(st => {
-      const lbl = $('mobCacheStats');
-      if (lbl && st) lbl.textContent = `${st.count} Songs · ${(st.totalBytes / (1024 * 1024)).toFixed(1)} MB / 1 GB`;
-    });
+      + renderMobileCacheCard();
+    hasCacheCard = true;
   } else if (gid === 'library') {
     html = '<h2>Bibliothek & Backup</h2>'
       + valRow('cycleLibViewSet', 'Standard-Ansicht', 'Darstellung deiner Bibliothek wechseln', libView === 'grid' ? 'Raster' : 'Liste')
@@ -4378,10 +4479,13 @@ function openSettingsGroup(gid, refreshOnly = false) {
   } else {
     html = '<h2>Über Youfy & Speicher</h2>'
       + `<div class="spSetOpt"><div class="meta"><b>Youfy Web Player</b><span>Design #121212 · LRCLIB Songtexte · Gespeicherte Titel: ${db.liked.length}</span></div><span class="spSetVal">v1</span></div>`
+      + renderMobileCacheCard()
       + item('resetAllConfirm', 'close', 'Alle lokalen Daten zurücksetzen', '', 'danger');
+    hasCacheCard = true;
   }
   if (refreshOnly && $('sheet').classList.contains('on')) $('sheet').innerHTML = '<div class="grab"></div>' + html;
   else openSheet(html);
+  if (hasCacheCard) wireMobileCacheCard();
 }
 
 /* Zum Künstlerprofil: erst offene Ebenen (Menü/Player) schließen */

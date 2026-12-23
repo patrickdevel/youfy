@@ -1,16 +1,93 @@
-(() => {
+((globalScope) => {
   'use strict';
   const DB_NAME = 'youfy_song_cache_v1';
   const DB_VERSION = 1;
   const STORE = 'songs';
   const LS_INDEX_KEY = 'youfy.songCache.v1';
-  const MAX_BYTES = 1024 * 1024 * 1024; // 1 GB max LRU cache
+  const LS_LIMIT_KEY = 'youfy.cacheLimitMb';
+  const MIN_LIMIT_MB = 50;
+  const MAX_LIMIT_MB = 1024;
+  const DEFAULT_LIMIT_MB = 1024;
+  const MAX_BYTES = MAX_LIMIT_MB * 1024 * 1024;
 
   const blobUrls = new Map();
   const audioBlobUrls = new Map();
   const memEntries = new Map();
   let dbPromise = null;
-  let streamProbeState = null; // null = unknown, true = configured, false = 404/unavailable
+
+  function clampLimitMb(raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_LIMIT_MB;
+    return Math.max(MIN_LIMIT_MB, Math.min(MAX_LIMIT_MB, Math.round(n)));
+  }
+
+  function getLimitMb() {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_LIMIT_KEY) : null;
+      return raw === null ? DEFAULT_LIMIT_MB : clampLimitMb(raw);
+    } catch (_) {
+      return DEFAULT_LIMIT_MB;
+    }
+  }
+
+  function getMaxBytes() {
+    return getLimitMb() * 1024 * 1024;
+  }
+
+  function formatBytes(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    const mb = b / (1024 * 1024);
+    if (mb >= 1024) return `${(mb / 1024).toFixed(2).replace('.', ',')} GB`;
+    if (mb >= 100) return `${Math.round(mb)} MB`;
+    if (mb >= 1) return `${mb.toFixed(1).replace('.', ',')} MB`;
+    if (b === 0) return '0,0 MB';
+    return `${Math.max(0.1, mb).toFixed(1).replace('.', ',')} MB`;
+  }
+
+  function formatLimitMb(mb) {
+    const c = clampLimitMb(mb);
+    if (c >= 1024) return '1 GB';
+    return `${c} MB`;
+  }
+
+  function calcUsage(totalBytes, maxBytesOverride) {
+    const maxB = Math.max(MIN_LIMIT_MB * 1024 * 1024, Number(maxBytesOverride) || getMaxBytes());
+    const usedB = Math.max(0, Number(totalBytes) || 0);
+    const limitMb = Math.round(maxB / (1024 * 1024));
+    const exactPct = maxB > 0 ? (usedB / maxB) * 100 : 0;
+    const percent = usedB > 0 ? Math.min(100, Math.max(1, Math.round(exactPct))) : 0;
+    const barPercent = Math.min(100, Math.max(0, exactPct));
+    return {
+      totalBytes: usedB,
+      maxBytes: maxB,
+      limitMb,
+      percent,
+      barPercent,
+      usedText: formatBytes(usedB),
+      limitText: formatLimitMb(limitMb),
+    };
+  }
+
+  function computeEvictions(sortedItems, maxBytes, protectId = null, forceDropCount = 0) {
+    const list = Array.isArray(sortedItems) ? sortedItems : [];
+    const limit = Math.max(MIN_LIMIT_MB * 1024 * 1024, Number(maxBytes) || MAX_BYTES);
+    let total = list.reduce((s, r) => s + (Number(r?.bytes) || 0), 0);
+    let dropped = 0;
+    const targetBytes = Math.floor(limit * 0.94);
+    const dropIds = [];
+
+    for (const item of list) {
+      if (!item) continue;
+      if (item.id === protectId && forceDropCount === 0) continue;
+      const needSizeDrop = total > limit || (dropped > 0 && total > targetBytes);
+      const needForceDrop = dropped < forceDropCount;
+      if (!needSizeDrop && !needForceDrop) break;
+      dropIds.push(item.id);
+      total -= Number(item.bytes) || 0;
+      dropped++;
+    }
+    return { dropIds, remainingTotalBytes: Math.max(0, total) };
+  }
 
   function openDb() {
     if (dbPromise) return dbPromise;
@@ -81,7 +158,12 @@
           lastAccess: e.lastAccess || 0,
         };
       }
-      localStorage.setItem(LS_INDEX_KEY, JSON.stringify({ totalBytes, count: mapEntries.length, entries }));
+      localStorage.setItem(LS_INDEX_KEY, JSON.stringify({
+        totalBytes,
+        limitMb: getLimitMb(),
+        count: mapEntries.length,
+        entries,
+      }));
     } catch (_) {}
   }
 
@@ -100,38 +182,31 @@
     });
   }
 
-  async function evictLru(db, protectId, forceDropCount = 0) {
+  async function evictLru(db, protectId = null, forceDropCount = 0) {
     if (!db) return;
     try {
       const tx = db.transaction(STORE, 'readwrite');
       const st = tx.objectStore(STORE);
       const idx = st.index('byLastAccess');
       const all = await reqPromise(idx.getAll());
-      let total = all.reduce((s, r) => s + (Number(r.bytes) || 0), 0);
-      let dropped = 0;
-      const targetBytes = Math.floor(MAX_BYTES * 0.94);
+      const { dropIds, remainingTotalBytes } = computeEvictions(all, getMaxBytes(), protectId, forceDropCount);
+      const dropSet = new Set(dropIds);
 
-      for (const item of all) {
-        if (item.id === protectId && forceDropCount === 0) continue;
-        const needSizeDrop = total > MAX_BYTES || (dropped > 0 && total > targetBytes);
-        const needForceDrop = dropped < forceDropCount;
-        if (!needSizeDrop && !needForceDrop) break;
-        st.delete(item.id);
-        memEntries.delete(item.id);
-        if (blobUrls.has(item.id)) {
-          try { URL.revokeObjectURL(blobUrls.get(item.id)); } catch (_) {}
-          blobUrls.delete(item.id);
+      for (const dropId of dropIds) {
+        st.delete(dropId);
+        memEntries.delete(dropId);
+        if (blobUrls.has(dropId)) {
+          try { URL.revokeObjectURL(blobUrls.get(dropId)); } catch (_) {}
+          blobUrls.delete(dropId);
         }
-        if (audioBlobUrls.has(item.id)) {
-          try { URL.revokeObjectURL(audioBlobUrls.get(item.id)); } catch (_) {}
-          audioBlobUrls.delete(item.id);
+        if (audioBlobUrls.has(dropId)) {
+          try { URL.revokeObjectURL(audioBlobUrls.get(dropId)); } catch (_) {}
+          audioBlobUrls.delete(dropId);
         }
-        total -= Number(item.bytes) || 0;
-        dropped++;
       }
       await txDone(tx);
-      const remaining = all.filter((x) => memEntries.has(x.id) || (x.id === protectId));
-      writeLsIndexFromMap(remaining, Math.max(0, total));
+      const remaining = all.filter((x) => !dropSet.has(x.id));
+      writeLsIndexFromMap(remaining, remainingTotalBytes);
     } catch (_) {}
   }
 
@@ -279,19 +354,31 @@
     return null;
   }
 
+  async function setLimitMb(mb) {
+    const clamped = clampLimitMb(mb);
+    try { localStorage.setItem(LS_LIMIT_KEY, String(clamped)); } catch (_) {}
+    const db = await openDb();
+    if (db) {
+      await evictLru(db, null, 0);
+      await syncLsSummary(db);
+    }
+    return stats();
+  }
+
   async function stats() {
+    const maxBytes = getMaxBytes();
     const db = await openDb();
     if (!db) {
       const ls = readLsIndex();
-      return { count: Object.keys(ls.entries).length, totalBytes: ls.totalBytes, maxBytes: MAX_BYTES };
+      return { count: Object.keys(ls.entries).length, ...calcUsage(ls.totalBytes, maxBytes) };
     }
     try {
       const tx = db.transaction(STORE, 'readonly');
       const all = await reqPromise(tx.objectStore(STORE).getAll());
       const totalBytes = all.reduce((s, r) => s + (Number(r.bytes) || 0), 0);
-      return { count: all.length, totalBytes, maxBytes: MAX_BYTES };
+      return { count: all.length, ...calcUsage(totalBytes, maxBytes) };
     } catch (_) {
-      return { count: 0, totalBytes: 0, maxBytes: MAX_BYTES };
+      return { count: 0, ...calcUsage(0, maxBytes) };
     }
   }
 
@@ -311,8 +398,19 @@
     } catch (_) {}
   }
 
-  window.YoufyCache = {
+  const api = {
+    MIN_LIMIT_MB,
+    MAX_LIMIT_MB,
+    DEFAULT_LIMIT_MB,
     MAX_BYTES,
+    clampLimitMb,
+    getLimitMb,
+    getMaxBytes,
+    setLimitMb,
+    formatBytes,
+    formatLimitMb,
+    calcUsage,
+    computeEvictions,
     get,
     put,
     touch,
@@ -322,4 +420,7 @@
     stats,
     clear,
   };
-})();
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (globalScope && typeof globalScope === 'object') globalScope.YoufyCache = api;
+})(typeof window !== 'undefined' ? window : globalThis);

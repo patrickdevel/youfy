@@ -299,6 +299,24 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcSwitch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s var(--ease)}
 .pcSwitch.on{background:var(--acc)}
 .pcSwitch.on::after{transform:translateX(18px)}
+.pcCacheCard{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:10px;background:#18181e;border:1px solid var(--line)}
+.pcCacheHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.pcCacheHead b{display:block;font-size:15px}
+.pcCacheHead span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.pcCacheLimitBadge{font-size:13px;font-weight:800;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:2px}
+.pcCacheMeter{height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.pcCacheFill{height:100%;width:0%;border-radius:99px;background:var(--acc);transition:width .22s var(--ease),background .2s}
+.pcCacheFill.warn{background:#f59f00}
+.pcCacheSliderRow{display:flex;align-items:center;gap:10px}
+.pcCacheSliderRow .pcRange{height:20px}
+.pcCacheSliderRow .pcRange::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--acc) var(--v,100%),rgba(255,255,255,.2) var(--v,100%))}
+.pcCacheSliderRow .pcRange::-webkit-slider-thumb{opacity:1;width:15px;height:15px;margin-top:-5px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.55)}
+.pcCacheEdge{font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcCacheFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
+.pcCachePresets{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pcCacheChip{height:28px;padding:0 11px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#e2e2ea;font-size:12px;font-weight:700;transition:background .15s,border-color .15s,color .15s}
+.pcCacheChip:hover{background:rgba(255,255,255,.1)}
+.pcCacheChip.on{background:var(--acc);border-color:var(--acc);color:#000}
 
 .pcModal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px}
 .pcModalCard{width:min(380px,100%);background:#202026;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
@@ -1847,10 +1865,46 @@ async function renderDetailView(type, id, sharedData = null) {
   } catch (e) { body.innerHTML = `<p style="color:var(--sub);padding:16px">${esc(e.message)}</p>`; }
 }
 
+function paintPcCacheCard(previewMb = null) {
+  const yc = window.YoufyCache;
+  const activeMb = previewMb !== null ? (yc?.clampLimitMb?.(previewMb) ?? previewMb) : (yc?.getLimitMb?.() ?? 1024);
+  const minMb = yc?.MIN_LIMIT_MB ?? 50;
+  const maxMb = yc?.MAX_LIMIT_MB ?? 1024;
+  const pctRange = Math.max(0, Math.min(100, ((activeMb - minMb) / (maxMb - minMb)) * 100));
+  const valEl = $('pcCacheLimitVal');
+  if (valEl) valEl.textContent = yc?.formatLimitMb ? yc.formatLimitMb(activeMb) : (activeMb >= 1024 ? '1 GB' : `${activeMb} MB`);
+  const rng = $('pcCacheLimitRange');
+  if (rng) {
+    if (previewMb === null) rng.value = String(activeMb);
+    rng.style.setProperty('--v', pctRange.toFixed(1) + '%');
+  }
+  document.querySelectorAll('#pcCachePresets .pcCacheChip').forEach(btn => {
+    btn.classList.toggle('on', Number(btn.dataset.mb) === activeMb);
+  });
+  yc?.stats?.().then(st => {
+    if (!st) return;
+    const usage = previewMb !== null && yc.calcUsage
+      ? yc.calcUsage(st.totalBytes, activeMb * 1024 * 1024)
+      : st;
+    const el = $('pcCacheStatsLbl');
+    if (el) {
+      const unit = st.count === 1 ? 'Song' : 'Songs';
+      el.textContent = `${usage.usedText} von ${usage.limitText} belegt (${usage.percent} %) · ${st.count} ${unit}`;
+    }
+    const fill = $('pcCacheMeterFill');
+    if (fill) {
+      fill.style.width = `${usage.barPercent.toFixed(1)}%`;
+      fill.classList.toggle('warn', usage.barPercent >= 90);
+    }
+  });
+}
+
 function renderSettingsView() {
   const acc = window.YoufyFB?.getAccount?.();
   const s = db.settings;
   const sw = (k, title, sub, on) => `<div class="pcSetRow"><div><b>${title}</b><span>${sub}</span></div><button class="pcSwitch${on ? ' on' : ''}" data-act="toggleSetting" data-k="${k}" aria-pressed="${on}"></button></div>`;
+  const limitMb = window.YoufyCache?.getLimitMb?.() ?? 1024;
+  const limitTxt = window.YoufyCache?.formatLimitMb?.(limitMb) ?? '1 GB';
   $('pcCenterBody').innerHTML = `<div class="pcSecHead" style="margin-top:4px"><h2>Einstellungen</h2></div>
     <div class="pcSetBox">
       <div class="pcSetRow">
@@ -1861,18 +1915,40 @@ function renderSettingsView() {
       ${sw('autoplay', 'Autoplay', 'Ähnliche Songs automatisch am Ende der Warteschlange anfügen.', s.autoplay !== false)}
       ${sw('lyricsCard', 'Songtexte anzeigen', 'Zeigt synchronisierte Songtexte im rechten Bereich.', s.lyricsCard !== false)}
       ${sw('artistCard', 'Künstlerinfos anzeigen', 'Zeigt Künstlerkarte und Biografie beim aktuellen Titel.', s.artistCard !== false)}
-      <div class="pcSetRow">
-        <div><b>Song-Cache (max. 1 GB)</b><span id="pcCacheStatsLbl">Wird berechnet …</span></div>
-        <button class="pcOutlineBtn" data-act="clearCacheSet">Cache leeren</button>
+      <div class="pcCacheCard" id="pcCacheCard">
+        <div class="pcCacheHead">
+          <div><b>Song-Cache &amp; Speicherlimit</b><span id="pcCacheStatsLbl">Wird berechnet …</span></div>
+          <span class="pcCacheLimitBadge" id="pcCacheLimitVal">${esc(limitTxt)}</span>
+        </div>
+        <div class="pcCacheMeter" aria-hidden="true"><div class="pcCacheFill" id="pcCacheMeterFill"></div></div>
+        <div class="pcCacheSliderRow">
+          <span class="pcCacheEdge">50 MB</span>
+          <input type="range" class="pcRange" id="pcCacheLimitRange" min="50" max="1024" step="1" value="${limitMb}" aria-label="Speicherlimit in Megabyte">
+          <span class="pcCacheEdge">1 GB</span>
+        </div>
+        <div class="pcCacheFoot">
+          <div class="pcCachePresets" id="pcCachePresets">
+            <button type="button" class="pcCacheChip" data-act="setCacheLimit" data-mb="100">100 MB</button>
+            <button type="button" class="pcCacheChip" data-act="setCacheLimit" data-mb="250">250 MB</button>
+            <button type="button" class="pcCacheChip" data-act="setCacheLimit" data-mb="500">500 MB</button>
+            <button type="button" class="pcCacheChip" data-act="setCacheLimit" data-mb="1024">1 GB</button>
+          </div>
+          <button type="button" class="pcOutlineBtn" data-act="clearCacheSet">Cache leeren</button>
+        </div>
       </div>
     </div>`;
-  window.YoufyCache?.stats?.().then(st => {
-    const el = $('pcCacheStatsLbl');
-    if (el && st) {
-      const mb = (st.totalBytes / (1024 * 1024)).toFixed(1);
-      el.textContent = `${st.count} geladene Songs gespeichert (${mb} MB / 1024 MB)`;
-    }
-  });
+  const rng = $('pcCacheLimitRange');
+  if (rng) {
+    rng.oninput = () => paintPcCacheCard(Number(rng.value));
+    rng.onchange = () => {
+      const mb = Number(rng.value);
+      window.YoufyCache?.setLimitMb?.(mb).then(() => {
+        paintPcCacheCard();
+        toast(`Speicherlimit: ${window.YoufyCache?.formatLimitMb?.(mb) || mb + ' MB'}`);
+      });
+    };
+  }
+  paintPcCacheCard();
 }
 
 function renderCurrentView() {
@@ -2165,8 +2241,16 @@ const A = {
   clearQueue: () => { pause(true); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); yt?.stopVideo?.(); queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg'; $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song'; renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
   clearCacheSet: () => {
     cache.clear(); lyrCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
-    window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') renderSettingsView(); });
+    window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') paintPcCacheCard(); });
     toast('Zwischenspeicher geleert');
+  },
+  setCacheLimit: e => {
+    const mb = Number(e.dataset.mb);
+    if (!mb) return;
+    window.YoufyCache?.setLimitMb?.(mb).then(() => {
+      paintPcCacheCard();
+      toast(`Speicherlimit: ${window.YoufyCache?.formatLimitMb?.(mb) || mb + ' MB'}`);
+    });
   },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
   repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes(); },
