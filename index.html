@@ -19,17 +19,20 @@
 @property --now-c2{syntax:"<color>";inherits:true;initial-value:#231f1b}
 @property --mini-c{syntax:"<color>";inherits:true;initial-value:#28232c}
 @property --lyr-c{syntax:"<color>";inherits:true;initial-value:#584416}
+@property --netH{syntax:"<length>";inherits:true;initial-value:0px}
 :root{
   --bg:#121212; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.1); --line:rgba(255,255,255,.09);
   --text:#fff; --sub:#9b9ba4; --acc:#6e6bf5; --hot:#ff9f0a; --drawer-w:min(84vw,350px);
   --sab:env(safe-area-inset-bottom,0px); --sat:env(safe-area-inset-top,0px);
+  --netH:0px;
   --spring:cubic-bezier(.32,1.28,.5,1); --ease:cubic-bezier(.22,.9,.3,1);
-  transition:--now-c .65s ease,--now-c2 .65s ease,--mini-c .65s ease,--lyr-c .65s ease;
+  transition:--now-c .65s ease,--now-c2 .65s ease,--mini-c .65s ease,--lyr-c .65s ease,--netH .32s var(--ease);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none;overscroll-behavior-y:none;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body.net-banner-on{--netH:28px}
 body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 button,input{font:inherit;color:inherit;border:0;background:none;outline:none}
 button{cursor:pointer}
@@ -40,7 +43,7 @@ img{display:block;object-fit:cover;background:#1c1c22}
 
 /* Ansichten */
 main{position:fixed;inset:0;z-index:1;overflow:hidden;will-change:transform}
-.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;overscroll-behavior-y:none;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 138px);display:none;scrollbar-width:none}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;overscroll-behavior-y:none;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + var(--netH,0px) + 138px);display:none;scrollbar-width:none}
 .view::-webkit-scrollbar{display:none}
 .view.on{display:block}
 .wrap{max-width:720px;margin:0 auto}
@@ -359,7 +362,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .btn svg{width:19px;height:19px}
 
 /* Fade, Spotify Mini-Player & Navbar */
-#fade{position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab) + 118px);pointer-events:none;z-index:7;
+#fade{position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab) + var(--netH,0px) + 118px);pointer-events:none;z-index:7;
   background:linear-gradient(to top,#000 0%,rgba(0,0,0,.95) 12%,rgba(0,0,0,.86) 24%,rgba(0,0,0,.74) 38%,rgba(0,0,0,.60) 54%,rgba(0,0,0,.38) 70%,rgba(0,0,0,.16) 84%,rgba(0,0,0,.04) 94%,rgba(0,0,0,0) 100%)}
 .glass{background:rgba(34,34,40,.92);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);
   box-shadow:0 14px 40px rgba(0,0,0,.45)}
@@ -373,7 +376,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .mq.scroll .mqDup{display:inline-block;padding-left:44px}
 @keyframes mqLoop{0%,14%{transform:translateX(0)}100%{transform:translateX(var(--mq-x,0px))}}
 
-#mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(var(--sab) + 64px);height:58px;border-radius:8px;
+#mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(var(--sab) + var(--netH,0px) + 64px);height:58px;border-radius:8px;
   display:none;align-items:center;gap:10px;padding:0 8px 0 8px;background:var(--mini-c,#28232c);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;cursor:pointer}
 #mini::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(12,12,16,.24),rgba(12,12,16,.4));pointer-events:none}
 #mini>*{position:relative;z-index:1}
@@ -392,13 +395,18 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #mini i{position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;z-index:2}
 #mini i::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
 
-#tabs{position:fixed;z-index:8;left:0;right:0;bottom:0;height:calc(62px + var(--sab));padding:6px max(10px,calc(50% - 260px)) calc(var(--sab) + 4px);
+#tabs{position:fixed;z-index:8;left:0;right:0;bottom:var(--netH,0px);height:calc(62px + var(--sab));padding:6px max(10px,calc(50% - 260px)) calc(var(--sab) + 4px);
   display:grid;grid-template-columns:repeat(4,1fr);background:transparent}
 .tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#a7a7b0;transition:color .18s}
 .tab svg{width:23px;height:23px;transition:transform .2s var(--spring)}
 .tab.on{color:#fff;font-weight:700}
 .tab:active svg{transform:scale(.9)}
 .tabCreateClose{display:none}
+#netBar{position:fixed;z-index:9;left:0;right:0;bottom:0;height:calc(var(--netH,0px) + var(--sab));padding:0 16px var(--sab);
+  background:#000;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;font-weight:650;letter-spacing:-.1px;
+  overflow:hidden;pointer-events:none;opacity:0;transform:translate3d(0,100%,0);transition:opacity .26s ease,transform .32s var(--ease)}
+body.net-banner-on #netBar{opacity:1;transform:translate3d(0,0,0)}
+body.net-slow #netBar{color:#ffd166}
 body.create-open #tabs{z-index:32;background:linear-gradient(to top,#000 70%,rgba(0,0,0,0))}
 body.create-open #createTabBtn .tabCreateIc,body.create-open #createTabBtn .tabCreateLbl{display:none}
 body.create-open #createTabBtn .tabCreateClose{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;box-shadow:0 4px 16px rgba(0,0,0,.38);transition:transform .15s}
@@ -664,11 +672,11 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 .friendsPromoClose{margin-top:18px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;transition:transform .15s,background .15s}
 .friendsPromoClose:active{transform:scale(.9);background:rgba(255,255,255,.24)}
 .friendsPromoClose svg{width:22px;height:22px}
-#featureBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 72px);width:min(420px,calc(100% - 28px));z-index:9;
+#featureBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + var(--netH,0px) + 72px);width:min(420px,calc(100% - 28px));z-index:9;
   display:flex;align-items:center;gap:10px;padding:10px 10px 10px 13px;border-radius:12px;background:var(--hot);color:#141416;
   box-shadow:0 10px 26px rgba(0,0,0,.42);font-size:12.5px;line-height:1.38;font-weight:600;transition:bottom .22s var(--ease)}
 #featureBanner[hidden]{display:none!important}
-#mini.on ~ #featureBanner{bottom:calc(var(--sab) + 130px)}
+#mini.on ~ #featureBanner{bottom:calc(var(--sab) + var(--netH,0px) + 130px)}
 #authGate:not([hidden]) ~ #featureBanner{z-index:65;bottom:calc(var(--sab) + 14px)}
 .featureBannerIc{flex:none;width:18px;height:18px;display:grid;place-items:center;opacity:.88}
 .featureBannerIc svg{width:18px;height:18px}
@@ -676,13 +684,13 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 .featureBannerClose{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.14);color:#141416;transition:transform .15s,background .15s}
 .featureBannerClose:active{transform:scale(.9);background:rgba(0,0,0,.24)}
 .featureBannerClose svg{width:15px;height:15px;stroke-width:2.4}
-#toast{position:fixed;z-index:80;left:50%;bottom:calc(var(--sab) + 72px);transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
+#toast{position:fixed;z-index:80;left:50%;bottom:calc(var(--sab) + var(--netH,0px) + 72px);transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
   width:min(440px,calc(100% - 24px));min-height:48px;display:flex;align-items:center;padding:13px 16px;border-radius:4px;
   background:#ede8ee;color:#1d1b20;font-size:14px;font-weight:500;line-height:1.35;text-align:left;
   box-shadow:0 3px 5px -1px rgba(0,0,0,.32),0 6px 10px 0 rgba(0,0,0,.22),0 1px 18px 0 rgba(0,0,0,.18);
   transition:opacity .2s cubic-bezier(.2,0,0,1),transform .24s cubic-bezier(.2,0,0,1),visibility .24s}
 #toast.on{opacity:1;transform:translate(-50%,0);visibility:visible}
-#mini.on ~ #toast{bottom:calc(var(--sab) + 130px)}
+#mini.on ~ #toast{bottom:calc(var(--sab) + var(--netH,0px) + 130px)}
 #now.on ~ #toast,#lyricsModal.on ~ #toast,#authGate:not([hidden]) ~ #toast{bottom:calc(var(--sab) + 16px)}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
 #ytWrap iframe{width:1px;height:1px;border:0;pointer-events:none}
@@ -690,6 +698,7 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 /* Seitenleiste (Warteschlange + Einstellungen) */
 main,#veil,#fade,#tabs,#mini{transition:transform .34s cubic-bezier(.22,1,.36,1)}
 body.drawer-open main,body.drawer-open #veil,body.drawer-open #fade,body.drawer-open #tabs{transform:translate3d(var(--drawer-w),0,0);pointer-events:none}
+body.drawer-open #netBar{transform:translate3d(var(--drawer-w),0,0);pointer-events:none}
 body.drawer-open #mini{transform:translate3d(calc(-50% + var(--drawer-w)),0,0);pointer-events:none}
 #drawer{position:fixed;top:0;bottom:0;left:0;width:var(--drawer-w);z-index:10;background:#1f1f1f;display:flex;flex-direction:column;
   transform:translate3d(-100%,0,0);visibility:hidden;transition:transform .34s cubic-bezier(.22,1,.36,1),visibility .34s;box-shadow:10px 0 34px rgba(0,0,0,.5)}
@@ -786,6 +795,35 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 .spCacheClearBtn{height:29px;padding:0 11px;border-radius:99px;border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:700}
 .spCacheClearBtn:active{background:rgba(255,255,255,.1)}
 
+/* Loading Spinner inside Play Buttons */
+@keyframes youfyPlaySpin{to{transform:rotate(360deg)}}
+[data-play].is-loading svg,.pcPlayMain.is-loading svg{animation:youfyPlaySpin .82s linear infinite;transform-origin:center}
+
+/* Offline-Backup Home Card & Art */
+.spOfflineSec{margin:14px 0 4px;animation:offIn .34s var(--ease)}
+@keyframes offIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.spOfflineHeading{font-size:22px;font-weight:850;letter-spacing:-.4px;color:#fff;margin-bottom:12px}
+.spOfflineCard{display:grid;grid-template-columns:150px minmax(0,1fr);border-radius:12px;background:#1c1c21;overflow:hidden;border:1px solid rgba(255,255,255,.06);box-shadow:0 10px 26px rgba(0,0,0,.38);cursor:pointer;transition:background .16s,transform .15s}
+.spOfflineCard:active{transform:scale(.985);background:#25252b}
+.spOfflineArt{position:relative;aspect-ratio:1;width:100%;height:100%;background:linear-gradient(155deg,#0c2666 0%,#0b1e54 58%,#08143b 100%);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden;user-select:none}
+.spOfflineArtLogo{position:absolute;top:10px;left:10px;width:16px;height:16px;border-radius:50%;opacity:.92;background:transparent!important}
+.spOfflineArtSvg{width:76%;height:76%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.spOfflineArtLbl{position:absolute;left:11px;right:10px;bottom:10px;font-size:16px;font-weight:850;letter-spacing:-.35px;color:#fff;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.spOfflineBody{display:flex;flex-direction:column;padding:14px 14px 12px 15px;min-width:0}
+.spOfflineBody b{font-size:16px;font-weight:800;color:#fff;line-height:1.2}
+.spOfflineBody p{font-size:13px;line-height:1.38;color:#a9a9b3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.spOfflineFoot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
+.spOfflineSave{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#b8b8c2;transition:color .15s,transform .15s}
+.spOfflineSave:active{transform:scale(.88)}
+.spOfflineSave.saved{color:#1ed760}
+.spOfflineSave svg{width:26px;height:26px}
+.spOfflinePlay{width:38px;height:38px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .14s}
+.spOfflinePlay:active{transform:scale(.9)}
+.spOfflinePlay svg{width:19px;height:19px}
+.spOfflineHeroBox{position:relative;width:min(230px,62vw);aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 18px 46px rgba(0,0,0,.55)}
+.spOfflineLibIcon{width:100%;height:100%;background:linear-gradient(155deg,#0c2666 0%,#09163e 100%);display:grid;place-items:center;padding:16%}
+.spOfflineLibIcon svg{width:100%;height:100%}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -866,6 +904,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   <button class="tab" data-tab="library"><span data-icon="library"></span>Bibliothek</button>
   <button class="tab" id="createTabBtn" data-act="createMenu" aria-label="Erstellen"><span class="tabCreateIc" data-icon="plus"></span><span class="tabCreateClose" data-icon="close" aria-hidden="true"></span><span class="tabCreateLbl">Erstellen</span></button>
 </nav>
+<div id="netBar" role="status" aria-live="polite"></div>
 
 <aside id="drawer" aria-label="Freunde, Warteschlange & Einstellungen">
   <div class="drawerTopSec">Freunde</div>
@@ -1137,8 +1176,10 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 <div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="keep" loop preload="auto"></audio>
+<audio id="localAudio" preload="auto"></audio>
 
 <script src="youfy-cache.js"></script>
+<script src="youfy-net.js"></script>
 <script>
 'use strict';
 const API = '/api/music';
@@ -1213,7 +1254,8 @@ const P = {
   timerFill:'<path d="M9.5 2h5M12 2v3.5M18 7.5l1.4-1.4"/><circle cx="12" cy="13.5" r="8" fill="currentColor" stroke="none"/><path d="M12 9.6v4.1l2.6 1.5" stroke="#18181f" stroke-width="2.1"/>',
   shareNodes:'<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 13.3 6.6 3.9M15.3 6.8l-6.6 3.9"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
-  userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>'
+  userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
+  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -1254,8 +1296,13 @@ async function api(params) {
   const url = API + '?' + new URLSearchParams(params);
   const hit = mem.get(url);
   if (hit && Date.now() - hit.t < 36e5) return hit.d;
+  const t0 = performance.now();
   let r;
-  try { r = await fetch(url); } catch (_) { throw new Error('Keine Verbindung.'); }
+  try { r = await fetch(url); } catch (_) {
+    window.YoufyNet?.reportNetworkError?.();
+    throw new Error('Keine Verbindung.');
+  }
+  window.YoufyNet?.reportApiTiming?.(performance.now() - t0);
   const d = await r.json().catch(() => null);
   if (!r.ok || !d) throw new Error(d?.error || 'Server nicht erreichbar.');
   mem.set(url, { t: Date.now(), d });
@@ -1496,6 +1543,75 @@ function paintHomeRecent(preserveScroll = false) {
   if (qBox) qBox.innerHTML = buildQuickItems(lastHomeExtra);
 }
 
+const OFFLINE_SAVE_KEY = 'youfy.offlineSaved';
+const isOfflineBackupSaved = () => { try { return localStorage.getItem(OFFLINE_SAVE_KEY) === '1'; } catch (_) { return false; } };
+function setOfflineBackupSaved(v) { try { localStorage.setItem(OFFLINE_SAVE_KEY, v ? '1' : '0'); } catch (_) {} }
+let cachedOfflineTracks = [];
+async function refreshOfflineTracksCache() {
+  try {
+    cachedOfflineTracks = (await window.YoufyCache?.getOfflineTracks?.({ audioOnly: true })) || [];
+    cachedOfflineTracks.forEach(reg);
+  } catch (_) {
+    cachedOfflineTracks = [];
+  }
+  return cachedOfflineTracks;
+}
+function offlineLogoSvg() {
+  return `<svg class="spOfflineArtSvg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <linearGradient id="youfyOffGrad" x1="12%" y1="18%" x2="90%" y2="85%">
+        <stop offset="0%" stop-color="#f2ff00"/>
+        <stop offset="48%" stop-color="#19f58f"/>
+        <stop offset="100%" stop-color="#00e1ff"/>
+      </linearGradient>
+    </defs>
+    <path d="M56 18L34 55C27 67 31 82 43 89C55 96 70 92 77 80L94 51L78 41L62 69C59 74 52 76 47 73C42 70 40 63 43 58L71 11Z" fill="url(#youfyOffGrad)" stroke="none"/>
+    <path d="M64 102L86 65C93 53 89 38 77 31C65 24 50 28 43 40L26 69L42 79L58 51C61 46 68 44 73 47C78 50 80 57 77 62L49 109Z" fill="url(#youfyOffGrad)" stroke="none"/>
+    <path d="M61 24L47 48M73 72L59 96" stroke="#0b1e54" stroke-width="5.5" stroke-linecap="round"/>
+  </svg>`;
+}
+function buildOfflineHomeHtml(tracks = cachedOfflineTracks) {
+  const isOff = window.YoufyNet?.isOffline?.();
+  if (!isOff) return '';
+  lists.offlineBackup = tracks;
+  const saved = isOfflineBackupSaved();
+  const meta = window.YoufyNet?.formatOfflineBackupMeta?.(tracks) || {
+    heading: 'Kein Internet? Keine Panik.',
+    title: 'Offline-Backup',
+    description: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
+  };
+  return `<div class="spOfflineSec">
+    <h2 class="spOfflineHeading">${esc(meta.heading)}</h2>
+    <div class="spOfflineCard" role="button" tabindex="0" data-act="openOfflineBackup" aria-label="Offline-Backup öffnen">
+      <div class="spOfflineArt">
+        <img class="spOfflineArtLogo" src="icon.svg" alt="">
+        ${offlineLogoSvg()}
+        <span class="spOfflineArtLbl">${esc(meta.title)}</span>
+      </div>
+      <div class="spOfflineBody">
+        <b>${esc(meta.title)}</b>
+        <p>${esc(meta.description)}</p>
+        <div class="spOfflineFoot">
+          <button type="button" class="spOfflineSave${saved ? ' saved' : ''}" data-act="toggleOfflineBackupSave" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
+          <button type="button" class="spOfflinePlay" data-act="playOfflineBackup" aria-label="Abspielen">${ic('play')}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+async function paintHomeOfflineSlot() {
+  const slot = $('homeOfflineSlot');
+  if (!slot) return;
+  if (!window.YoufyNet?.isOffline?.()) {
+    slot.innerHTML = '';
+    return;
+  }
+  await refreshOfflineTracksCache();
+  if (!$('homeOfflineSlot')?.isConnected) return;
+  $('homeOfflineSlot').innerHTML = buildOfflineHomeHtml(cachedOfflineTracks);
+}
+
+let homeOfflineLoadedWhenOnline = true;
 function renderHome() {
   const seq = ++homeRenderSeq;
   const expectedGenre = genre;
@@ -1507,8 +1623,9 @@ function renderHome() {
   lastHomeExtra = [];
   const shown = genre === 'Alle' ? orderedGenres : orderedGenres.filter(g => g.n === genre);
   if (db.recent.length) lists.recent = db.recent;
+  homeOfflineLoadedWhenOnline = !window.YoufyNet?.isOffline?.();
 
-  let html = `<div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
+  let html = `<div id="homeOfflineSlot">${buildOfflineHomeHtml()}</div><div class="spQuickGrid" id="homeQuick">${buildQuickItems()}</div><div id="homeSpot"></div><div id="homeRecentSlot"></div>`;
   if (genre === 'Alle' && taste.hasPersonalization) {
     html += `<div id="homeForYouSlot">${section('Für dich empfohlen', tileSkel(3))}</div>`;
     if (taste.seedTrack) html += `<div id="homeMixSlot">${section(`Mix zu „${taste.seedTrack.title}“`, tileSkel(3))}</div>`;
@@ -1518,6 +1635,7 @@ function renderHome() {
   html += shown.map(g => section(genre === 'Alle' ? g.n : `${g.n} Playlists`, `<div data-genre="${esc(g.n)}">${tileSkel(3)}</div>`,
     genre === 'Alle' ? `<button class="link" style="color:#a7a7b0" data-act="openGenre" data-name="${esc(g.n)}">Alle anzeigen</button>` : '')).join('');
   $('homeBody').innerHTML = html;
+  paintHomeOfflineSlot();
   paintHomeRecent(false);
 
   let spotTarget = shown[0];
@@ -1853,6 +1971,16 @@ function renderLibrary() {
       act: 'openLiked',
       data: ''
     });
+    if (isOfflineBackupSaved() || window.YoufyNet?.isOffline?.()) {
+      entries.push({
+        playing: active && playSrc?.type === 'offline',
+        title: 'Offline-Backup',
+        sub: `Playlist · ${cachedOfflineTracks.length} ${cachedOfflineTracks.length === 1 ? 'Song' : 'Songs'}`,
+        offlineArt: true,
+        act: 'openOfflineBackup',
+        data: ''
+      });
+    }
     for (const p of db.own) {
       entries.push({
         playing: active && playSrc?.type === 'own' && playSrc?.id === p.id,
@@ -1895,7 +2023,7 @@ function renderLibrary() {
     <button class="spLibSort" data-act="toggleLibSort">${ic('sort')}<span>${libSort === 'recent' ? 'Zuletzt' : 'A–Z'}</span></button>
     <button class="spLibViewBtn" data-act="toggleLibView" aria-label="Ansicht wechseln">${ic(libView === 'list' ? 'grid' : 'list')}</button>
   </div>`;
-  const artHtml = x => `<span class="spLibArt${x.round ? ' round' : ''}">${x.heart ? `<span class="spLibHeart">${ic('heart')}</span>` : (x.cover ? img(x.cover) : `<span class="spLibEmpty">${ic('music')}</span>`)}</span>`;
+  const artHtml = x => `<span class="spLibArt${x.round ? ' round' : ''}">${x.heart ? `<span class="spLibHeart">${ic('heart')}</span>` : x.offlineArt ? `<span class="spOfflineLibIcon">${offlineLogoSvg()}</span>` : (x.cover ? img(x.cover) : `<span class="spLibEmpty">${ic('music')}</span>`)}</span>`;
   const subHtml = x => `<div class="spLibSub">${x.pinned ? `<span class="spPin">${ic('pin')}</span>` : ''}<span>${esc(x.sub)}</span></div>`;
 
   const body = libView === 'grid'
@@ -1934,6 +2062,7 @@ function swapScreen(fn) {
 }
 function detailReq(type, id) {
   if (type === 'own' || type === 'liked' || type === 'shared') return null;
+  if (type === 'offline') return refreshOfflineTracksCache().then(tracks => ({ title: 'Offline-Backup', tracks }));
   if (type === 'genre') {
     const g = findGenre(id);
     return api({ mode:'home', q:g.q, artists:g.a });
@@ -1974,6 +2103,9 @@ function openDetail(type, id, replace) {
       if (p) { me.data = p; paintDetailView(); }
     } else if (type === 'liked') {
       me.data = { name:'Lieblingssongs', tracks: db.liked };
+      paintDetailView();
+    } else if (type === 'offline') {
+      me.data = { title:'Offline-Backup', tracks: cachedOfflineTracks };
       paintDetailView();
     } else if (me.data) {
       paintDetailView();
@@ -2158,6 +2290,36 @@ function paintDetailView() {
     return;
   }
 
+  if (me.type === 'offline') {
+    const offTracks = d.tracks || cachedOfflineTracks || [];
+    const saved = isOfflineBackupSaved();
+    $('spTopTitle').textContent = 'Offline-Backup';
+    lists.detail = offTracks;
+    box.innerHTML = `<div class="spHero"><div class="spOfflineHeroBox"><div class="spOfflineArt"><img class="spOfflineArtLogo" src="icon.svg" alt="">${offlineLogoSvg()}<span class="spOfflineArtLbl">Offline-Backup</span></div></div><div><h1>Offline-Backup</h1></div></div>
+      <div class="spMeta">
+        <p class="spDesc">Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.</p>
+        <div class="spCreator"><img src="icon.svg" alt=""><span>Youfy · Offline verfügbar</span></div>
+        <div class="spStats">${offTracks.length} ${offTracks.length === 1 ? 'Song' : 'Songs'}</div>
+      </div>
+      <div class="spActions">
+        <div class="spActL">
+          <span class="spThumb" style="width:30px;height:38px;border-radius:5px;overflow:hidden"><span class="spOfflineLibIcon">${offlineLogoSvg()}</span></span>
+          <button class="spIconBtn${saved ? ' saved' : ''}" data-act="toggleOfflineBackupSave" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
+          <button class="spIconBtn" data-act="detailMenu" aria-label="Mehr">${ic('moreV')}</button>
+        </div>
+        <div class="spActR">
+          <button class="spIconBtn${db.shuffle ? ' on' : ''}" data-act="toggleDetailShuffle" aria-label="Zufällig">${ic('shuffle')}</button>
+          <button class="spPlayFab" data-act="playDetailFab" data-list="detail" aria-label="Abspielen">${ic('play')}</button>
+        </div>
+      </div>
+      <div class="spPills">
+        <button class="spPill" data-act="enqueueAll" data-list="detail">${ic('queue')}Zur Queue</button>
+        <button class="spPill" data-act="playNextAll" data-list="detail">${ic('next')}Als Nächstes</button>
+      </div>
+      ${spTrackList(offTracks, 'detail') || '<p class="hint">Noch keine Songs für die Offline-Wiedergabe zwischengespeichert.</p>'}`;
+    return;
+  }
+
   // Playlist / Album / Geteilte Playlist
   const isShared = me.type === 'shared';
   const on = !isShared && db.saved.some(p => p.id === me.id);
@@ -2219,6 +2381,13 @@ async function renderDetail() {
   }
   if (me.type === 'liked') {
     me.data = { name:'Lieblingssongs', tracks: db.liked };
+    paintDetailView();
+    return;
+  }
+  if (me.type === 'offline') {
+    await refreshOfflineTracksCache();
+    if (detail !== me) return;
+    me.data = { title:'Offline-Backup', tracks: cachedOfflineTracks };
     paintDetailView();
     return;
   }
@@ -2339,7 +2508,98 @@ $('createForm').onsubmit = e => {
 /* ---------- Player ---------- */
 let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0, playSrc = null;
 let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, lastPlaybackSaveAt = 0;
+let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
+const localAudioEl = $('localAudio');
 const cur = () => queue[pos];
+
+function getCurDur() {
+  if (activeEngine === 'local' && localAudioEl) {
+    const d = Number(localAudioEl.duration || 0);
+    return Number.isFinite(d) ? d : 0;
+  }
+  return yt?.getDuration?.() || 0;
+}
+function getCurTime() {
+  if (activeEngine === 'local' && localAudioEl) {
+    return Number(localAudioEl.currentTime || 0) || 0;
+  }
+  return yt?.getCurrentTime?.() || 0;
+}
+function seekPlayerTo(s) {
+  const target = Math.max(0, Number(s) || 0);
+  if (activeEngine === 'local' && localAudioEl) {
+    try { localAudioEl.currentTime = target; } catch (_) {}
+  } else {
+    try { yt?.seekTo?.(target, true); } catch (_) {}
+  }
+}
+function getPlayerVol() {
+  if (activeEngine === 'local' && localAudioEl) {
+    return Math.round((localAudioEl.volume ?? 1) * 100);
+  }
+  try {
+    const v = yt?.getVolume?.();
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  } catch (_) {}
+  return 100;
+}
+function setPlayerVol(v) {
+  const pct = Math.max(0, Math.min(100, Number(v) || 0));
+  if (localAudioEl) localAudioEl.volume = pct / 100;
+  try { yt?.setVolume?.(pct); } catch (_) {}
+}
+
+if (localAudioEl) {
+  localAudioEl.addEventListener('loadstart', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = true;
+    setPlaying();
+  });
+  localAudioEl.addEventListener('waiting', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = true;
+    setPlaying();
+  });
+  localAudioEl.addEventListener('canplay', () => {
+    if (activeEngine !== 'local') return;
+    if (trackLoading) { trackLoading = false; setPlaying(); }
+  });
+  localAudioEl.addEventListener('playing', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true);
+    if (resumeSeek > 0) {
+      const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
+      try { if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) localAudioEl.currentTime = s; } catch (_) {}
+    } else {
+      restoredDur = 0;
+    }
+    setPlaying();
+    savePlayback();
+  });
+  localAudioEl.addEventListener('pause', () => {
+    if (activeEngine !== 'local' || localAudioEl.ended) return;
+    trackLoading = false; wantPlay = false; keep(false); setPlaying(); savePlayback();
+  });
+  localAudioEl.addEventListener('ended', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = false;
+    if (sleepMode === 'end') {
+      clearSleepTimer(false);
+      pause(true);
+      try { localAudioEl.currentTime = 0; } catch (_) {}
+      toast('Sleeptimer abgelaufen');
+      return;
+    }
+    next(true);
+  });
+  localAudioEl.addEventListener('error', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = false;
+    const t = cur();
+    toast(t ? `„${t.title}“ ist offline nicht abspielbar.` : 'Offline-Wiedergabe fehlgeschlagen.');
+    if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
+  });
+}
 
 function clearPlaybackStorage() {
   try { localStorage.removeItem(PLAY_KEY); } catch (_) {}
@@ -2349,12 +2609,12 @@ function savePlayback(forceTime, forceDur) {
   if (!t || !queue.length) return;
   let time = Number.isFinite(forceTime) ? Math.max(0, forceTime) : pendingSeek;
   let dur = Number.isFinite(forceDur) ? Math.max(0, forceDur) : restoredDur;
-  if (yt && loadedId === t.id) {
+  if (loadedId === t.id && (activeEngine === 'local' || yt)) {
     try {
-      const ytDur = Number(yt.getDuration?.() || 0);
-      const ytCur = Number(yt.getCurrentTime?.() || 0);
-      if (!Number.isFinite(forceDur) && ytDur > 0) dur = ytDur;
-      if (!Number.isFinite(forceTime) && (!pendingSeek || ytCur > 0.5)) time = ytCur;
+      const curDur = Number(getCurDur() || 0);
+      const curPos = Number(getCurTime() || 0);
+      if (!Number.isFinite(forceDur) && curDur > 0) dur = curDur;
+      if (!Number.isFinite(forceTime) && (!pendingSeek || curPos > 0.5)) time = curPos;
     } catch (_) {}
   }
   if (dur > 0) time = Math.min(time, dur);
@@ -2408,6 +2668,7 @@ function restorePlayback() {
     if (restoredDur > 0 && pendingSeek > restoredDur) pendingSeek = restoredDur;
     wantPlay = false;
     userPaused = true;
+    trackLoading = false;
     loadedId = null;
     showTrack();
   } catch (_) {}
@@ -2420,9 +2681,7 @@ function cancelSleepFade(restore = true) {
     clearInterval(sleepFadeTimer);
     sleepFadeTimer = 0;
   }
-  if (restore) {
-    try { yt?.setVolume?.(sleepFadeRestoreVol || 100); } catch (_) {}
-  }
+  if (restore) setPlayerVol(sleepFadeRestoreVol || 100);
 }
 function clearSleepTimer(notify = false) {
   clearTimeout(sleepTimerId);
@@ -2437,23 +2696,20 @@ function clearSleepTimer(notify = false) {
 }
 function startSleepFadeOut() {
   if (sleepFadeTimer) return;
-  if (!wantPlay || userPaused || !yt || !cur()) {
+  if (!wantPlay || userPaused || (activeEngine === 'yt' && !yt) || !cur()) {
     pause(true);
     toast('Sleeptimer abgelaufen');
     return;
   }
-  let startVol = 100;
-  try {
-    const curVol = yt.getVolume?.();
-    if (typeof curVol === 'number' && curVol > 0) startVol = Math.min(100, curVol);
-  } catch (_) {}
+  let startVol = getPlayerVol();
+  if (!(startVol > 0)) startVol = 100;
   sleepFadeRestoreVol = startVol;
   const FADE_MS = 6500;
   const startedAt = Date.now();
   sleepFadeTimer = setInterval(() => {
     const p = Math.min(1, (Date.now() - startedAt) / FADE_MS);
     const vol = Math.max(0, Math.round(startVol * Math.pow(1 - p, 1.85)));
-    try { yt?.setVolume?.(vol); } catch (_) {}
+    setPlayerVol(vol);
     if (p >= 1 || !wantPlay || userPaused) {
       clearInterval(sleepFadeTimer);
       sleepFadeTimer = 0;
@@ -2461,7 +2717,7 @@ function startSleepFadeOut() {
       toast('Sleeptimer abgelaufen');
       setTimeout(() => {
         if (!sleepFadeTimer && (!wantPlay || userPaused)) {
-          try { yt?.setVolume?.(sleepFadeRestoreVol || 100); } catch (_) {}
+          setPlayerVol(sleepFadeRestoreVol || 100);
         }
       }, 260);
     }
@@ -2578,7 +2834,13 @@ const IN_APP = !!window.YoufyAndroid;
 let lastLoadAt = 0;
 
 function kickPlayback() {
-  if (!wantPlay || userPaused || !yt || !cur()) return;
+  if (!wantPlay || userPaused || !cur()) return;
+  if (activeEngine === 'local') {
+    keep(true);
+    if (localAudioEl?.paused && localAudioEl.src) localAudioEl.play().catch(() => {});
+    return;
+  }
+  if (!yt) return;
   const now = Date.now();
   if (now - lastBgKick < 250) return;
   lastBgKick = now;
@@ -2618,7 +2880,7 @@ function setNowFrom(from, src) {
   const lbl = $('nowFromLabel');
   if (!lbl) return;
   lbl.textContent = src?.type === 'artist' ? 'Wiedergabe aus Künstler*in'
-    : (src?.type === 'playlist' || src?.type === 'own' || src?.type === 'liked' || src?.type === 'shared') ? 'Wiedergabe aus Playlist'
+    : (src?.type === 'playlist' || src?.type === 'own' || src?.type === 'liked' || src?.type === 'shared' || src?.type === 'offline') ? 'Wiedergabe aus Playlist'
     : src?.type === 'genre' ? 'Wiedergabe aus Genre'
     : 'Wiedergabe aus';
 }
@@ -2632,17 +2894,65 @@ function play(list, index = 0, from = 'Youfy', src = null) {
   loadCurrent(0);
   if (tab === 'library') renderLibrary();
 }
+async function tryPlayLocalAudio(t, startAt, seq) {
+  if (!localAudioEl) return false;
+  const url = await window.YoufyCache?.getPlayableAudioUrl?.(t.id);
+  if (seq !== localLoadSeq || cur()?.id !== t.id || !wantPlay || userPaused) return false;
+  if (!url) return false;
+  activeEngine = 'local';
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  localAudioEl.volume = (sleepFadeRestoreVol || 100) / 100;
+  localAudioEl.src = url;
+  if (startAt > 0) {
+    resumeSeek = startAt;
+    localAudioEl.addEventListener('loadedmetadata', () => {
+      if (seq === localLoadSeq && resumeSeek > 0) {
+        try { localAudioEl.currentTime = resumeSeek; } catch (_) {}
+      }
+    }, { once: true });
+  }
+  try {
+    await localAudioEl.play();
+    trackLoading = false;
+    setPlaying();
+    return true;
+  } catch (_) {
+    if (seq === localLoadSeq) {
+      trackLoading = false;
+      setPlaying();
+    }
+    return false;
+  }
+}
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
-  wantPlay = true; userPaused = false; triedAlt = false;
+  const seq = ++localLoadSeq;
+  try { localAudioEl?.pause?.(); } catch (_) {}
+  trackLoading = true; wantPlay = true; userPaused = false; triedAlt = false; loadedId = t.id;
   resumeSeek = startAt > 0 ? startAt : 0;
   keep(true);
   lastLoadAt = Date.now();
-  if (yt) {
-    loadedId = t.id;
-    if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
-    else yt.loadVideoById(t.id);
+  const isOffline = Boolean(window.YoufyNet?.isOffline?.());
+  if (isOffline) {
+    activeEngine = 'local';
+    try { yt?.pauseVideo?.(); } catch (_) {}
+    tryPlayLocalAudio(t, startAt, seq).then(ok => {
+      if (!ok && seq === localLoadSeq && cur()?.id === t.id) {
+        trackLoading = false; wantPlay = false; userPaused = true; activeEngine = 'yt';
+        setPlaying();
+        toast(`„${t.title}“ ist offline nicht verfügbar.`);
+      }
+    });
+  } else {
+    activeEngine = 'yt';
+    if (yt) {
+      if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
+      else yt.loadVideoById(t.id);
+    }
+    if (window.YoufyNet?.isStreamEnabled?.()) {
+      window.YoufyCache?.cacheAudio?.(t.id, true);
+    }
   }
   window.YoufyCache?.put?.(t.id, { track: t });
   if (t.cover) window.YoufyCache?.cacheCover?.(t.id, hqCover(t.cover, 720, true));
@@ -2657,7 +2967,6 @@ function loadCurrent(startAt = 0) {
 }
 function toggle() {
   if (!cur()) return;
-  if (!yt) { wantPlay = true; userPaused = false; return; }
   if (loadedId !== cur().id) {
     const s = pendingSeek; pendingSeek = 0;
     return loadCurrent(s);
@@ -2665,13 +2974,28 @@ function toggle() {
   if (wantPlay && !userPaused) pause(true); else resume();
 }
 function resume() {
-  if (!cur() || !yt) return;
+  const t = cur(); if (!t) return;
   cancelSleepFade(true);
-  if (loadedId !== cur().id) {
+  if (loadedId !== t.id) {
     const s = pendingSeek; pendingSeek = 0;
     return loadCurrent(s);
   }
+  if (activeEngine === 'local' && localAudioEl?.src) {
+    wantPlay = true; userPaused = false; keep(true);
+    trackLoading = localAudioEl.readyState < 3;
+    if (pendingSeek > 0) {
+      const s = pendingSeek; pendingSeek = 0; resumeSeek = s;
+      try { localAudioEl.currentTime = s; } catch (_) {}
+    }
+    setPlaying();
+    localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
+    window.YoufyFB?.publishActivity?.();
+    return;
+  }
+  if (!yt) { wantPlay = true; userPaused = false; trackLoading = true; setPlaying(); return; }
   wantPlay = true; userPaused = false; keep(true);
+  const ytSt = yt.getPlayerState?.();
+  trackLoading = ytSt === YT.PlayerState.BUFFERING || ytSt === YT.PlayerState.UNSTARTED || ytSt === YT.PlayerState.CUED;
   if (pendingSeek > 0) {
     const s = pendingSeek; pendingSeek = 0; resumeSeek = s;
     try { yt.seekTo(s, true); } catch (_) {}
@@ -2681,27 +3005,37 @@ function resume() {
 }
 function pause(byUser = true) {
   if (byUser) userPaused = true;
-  wantPlay = false; yt?.pauseVideo(); keep(false); setPlaying();
+  trackLoading = false; wantPlay = false;
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  try { localAudioEl?.pause?.(); } catch (_) {}
+  keep(false); setPlaying();
   savePlayback();
   window.YoufyFB?.publishActivity?.();
 }
 function next(auto) {
   if (!queue.length) return;
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
-  if (auto && db.repeat === 'one') { wantPlay = true; userPaused = false; yt?.seekTo(0, true); yt?.playVideo(); savePlayback(0); return; }
+  if (auto && db.repeat === 'one') {
+    wantPlay = true; userPaused = false;
+    seekPlayerTo(0);
+    if (activeEngine === 'local') localAudioEl?.play?.().catch(() => {});
+    else yt?.playVideo?.();
+    savePlayback(0);
+    return;
+  }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(true); yt?.seekTo(0, true); savePlayback(0); } return; }
+  else { if (auto) { pause(true); seekPlayerTo(0); savePlayback(0); } return; }
   if (queue.length > 1) pendingCoverSlideDir = 1;
   loadCurrent(0);
 }
 function prev() {
   if (!queue.length) return;
-  const curPos = loadedId === cur()?.id ? (yt?.getCurrentTime?.() || 0) : pendingSeek;
+  const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
   if (curPos > 4 || pos === 0) {
     pendingSeek = 0; resumeSeek = 0;
-    if (loadedId === cur()?.id && yt?.seekTo) {
-      yt.seekTo(0, true);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) {
+      seekPlayerTo(0);
       if (!wantPlay || userPaused) resume();
     } else {
       loadCurrent(0);
@@ -2721,12 +3055,12 @@ async function fillQueue() {
   try {
     const cached = await window.YoufyCache?.get?.(seed);
     let tracks = Array.isArray(cached?.radio) && cached.radio.length ? cached.radio : null;
-    if (!tracks) {
+    if (!tracks && !window.YoufyNet?.isOffline?.()) {
       const d = await api({ mode:'radio', id:seed });
       tracks = d?.tracks || [];
       if (tracks.length) window.YoufyCache?.put?.(seed, { track: cur(), radio: tracks.slice(0, 20) });
     }
-    if (q === queue && tracks.length) {
+    if (q === queue && tracks?.length) {
       const have = new Set(queue.map(t => t.id));
       queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
       renderQueue();
@@ -2736,7 +3070,12 @@ async function fillQueue() {
   radioBusy = false;
 }
 function onState(e) {
-  if (e.data === YT.PlayerState.ENDED) {
+  if (activeEngine !== 'yt') return;
+  if (e.data === YT.PlayerState.BUFFERING) {
+    if (wantPlay && !userPaused) { trackLoading = true; setPlaying(); }
+  }
+  else if (e.data === YT.PlayerState.ENDED) {
+    trackLoading = false;
     if (sleepMode === 'end') {
       clearSleepTimer(false);
       pause(true);
@@ -2747,7 +3086,7 @@ function onState(e) {
     next(true);
   }
   else if (e.data === YT.PlayerState.PLAYING) {
-    wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
+    trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
     if (resumeSeek > 0) {
       const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
       try { if (Math.abs((yt.getCurrentTime?.() || 0) - s) > 1.8) yt.seekTo(s, true); } catch (_) {}
@@ -2758,31 +3097,37 @@ function onState(e) {
   }
   else if (e.data === YT.PlayerState.PAUSED) {
     if (IN_APP && Date.now() - lastLoadAt > 1500) {
-      // Nicht dagegen ankämpfen: pausiert bleiben, die App startet später wieder
+      trackLoading = false;
       while (bgTimers.length) clearTimeout(bgTimers.pop());
       pause(false);
       emitMediaBridge(true);
     } else if (wantPlay && !userPaused) {
-      // Browser hat beim Verlassen der Page pausiert: Audiofokus behalten und direkt fortsetzen
       scheduleBgResume();
     } else {
-      wantPlay = false; keep(false); setPlaying(); savePlayback();
+      trackLoading = false; wantPlay = false; keep(false); setPlaying(); savePlayback();
     }
   } else if (e.data === YT.PlayerState.CUED && wantPlay && !userPaused) {
     kickPlayback();
+  } else if (e.data === -1 && wantPlay && !userPaused) {
+    trackLoading = true; setPlaying();
   }
 }
 async function onError() {
+  if (activeEngine !== 'yt') return;
   const t = cur(); if (!t) return;
-  if (!triedAlt) {           // Song darf nicht eingebettet werden: andere Version versuchen
+  const seq = localLoadSeq;
+  if (await tryPlayLocalAudio(t, resumeSeek || 0, seq)) return;
+  if (cur() !== t || seq !== localLoadSeq) return;
+  if (!triedAlt && !window.YoufyNet?.isOffline?.()) {
     triedAlt = true;
     try {
       const d = await api({ q: `${t.title} ${t.artist}` });
-      if (cur() !== t) return;
+      if (cur() !== t || seq !== localLoadSeq) return;
       const alt = [d.track, ...d.alternatives].find(a => a.id !== loadedId);
       if (alt) { loadedId = t.id; yt.loadVideoById(alt.id); return; }
     } catch (_) {}
   }
+  trackLoading = false;
   toast(`„${t.title}“ ist nicht abspielbar.`);
   if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
 }
@@ -3478,8 +3823,8 @@ async function loadNowCards(t) {
 let lastBridgeJson = '', lastBridgePosAt = 0;
 function getMediaPayload() {
   const t = cur();
-  const d = yt?.getDuration?.() || 0;
-  const c = d ? Math.min(yt?.getCurrentTime?.() || 0, d) : 0;
+  const d = getCurDur();
+  const c = d ? Math.min(getCurTime(), d) : 0;
   return {
     id: t?.id || '',
     title: t?.title || '',
@@ -3513,7 +3858,7 @@ window.youfyControl = {
   prev: () => prev(),
   seekTo: s => {
     const target = Math.max(0, Number(s) || 0);
-    if (loadedId === cur()?.id && yt?.seekTo) yt.seekTo(target, true);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
     else { pendingSeek = target; progress(target, restoredDur); }
     savePlayback(target); emitMediaBridge(true);
   },
@@ -3568,7 +3913,15 @@ function showTrack() {
   setPlaying(); renderQueue(); progress(pendingSeek || 0, restoredDur || 0); emitMediaBridge(true);
 }
 function setPlaying() {
-  document.querySelectorAll('[data-play]').forEach(b => { if (b._p !== wantPlay) { b._p = wantPlay; b.innerHTML = ic(wantPlay ? 'pause' : 'play'); } });
+  const btnState = trackLoading ? 'loading' : wantPlay ? 'playing' : 'paused';
+  document.querySelectorAll('[data-play]').forEach(b => {
+    if (b._p !== btnState) {
+      b._p = btnState;
+      b.innerHTML = ic(trackLoading ? 'playSpin' : wantPlay ? 'pause' : 'play');
+    }
+    b.classList.toggle('is-loading', trackLoading);
+    b.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+  });
   $('now').classList.toggle('paused', !wantPlay);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
   emitMediaBridge(true);
@@ -3591,12 +3944,13 @@ function progress(c, d) {
 }
 setInterval(() => {
   if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
-  if (!yt?.getDuration || !cur() || loadedId !== cur().id) return;
-  if (wantPlay && !userPaused) {
+  if (!cur() || loadedId !== cur().id) return;
+  if (activeEngine === 'yt' && !yt?.getDuration) return;
+  if (wantPlay && !userPaused && activeEngine === 'yt') {
     const st = yt.getPlayerState?.();
     if (st === YT.PlayerState.PAUSED || st === YT.PlayerState.CUED) kickPlayback();
   }
-  const d = yt.getDuration() || 0, c = Math.min(yt.getCurrentTime() || 0, d);
+  const d = getCurDur(), c = Math.min(getCurTime(), d);
   if (d > 0) progress(c, d);
   if (d > 0 && Date.now() - lastPlaybackSaveAt >= 2000) savePlayback(c, d);
   if (curLyrics?.synced) renderLyrics(c);
@@ -3609,16 +3963,16 @@ for (const sId of ['seek', 'lyrSeek']) {
   $(sId).addEventListener('input', () => {
     seeking = true;
     const v = $(sId).value / 1000;
-    const d = yt?.getDuration?.() || restoredDur || 0;
+    const d = getCurDur() || restoredDur || 0;
     $('seek').value = $('lyrSeek').value = $(sId).value;
     $('seek').style.setProperty('--v', v * 100 + '%');
     $('lyrSeek').style.setProperty('--v', v * 100 + '%');
     $('tCur').textContent = $('lyrCur').textContent = fmt(v * d);
   });
   $(sId).addEventListener('change', () => {
-    const d = yt?.getDuration?.() || restoredDur || 0;
+    const d = getCurDur() || restoredDur || 0;
     const target = ($(sId).value / 1000) * d;
-    if (loadedId === cur()?.id && yt?.getDuration?.()) yt.seekTo(target, true);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.getDuration?.())) seekPlayerTo(target);
     else pendingSeek = target;
     seeking = false;
     savePlayback(target, d);
@@ -3631,9 +3985,9 @@ if ('mediaSession' in navigator) {
   const h = {
     play: resume, pause: () => pause(true), stop: () => pause(true),
     previoustrack: prev, nexttrack: () => next(false),
-    seekto: e => yt?.seekTo(e.seekTime, true),
-    seekbackward: e => yt?.seekTo(Math.max(0, yt.getCurrentTime() - (e.seekOffset || 10)), true),
-    seekforward: e => yt?.seekTo(yt.getCurrentTime() + (e.seekOffset || 10), true)
+    seekto: e => seekPlayerTo(e.seekTime),
+    seekbackward: e => seekPlayerTo(Math.max(0, getCurTime() - (e.seekOffset || 10))),
+    seekforward: e => seekPlayerTo(getCurTime() + (e.seekOffset || 10))
   };
   for (const [k, f] of Object.entries(h)) try { navigator.mediaSession.setActionHandler(k, f); } catch (_) {}
 }
@@ -3831,14 +4185,33 @@ function insert(t, next_) {
   renderQueue(); toast(next_ ? 'Kommt als Nächstes' : 'Zur Queue hinzugefügt');
 }
 const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data?.title || $('detailBody').querySelector('h1')?.textContent || 'Playlist')
-  : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
+  : ({ search:'Suche', liked:'Lieblingssongs', offlineBackup:'Offline-Backup', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
 const srcOf = name => name === 'detail' && detail
   ? { type: detail.type, id: detail.id, ...(detail.type === 'shared' && detail.data ? { data: detail.data } : {}) }
   : name === 'liked' ? { type: 'liked', id: 'liked' }
+  : name === 'offlineBackup' ? { type: 'offline', id: 'offline' }
   : name === 'likedArtist' && detail?.type === 'artist' ? { type: 'artist', id: detail.id }
   : null;
 
 const A = {
+  openOfflineBackup: () => openDetail('offline', 'offline'),
+  toggleOfflineBackupSave: () => {
+    const nextSaved = !isOfflineBackupSaved();
+    setOfflineBackupSaved(nextSaved);
+    paintHomeOfflineSlot();
+    if (detail?.type === 'offline' && detail.data) paintDetailView();
+    if (tab === 'library') renderLibrary();
+    toast(nextSaved ? 'Offline-Backup in Bibliothek gespeichert' : 'Offline-Backup aus Bibliothek entfernt');
+  },
+  playOfflineBackup: async () => {
+    const offTracks = await refreshOfflineTracksCache();
+    if (!offTracks.length) {
+      toast('Noch keine Offline-Songs im Zwischenspeicher.');
+      openDetail('offline', 'offline');
+      return;
+    }
+    play(offTracks, db.shuffle ? (Math.random() * offTracks.length | 0) : 0, 'Offline-Backup', { type: 'offline', id: 'offline' });
+  },
   genre: e => { genre = e.dataset.name; bumpGenreHit(genre); renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
   openGenre: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
   reloadHome: () => renderHome(),
@@ -3932,7 +4305,7 @@ const A = {
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
     toast('Aus Warteschlange entfernt');
   },
-  clearQueue: () => { pause(true); cancelSleepFade(true); clearAnimatedCover(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { pause(true); cancelSleepFade(true); clearAnimatedCover(true); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
   nowArtist: () => cur() && gotoArtist(cur()),
   follow: e => {
@@ -4091,6 +4464,15 @@ const A = {
       return;
     }
     if (me.type === 'own') return A.listMenu({ dataset: { id: me.id } });
+    if (me.type === 'offline') {
+      const on = isOfflineBackupSaved();
+      openSheet(`<div class="spSheetHead"><span class="spThumb" style="width:48px;height:48px;border-radius:6px;overflow:hidden"><span class="spOfflineLibIcon">${offlineLogoSvg()}</span></span><div class="meta"><b>Offline-Backup</b><span>Playlist · ${(d.tracks || []).length} ${(d.tracks || []).length === 1 ? 'Song' : 'Songs'}</span></div></div>`
+        + item('toggleOfflineBackupSave', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', '', on ? 'saved' : '')
+        + item('playAll', 'play', 'Abspielen', 'data-list="detail"')
+        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
+        + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"'));
+      return;
+    }
     if (me.type === 'artist') {
       const on = db.follows.some(a => a.id === me.id);
       openSheet(`<div class="spSheetHead">${img(d.cover)}<div class="meta"><b>${esc(d.name)}</b><span>${esc(d.subscribers ? d.subscribers + ' Abonnenten' : 'Künstler')}</span></div></div>`
@@ -4129,11 +4511,11 @@ const A = {
     if (!cur()) return;
     $('lyricsModal').classList.add('on');
     pushLayer(() => $('lyricsModal').classList.remove('on'));
-    renderLyrics(yt?.getCurrentTime?.() || 0);
+    renderLyrics(getCurTime());
   },
   seekLyr: e => {
     const target = +e.dataset.t;
-    if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(target, true); if (!wantPlay || userPaused) resume(); }
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
     savePlayback(target);
   },
@@ -4156,7 +4538,7 @@ const A = {
       if (t) return gotoArtist(t);
       return;
     }
-    if (src?.type && ['playlist', 'artist', 'own', 'liked', 'genre'].includes(src.type)) {
+    if (src?.type && ['playlist', 'artist', 'own', 'liked', 'genre', 'offline'].includes(src.type)) {
       if (src.type === 'own' && !db.own.some(x => x.id === src.id)) {
         toast('Playlist existiert nicht mehr');
         return;
@@ -5293,6 +5675,18 @@ function setupAppOnlyGate() {
 }
 window.__youfyStartClassic = () => {
   modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback();
+  window.YoufyNet?.startMonitor?.(st => {
+    const off = st.status === 'offline';
+    const slow = st.status === 'slow';
+    document.body.classList.toggle('net-banner-on', off || slow);
+    document.body.classList.toggle('net-offline', off);
+    document.body.classList.toggle('net-slow', slow);
+    const bar = $('netBar');
+    if (bar) bar.textContent = st.label || '';
+    paintHomeOfflineSlot();
+    if (tab === 'library') renderLibrary();
+    if (!off && !homeOfflineLoadedWhenOnline && tab === 'home') renderHome();
+  });
 };
 if (window.__youfyAppBlocked) {
   setupAppOnlyGate();
@@ -6504,6 +6898,21 @@ function startFirebaseBoot() {
     bootFallbackTimer = setTimeout(() => {
       if (!appEntered) enterApp(savedAccBoot, { offline: true });
     }, 3500);
+  }
+  if (!navigator.onLine) {
+    setTimeout(() => {
+      if (!appEntered && !navigator.onLine) {
+        if (savedAccBoot?.accountId && savedAccBoot?.username) {
+          enterApp(savedAccBoot, { offline: true });
+        } else {
+          $('authOfflineBtn').hidden = false;
+          $('authGate').hidden = true;
+          syncFeatureBanner(true);
+          appEntered = true;
+          window.__youfyAppBridge.onSignedIn();
+        }
+      }
+    }, 900);
   }
 
   onAuthStateChanged(auth, async (user) => {

@@ -354,6 +354,79 @@
     return null;
   }
 
+  function isTrackPlayableOffline(rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    if (rec.hasAudio === true) return true;
+    return Boolean(rec.audioBlob && Number(rec.audioBlob.size) > 0);
+  }
+
+  function filterOfflinePlayable(records = [], options = {}) {
+    const audioOnly = options.audioOnly !== false;
+    const out = [];
+    const seen = new Set();
+    for (const rec of (Array.isArray(records) ? records : [])) {
+      if (!rec?.id || !rec?.track || seen.has(rec.id)) continue;
+      const hasAudio = isTrackPlayableOffline(rec);
+      if (audioOnly && !hasAudio) continue;
+      seen.add(rec.id);
+      out.push({
+        ...rec.track,
+        id: rec.id,
+        hasAudio,
+        hasCover: Boolean(rec.hasCover || (rec.coverBlob && Number(rec.coverBlob.size) > 0)),
+        lastAccess: Number(rec.lastAccess || rec.updatedAt) || 0,
+      });
+    }
+    out.sort((a, b) => (Number(b.hasAudio) - Number(a.hasAudio)) || ((b.lastAccess || 0) - (a.lastAccess || 0)));
+    return out;
+  }
+
+  async function getOfflineTracks(options = { audioOnly: true }) {
+    const audioOnly = options?.audioOnly !== false;
+    const db = await openDb();
+    if (!db) {
+      const memList = [...memEntries.values()];
+      if (memList.length) return filterOfflinePlayable(memList, { audioOnly });
+      if (audioOnly) return [];
+      const ls = readLsIndex();
+      return filterOfflinePlayable(Object.values(ls.entries).map(e => ({
+        id: e.id,
+        track: { id: e.id, title: e.title, artist: e.artist, album: e.album, cover: '' },
+        lastAccess: e.lastAccess,
+      })), { audioOnly: false });
+    }
+    try {
+      const tx = db.transaction(STORE, 'readonly');
+      const all = await reqPromise(tx.objectStore(STORE).getAll());
+      return filterOfflinePlayable(all, { audioOnly });
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function cacheAudio(id, streamEnabled = false) {
+    if (!id || !streamEnabled) return null;
+    if (audioBlobUrls.has(id)) return audioBlobUrls.get(id);
+    const existing = await get(id);
+    if (existing?.audioBlob && Number(existing.audioBlob.size) > 0) {
+      const u = URL.createObjectURL(existing.audioBlob);
+      audioBlobUrls.set(id, u);
+      return u;
+    }
+    try {
+      const r = await fetch(`/api/stream?id=${encodeURIComponent(id)}`);
+      if (!r.ok) return null;
+      const blob = await r.blob();
+      if (!blob || !blob.size) return null;
+      const u = URL.createObjectURL(blob);
+      audioBlobUrls.set(id, u);
+      await put(id, { audioBlob: blob });
+      return u;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function setLimitMb(mb) {
     const clamped = clampLimitMb(mb);
     try { localStorage.setItem(LS_LIMIT_KEY, String(clamped)); } catch (_) {}
@@ -411,6 +484,10 @@
     formatLimitMb,
     calcUsage,
     computeEvictions,
+    isTrackPlayableOffline,
+    filterOfflinePlayable,
+    getOfflineTracks,
+    cacheAudio,
     get,
     put,
     touch,

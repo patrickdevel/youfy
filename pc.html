@@ -318,6 +318,43 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcCacheChip:hover{background:rgba(255,255,255,.1)}
 .pcCacheChip.on{background:var(--acc);border-color:var(--acc);color:#000}
 
+/* Network Status Banner smoothly below top bar */
+.pcNetBar{flex:none;height:0;opacity:0;overflow:hidden;margin-top:-8px;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.15px;color:#fff;background:#1c1c21;
+  transition:height .28s var(--ease),opacity .22s ease,margin-top .28s var(--ease),background .24s ease,color .24s ease}
+.pcNetBar.on{height:28px;opacity:1;margin-top:0}
+.pcNetBar.offline{background:#232329;color:#f4f4f8;border:1px solid rgba(255,255,255,.07)}
+.pcNetBar.slow{background:#523b08;color:#ffd43b;border:1px solid rgba(255,212,59,.22)}
+
+/* Play Button Loading Spinner */
+@keyframes youfyPlaySpin{to{transform:rotate(360deg)}}
+.pcPlayMain.is-loading svg{animation:youfyPlaySpin .82s linear infinite;transform-origin:center}
+
+/* Offline-Backup Home Card & Art */
+.pcOffSec{margin:0 0 22px;position:relative;z-index:1;animation:pcOffIn .32s var(--ease)}
+@keyframes pcOffIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pcOffHeading{font-size:22px;font-weight:850;letter-spacing:-.4px;margin-bottom:12px}
+.pcOffCard{display:grid;grid-template-columns:168px minmax(0,1fr);max-width:560px;border-radius:12px;background:#1c1c21;overflow:hidden;border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 28px rgba(0,0,0,.42);cursor:pointer;transition:background .16s,transform .15s}
+.pcOffCard:hover{background:#24242b}
+.pcOffArt{position:relative;aspect-ratio:1;width:100%;height:100%;background:linear-gradient(155deg,#0c2666 0%,#0b1e54 58%,#08143b 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;user-select:none}
+.pcOffArtLogo{position:absolute;top:11px;left:11px;width:18px;height:18px;border-radius:50%;opacity:.92;background:transparent!important}
+.pcOffArtSvg{width:76%;height:76%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.pcOffArtLbl{position:absolute;left:12px;bottom:10px;font-size:15px;font-weight:850;color:#fff;letter-spacing:-.25px}
+.pcOffBody{padding:14px 16px;display:flex;flex-direction:column;min-width:0}
+.pcOffBody b{font-size:17px;font-weight:800;color:#fff}
+.pcOffBody p{font-size:13px;line-height:1.42;color:#b5b5be;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pcOffFoot{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between}
+.pcOffSave{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;transition:color .14s,transform .14s}
+.pcOffSave:hover{color:#fff}
+.pcOffSave.saved{color:#1ed760}
+.pcOffSave svg{width:26px;height:26px}
+.pcOffPlay{width:40px;height:40px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;transition:transform .14s}
+.pcOffPlay:hover{transform:scale(1.06)}
+.pcOffHero{width:196px;height:196px;border-radius:10px;overflow:hidden;flex:none;box-shadow:0 16px 42px rgba(0,0,0,.5)}
+.pcOffHero .pcOffArtLbl{font-size:18px;left:14px;bottom:12px}
+.pcOffLibArt{width:46px;height:46px;border-radius:6px;flex:none;background:linear-gradient(155deg,#0c2666 0%,#0b1e54 58%,#08143b 100%);display:grid;place-items:center;overflow:hidden}
+.pcOffLibArt svg{width:30px;height:30px}
+
 .pcModal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px}
 .pcModalCard{width:min(380px,100%);background:#202026;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .pcModalCard h3{font-size:19px;font-weight:800;margin-bottom:12px}
@@ -408,6 +445,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
       </button>
     </div>
   </header>
+  <div id="pcNetBar" class="pcNetBar" role="status" aria-live="polite"></div>
 
   <div class="pcWorkspace">
     <aside class="pcPanel pcSideL" aria-label="Bibliothek">
@@ -653,8 +691,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 <div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
+<audio id="localAudio" preload="auto"></audio>
 
 <script src="youfy-cache.js"></script>
+<script src="youfy-net.js"></script>
 <script>
 'use strict';
 const API = '/api/music';
@@ -690,7 +730,8 @@ const P = {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4h6v3"/>',
   moon:'<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',
   expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
-  collapse:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>'
+  collapse:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>',
+  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -769,28 +810,119 @@ const cache = new Map();
 async function api(params) {
   const qs = new URLSearchParams(params).toString();
   if (cache.has(qs)) return cache.get(qs);
-  const r = await fetch(`${API}?${qs}`);
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Server nicht erreichbar.');
-  cache.set(qs, d);
-  return d;
+  const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  try {
+    const r = await fetch(`${API}?${qs}`);
+    const elapsed = Math.max(1, (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0);
+    window.YoufyNet?.reportApiTiming?.(elapsed);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Server nicht erreichbar.');
+    cache.set(qs, d);
+    return d;
+  } catch (err) {
+    if (err instanceof TypeError) window.YoufyNet?.reportNetworkError?.();
+    throw err;
+  }
 }
 
 /* Playback & Queue */
 let queue = [], unshuffled = null, pos = 0, playSrc = null;
 let wantPlay = false, userPaused = false, loadedId = null, yt = null, ytStarted = false;
 let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seeking = false, fails = 0, triedAlt = false, radioBusy = false;
+let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
+const localAudioEl = $('localAudio');
 let pcVol = (() => { try { const v = Number(localStorage.getItem(VOL_KEY)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100; } catch (_) { return 100; } })();
 let pcMuted = false;
 
 const cur = () => queue[pos] || null;
 const fmt = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+function getCurDur() {
+  if (activeEngine === 'local' && localAudioEl) {
+    const d = Number(localAudioEl.duration || 0);
+    return Number.isFinite(d) ? d : 0;
+  }
+  return yt?.getDuration?.() || 0;
+}
+function getCurTime() {
+  if (activeEngine === 'local' && localAudioEl) {
+    return Number(localAudioEl.currentTime || 0) || 0;
+  }
+  return yt?.getCurrentTime?.() || 0;
+}
+function seekPlayerTo(s) {
+  const target = Math.max(0, Number(s) || 0);
+  if (activeEngine === 'local' && localAudioEl) {
+    try { localAudioEl.currentTime = target; } catch (_) {}
+  } else {
+    try { yt?.seekTo?.(target, true); } catch (_) {}
+  }
+}
+function setPlayerVol(v, mutedOverride = pcMuted) {
+  const pct = mutedOverride ? 0 : Math.max(0, Math.min(100, Number(v) || 0));
+  if (localAudioEl) {
+    localAudioEl.muted = Boolean(mutedOverride);
+    localAudioEl.volume = pct / 100;
+  }
+  try {
+    if (mutedOverride) yt?.mute?.();
+    else { yt?.unMute?.(); yt?.setVolume?.(pct); }
+  } catch (_) {}
+}
+
+if (localAudioEl) {
+  localAudioEl.addEventListener('loadstart', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = true; setPlaying();
+  });
+  localAudioEl.addEventListener('waiting', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = true; setPlaying();
+  });
+  localAudioEl.addEventListener('canplay', () => {
+    if (activeEngine !== 'local') return;
+    if (trackLoading) { trackLoading = false; setPlaying(); }
+  });
+  localAudioEl.addEventListener('playing', () => {
+    if (activeEngine !== 'local') return;
+    fails = 0; trackLoading = false; wantPlay = true; userPaused = false;
+    if (resumeSeek > 0) {
+      const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
+      try { if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) localAudioEl.currentTime = s; } catch (_) {}
+    } else {
+      restoredDur = 0;
+    }
+    setPlaying(); savePlayback();
+  });
+  localAudioEl.addEventListener('pause', () => {
+    if (activeEngine !== 'local' || localAudioEl.ended) return;
+    trackLoading = false; wantPlay = false; setPlaying(); savePlayback();
+  });
+  localAudioEl.addEventListener('ended', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = false;
+    if (sleepMode === 'end') {
+      clearSleepTimer(false);
+      pause(true);
+      try { localAudioEl.currentTime = 0; } catch (_) {}
+      toast('Sleeptimer abgelaufen');
+      return;
+    }
+    next(true);
+  });
+  localAudioEl.addEventListener('error', () => {
+    if (activeEngine !== 'local') return;
+    trackLoading = false;
+    const t = cur();
+    toast(t ? `„${t.title}“ ist offline nicht abspielbar.` : 'Offline-Wiedergabe fehlgeschlagen.');
+    if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
+  });
+}
 
 function savePlayback(posOverride, durOverride) {
   if (!queue.length || !cur()) return;
   try {
-    const p = posOverride ?? (loadedId === cur()?.id ? (yt?.getCurrentTime?.() || 0) : pendingSeek);
-    const d = durOverride ?? (yt?.getDuration?.() || restoredDur || 0);
+    const p = posOverride ?? (loadedId === cur()?.id ? getCurTime() : pendingSeek);
+    const d = durOverride ?? (getCurDur() || restoredDur || 0);
     localStorage.setItem(PLAY_KEY, JSON.stringify({
       queue: queue.slice(0, 40), unshuffled: unshuffled ? unshuffled.slice(0, 40) : null,
       pos, playSrc, from: 'Youfy', seek: p || 0, dur: d || 0
@@ -819,10 +951,16 @@ function loadYT() {
       events: {
         onReady: () => {
           try { yt.setVolume(pcMuted ? 0 : pcVol); if (pcMuted) yt.mute(); } catch (_) {}
-          if (wantPlay && cur()) loadCurrent(pendingSeek);
+          if (wantPlay && cur() && activeEngine === 'yt') loadCurrent(pendingSeek);
         },
         onStateChange: e => {
+          if (activeEngine !== 'yt') return;
+          if (e.data === YT.PlayerState.BUFFERING) {
+            if (wantPlay && !userPaused) { trackLoading = true; setPlaying(); }
+            return;
+          }
           if (e.data === YT.PlayerState.ENDED) {
+            trackLoading = false;
             if (sleepMode === 'end') {
               clearSleepTimer(false);
               pause(true);
@@ -834,15 +972,23 @@ function loadYT() {
             return;
           }
           if (e.data === YT.PlayerState.PLAYING) {
-            fails = 0;
+            fails = 0; trackLoading = false;
             if (resumeSeek > 0) { const s = resumeSeek; resumeSeek = 0; yt.seekTo(s, true); }
             wantPlay = true; userPaused = false; setPlaying();
           } else if (e.data === YT.PlayerState.PAUSED) {
+            trackLoading = false;
             if (!wantPlay || userPaused) setPlaying();
+          } else if (e.data === -1 && wantPlay && !userPaused) {
+            trackLoading = true; setPlaying();
           }
         },
-        onError: () => {
+        onError: async () => {
+          if (activeEngine !== 'yt') return;
           const t = cur(); if (!t) return;
+          const seq = localLoadSeq;
+          if (await tryPlayLocalAudio(t, resumeSeek || 0, seq)) return;
+          if (cur() !== t || seq !== localLoadSeq) return;
+          trackLoading = false;
           toast(`„${t.title}“ ist nicht abspielbar.`);
           if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
         }
@@ -851,6 +997,7 @@ function loadYT() {
   };
   const tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = () => { if (activeEngine === 'yt') { trackLoading = false; setPlaying(); } };
   document.head.appendChild(tag);
 }
 
@@ -891,11 +1038,7 @@ function cancelSleepFade(restore = true) {
     sleepFadeTimer = 0;
   }
   if (restore) {
-    try {
-      const target = pcMuted ? 0 : (sleepFadeRestoreVol ?? pcVol ?? 100);
-      if (pcMuted) yt?.mute?.();
-      else { yt?.unMute?.(); yt?.setVolume?.(target); }
-    } catch (_) {}
+    setPlayerVol(sleepFadeRestoreVol ?? pcVol ?? 100, pcMuted);
   }
 }
 function clearSleepTimer(notify = false) {
@@ -912,23 +1055,27 @@ function clearSleepTimer(notify = false) {
 }
 function startSleepFadeOut() {
   if (sleepFadeTimer) return;
-  if (!wantPlay || userPaused || !yt || !cur()) {
+  if (!wantPlay || userPaused || (activeEngine === 'yt' && !yt) || !cur()) {
     pause(true);
     toast('Sleeptimer abgelaufen');
     return;
   }
   let startVol = pcMuted ? 0 : pcVol;
-  try {
-    const curVol = yt.getVolume?.();
-    if (!pcMuted && typeof curVol === 'number' && curVol > 0) startVol = Math.min(100, curVol);
-  } catch (_) {}
+  if (activeEngine === 'local' && localAudioEl && !pcMuted) {
+    startVol = Math.round((localAudioEl.volume ?? 1) * 100);
+  } else {
+    try {
+      const curVol = yt.getVolume?.();
+      if (!pcMuted && typeof curVol === 'number' && curVol > 0) startVol = Math.min(100, curVol);
+    } catch (_) {}
+  }
   sleepFadeRestoreVol = pcVol;
   const FADE_MS = 6500;
   const startedAt = Date.now();
   sleepFadeTimer = setInterval(() => {
     const p = Math.min(1, (Date.now() - startedAt) / FADE_MS);
     const vol = Math.max(0, Math.round(startVol * Math.pow(1 - p, 1.85)));
-    try { yt?.setVolume?.(vol); } catch (_) {}
+    setPlayerVol(vol, pcMuted);
     if (p >= 1 || !wantPlay || userPaused) {
       clearInterval(sleepFadeTimer);
       sleepFadeTimer = 0;
@@ -936,10 +1083,7 @@ function startSleepFadeOut() {
       toast('Sleeptimer abgelaufen');
       setTimeout(() => {
         if (!sleepFadeTimer && (!wantPlay || userPaused)) {
-          try {
-            if (pcMuted) yt?.mute?.();
-            else { yt?.unMute?.(); yt?.setVolume?.(pcVol ?? sleepFadeRestoreVol ?? 100); }
-          } catch (_) {}
+          setPlayerVol(pcVol ?? sleepFadeRestoreVol ?? 100, pcMuted);
         }
       }, 260);
     }
@@ -996,15 +1140,61 @@ function play(list, index = 0, _from = 'Youfy', src = null) {
   if (db.shuffle) shuffleQueue();
   fails = 0; loadCurrent(0);
 }
+async function tryPlayLocalAudio(t, startAt, seq) {
+  if (!localAudioEl) return false;
+  const url = await window.YoufyCache?.getPlayableAudioUrl?.(t.id);
+  if (seq !== localLoadSeq || cur()?.id !== t.id || !wantPlay || userPaused) return false;
+  if (!url) return false;
+  activeEngine = 'local';
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  setPlayerVol(pcVol, pcMuted);
+  localAudioEl.src = url;
+  if (startAt > 0) {
+    resumeSeek = startAt;
+    localAudioEl.addEventListener('loadedmetadata', () => {
+      if (seq === localLoadSeq && resumeSeek > 0) {
+        try { localAudioEl.currentTime = resumeSeek; } catch (_) {}
+      }
+    }, { once: true });
+  }
+  try {
+    await localAudioEl.play();
+    trackLoading = false;
+    setPlaying();
+    return true;
+  } catch (_) {
+    if (seq === localLoadSeq) { trackLoading = false; setPlaying(); }
+    return false;
+  }
+}
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
-  wantPlay = true; userPaused = false; resumeSeek = startAt > 0 ? startAt : 0;
-  loadYT();
-  if (yt?.loadVideoById) {
-    loadedId = t.id;
-    if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
-    else yt.loadVideoById(t.id);
+  const seq = ++localLoadSeq;
+  try { localAudioEl?.pause?.(); } catch (_) {}
+  trackLoading = true; wantPlay = true; userPaused = false; loadedId = t.id;
+  resumeSeek = startAt > 0 ? startAt : 0;
+  const isOffline = Boolean(window.YoufyNet?.isOffline?.());
+  if (isOffline) {
+    activeEngine = 'local';
+    try { yt?.pauseVideo?.(); } catch (_) {}
+    tryPlayLocalAudio(t, startAt, seq).then(ok => {
+      if (!ok && seq === localLoadSeq && cur()?.id === t.id) {
+        trackLoading = false; wantPlay = false; userPaused = true; activeEngine = 'yt';
+        setPlaying();
+        toast(`„${t.title}“ ist offline nicht verfügbar.`);
+      }
+    });
+  } else {
+    activeEngine = 'yt';
+    loadYT();
+    if (yt?.loadVideoById) {
+      if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
+      else yt.loadVideoById(t.id);
+    }
+    if (window.YoufyNet?.isStreamEnabled?.()) {
+      window.YoufyCache?.cacheAudio?.(t.id, true);
+    }
   }
   window.YoufyCache?.put?.(t.id, { track: t });
   if (t.cover) window.YoufyCache?.cacheCover?.(t.id, hqCover(t.cover, 720, true));
@@ -1021,19 +1211,33 @@ function loadCurrent(startAt = 0) {
   window.YoufyFB?.publishActivity?.();
 }
 function resume() {
-  if (!cur()) return;
+  const t = cur(); if (!t) return;
   cancelSleepFade(true);
+  if (loadedId !== t.id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  if (activeEngine === 'local' && localAudioEl?.src) {
+    wantPlay = true; userPaused = false;
+    trackLoading = localAudioEl.readyState < 3;
+    if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { localAudioEl.currentTime = s; } catch (_) {} }
+    setPlaying();
+    localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
+    window.YoufyFB?.publishActivity?.();
+    return;
+  }
   loadYT();
-  if (!yt?.playVideo) { wantPlay = true; userPaused = false; setPlaying(); return; }
-  if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  if (!yt?.playVideo) { wantPlay = true; userPaused = false; trackLoading = true; setPlaying(); return; }
   wantPlay = true; userPaused = false;
+  const ytSt = yt.getPlayerState?.();
+  trackLoading = ytSt === YT.PlayerState.BUFFERING || ytSt === YT.PlayerState.UNSTARTED || ytSt === YT.PlayerState.CUED;
   if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { yt.seekTo(s, true); } catch (_) {} }
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
 }
 function pause(byUser = true) {
   if (byUser) userPaused = true;
-  wantPlay = false; yt?.pauseVideo?.(); setPlaying();
+  trackLoading = false; wantPlay = false;
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  try { localAudioEl?.pause?.(); } catch (_) {}
+  setPlaying();
   savePlayback();
   window.YoufyFB?.publishActivity?.();
 }
@@ -1045,18 +1249,24 @@ function toggle() {
 function next(auto) {
   if (!queue.length) return;
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
-  if (auto && db.repeat === 'one') { wantPlay = true; userPaused = false; yt?.seekTo?.(0, true); yt?.playVideo?.(); return; }
+  if (auto && db.repeat === 'one') {
+    wantPlay = true; userPaused = false;
+    seekPlayerTo(0);
+    if (activeEngine === 'local') localAudioEl?.play?.().catch(() => {});
+    else yt?.playVideo?.();
+    return;
+  }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(true); yt?.seekTo?.(0, true); } return; }
+  else { if (auto) { pause(true); seekPlayerTo(0); } return; }
   loadCurrent(0);
 }
 function prev() {
   if (!queue.length) return;
-  const curPos = loadedId === cur()?.id ? (yt?.getCurrentTime?.() || 0) : pendingSeek;
+  const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
   if (curPos > 4 || pos === 0) {
     pendingSeek = 0; resumeSeek = 0;
-    if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(0, true); if (!wantPlay || userPaused) resume(); }
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(0); if (!wantPlay || userPaused) resume(); }
     else loadCurrent(0);
     return;
   }
@@ -1070,7 +1280,7 @@ async function fillQueue() {
   try {
     const cached = await window.YoufyCache?.get?.(seed);
     let tracks = Array.isArray(cached?.radio) && cached.radio.length ? cached.radio : null;
-    if (!tracks) {
+    if (!tracks && !window.YoufyNet?.isOffline?.()) {
       const d = await api({ mode:'radio', id:seed });
       tracks = d?.tracks || [];
       if (tracks.length) window.YoufyCache?.put?.(seed, { track: cur(), radio: tracks.slice(0, 20) });
@@ -1360,9 +1570,19 @@ function showTrack() {
   if (getPcActiveAnimVid()) refreshPcAnimatedCover(); else fetchAnimatedArtworkUrl(t);
 }
 function setPlaying() {
-  const icon = ic(wantPlay ? 'pause' : 'play');
-  $('pcPlayBtn').innerHTML = icon;
-  if ($('pcFullPlayBtn')) $('pcFullPlayBtn').innerHTML = icon;
+  const icon = ic(trackLoading ? 'playSpin' : wantPlay ? 'pause' : 'play');
+  const playBtn = $('pcPlayBtn');
+  if (playBtn) {
+    playBtn.innerHTML = icon;
+    playBtn.classList.toggle('is-loading', trackLoading);
+    playBtn.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+  }
+  const fullBtn = $('pcFullPlayBtn');
+  if (fullBtn) {
+    fullBtn.innerHTML = icon;
+    fullBtn.classList.toggle('is-loading', trackLoading);
+    fullBtn.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+  }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
   renderFriendsUI();
   window.YoufyFB?.publishActivity?.();
@@ -1397,8 +1617,11 @@ function updateProgress(c, d) {
 }
 setInterval(() => {
   if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
-  if (yt && loadedId === cur()?.id && yt.getPlayerState?.() === 1) {
-    const c = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
+  const playingNow = activeEngine === 'local'
+    ? (localAudioEl && !localAudioEl.paused && loadedId === cur()?.id)
+    : (yt && loadedId === cur()?.id && yt.getPlayerState?.() === 1);
+  if (playingNow) {
+    const c = getCurTime(), d = getCurDur();
     updateProgress(c, d);
     if (Math.floor(c) % 4 === 0) savePlayback(c, d);
   }
@@ -1413,13 +1636,13 @@ for (const sId of ['pcSeek', 'pcFullSeek']) {
     const pct = (p * 100).toFixed(2) + '%';
     $('pcSeek').style.setProperty('--v', pct);
     $('pcFullSeek').style.setProperty('--v', pct);
-    const d = yt?.getDuration?.() || restoredDur || 0;
+    const d = getCurDur() || restoredDur || 0;
     $('pcTCur').textContent = $('pcFullTCur').textContent = fmt(p * d);
   });
   $(sId).addEventListener('change', () => {
-    const d = yt?.getDuration?.() || restoredDur || 0;
+    const d = getCurDur() || restoredDur || 0;
     const target = ($(sId).value / 1000) * d;
-    if (loadedId === cur()?.id && yt?.seekTo) yt.seekTo(target, true);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
     else pendingSeek = target;
     seeking = false; savePlayback(target, d);
   });
@@ -1439,7 +1662,7 @@ for (const vId of ['pcVol', 'pcFullVol']) {
     pcVol = Number($(vId).value);
     pcMuted = pcVol === 0;
     try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
-    try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol); } } catch (_) {}
+    setPlayerVol(pcVol, pcMuted);
     applyVolUI();
   });
 }
@@ -1577,12 +1800,86 @@ function buildPcHomeArtists(taste) {
   return out.slice(0, 8);
 }
 
+const OFFLINE_SAVE_KEY = 'youfy.offlineSaved';
+const isOfflineBackupSaved = () => { try { return localStorage.getItem(OFFLINE_SAVE_KEY) === '1'; } catch (_) { return false; } };
+function setOfflineBackupSaved(v) { try { localStorage.setItem(OFFLINE_SAVE_KEY, v ? '1' : '0'); } catch (_) {} }
+let cachedOfflineTracks = [];
+async function refreshOfflineTracksCache() {
+  try {
+    cachedOfflineTracks = (await window.YoufyCache?.getOfflineTracks?.({ audioOnly: true })) || [];
+    cachedOfflineTracks.forEach(reg);
+  } catch (_) {
+    cachedOfflineTracks = [];
+  }
+  return cachedOfflineTracks;
+}
+function offlineLogoSvg() {
+  return `<svg class="pcOffArtSvg" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <linearGradient id="youfyPcOffGrad" x1="12%" y1="18%" x2="90%" y2="85%">
+        <stop offset="0%" stop-color="#f2ff00"/>
+        <stop offset="48%" stop-color="#19f58f"/>
+        <stop offset="100%" stop-color="#00e1ff"/>
+      </linearGradient>
+    </defs>
+    <path d="M56 18L34 55C27 67 31 82 43 89C55 96 70 92 77 80L94 51L78 41L62 69C59 74 52 76 47 73C42 70 40 63 43 58L71 11Z" fill="url(#youfyPcOffGrad)" stroke="none"/>
+    <path d="M64 102L86 65C93 53 89 38 77 31C65 24 50 28 43 40L26 69L42 79L58 51C61 46 68 44 73 47C78 50 80 57 77 62L49 109Z" fill="url(#youfyPcOffGrad)" stroke="none"/>
+    <path d="M61 24L47 48M73 72L59 96" stroke="#0b1e54" stroke-width="5.5" stroke-linecap="round"/>
+  </svg>`;
+}
+function buildPcOfflineHomeHtml(tracks = cachedOfflineTracks) {
+  if (!window.YoufyNet?.isOffline?.()) return '';
+  lists.offlineBackup = tracks;
+  const saved = isOfflineBackupSaved();
+  const meta = window.YoufyNet?.formatOfflineBackupMeta?.(tracks) || {
+    heading: 'Kein Internet? Keine Panik.',
+    title: 'Offline-Backup',
+    description: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
+  };
+  return `<div class="pcOffSec">
+    <h2 class="pcOffHeading">${esc(meta.heading)}</h2>
+    <div class="pcOffCard" role="button" tabindex="0" data-act="openOfflineBackup" aria-label="Offline-Backup öffnen">
+      <div class="pcOffArt">
+        <img class="pcOffArtLogo" src="icon.svg" alt="">
+        ${offlineLogoSvg()}
+        <span class="pcOffArtLbl">${esc(meta.title)}</span>
+      </div>
+      <div class="pcOffBody">
+        <b>${esc(meta.title)}</b>
+        <p>${esc(meta.description)}</p>
+        <div class="pcOffFoot">
+          <button type="button" class="pcOffSave${saved ? ' saved' : ''}" data-act="toggleOfflineBackupSave" aria-label="Speichern">${ic(saved ? 'checkCircle' : 'plusCircle')}</button>
+          <button type="button" class="pcOffPlay" data-act="playOfflineBackup" aria-label="Abspielen">${ic('play')}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+async function paintPcHomeOfflineSlot() {
+  const slot = $('pcHomeOfflineSlot');
+  if (!slot) return;
+  if (!window.YoufyNet?.isOffline?.()) {
+    slot.innerHTML = '';
+    return;
+  }
+  await refreshOfflineTracksCache();
+  if (!$('pcHomeOfflineSlot')?.isConnected) return;
+  $('pcHomeOfflineSlot').innerHTML = buildPcOfflineHomeHtml(cachedOfflineTracks);
+}
+let pcHomeLoadedWhenOnline = true;
+
 function renderLibrary() {
   $('pcLibChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n =>
     `<button class="pcChip${libFilter === n ? ' on' : ''}" data-act="setLibFilter" data-n="${n}">${n}</button>`).join('');
   const c = navCur();
   let html = '';
   if (libFilter !== 'Künstler') {
+    if (isOfflineBackupSaved() || window.YoufyNet?.isOffline?.() || (c?.view === 'detail' && c.type === 'offline')) {
+      html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'offline' ? ' on' : ''}" data-act="openOfflineBackup">
+        <span class="pcOffLibArt">${offlineLogoSvg()}</span>
+        <div class="pcLibMeta"><b>Offline-Backup</b><span>Playlist · Automatisch gespeichert</span></div>
+      </button>`;
+    }
     html += `<button class="pcLibItem${c?.view === 'detail' && c.type === 'liked' ? ' on' : ''}" data-act="openDetail" data-type="liked" data-id="liked">
       <span class="pcLibLiked">${ic('heart')}</span>
       <div class="pcLibMeta"><b>Lieblingssongs</b><span>Playlist · ${db.liked.length} Songs</span></div>
@@ -1661,6 +1958,7 @@ async function renderHome(recentOnly = false) {
     `<button class="pcChip${activeGenre === g.name ? ' on' : ''}" data-act="setHomeGenre" data-n="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>`;
   const rec = db.recent.slice(0, 8);
   lists.recent = rec;
+  pcHomeLoadedWhenOnline = !window.YoufyNet?.isOffline?.();
   const quickHtml = rec.length ? `<div class="pcSecHead"><h2>Zuletzt gehört</h2></div><div class="pcQuickGrid" id="pcQuickBox">${rec.map((t, i) => {
     reg(t);
     return `<button class="pcQuickTile" data-act="playList" data-list="recent" data-i="${i}">${imgTag(t.cover)}<b>${esc(t.title)}</b></button>`;
@@ -1668,12 +1966,14 @@ async function renderHome(recentOnly = false) {
   const isPersonal = activeGenre === 'Alle' && taste.hasPersonalization;
   const visibleGenres = activeGenre === 'Alle' ? taste.rankedGenres.slice(0, 4) : taste.rankedGenres.filter(g => g.name === activeGenre);
 
-  body.innerHTML = chipsHtml + quickHtml
+  body.innerHTML = `<div id="pcHomeOfflineSlot">${buildPcOfflineHomeHtml()}</div>`
+    + chipsHtml + quickHtml
     + (isPersonal ? `<div id="pcHomeForYou"><div class="pcSecHead"><h2>Für dich empfohlen</h2></div><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
     + (isPersonal && taste.seedTrack ? `<div id="pcHomeMix"><div class="pcSecHead"><h2>Mix zu „${esc(taste.seedTrack.title)}“</h2></div><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
     + (isPersonal && taste.seedArtist ? `<div id="pcHomeMoreArtist"></div>` : '')
     + (activeGenre === 'Alle' ? `<div class="pcSecHead"><h2>${isPersonal ? 'Künstler für dich' : 'Beliebte Künstler'}</h2></div><div id="pcHomeArtists"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>` : '')
     + visibleGenres.map(g => `<div class="pcSecHead"><h2>${esc(g.name)}</h2><button class="pcLink" data-act="openDetail" data-type="genre" data-id="${esc(g.name)}">Alle anzeigen</button></div><div id="pcHG-${esc(g.name)}"><p style="color:var(--sub);font-size:14px">Wird geladen …</p></div>`).join('');
+  paintPcHomeOfflineSlot();
 
   if (activeGenre === 'Alle') {
     const artistList = buildPcHomeArtists(taste);
@@ -1807,13 +2107,16 @@ async function renderDetailView(type, id, sharedData = null) {
     lists.detail = tracks;
     const title = d.title || d.name || 'Youfy';
     const cover = d.cover || tracks[0]?.cover || 'icon.svg';
-    const isArtist = type === 'artist', isOwn = type === 'own';
+    const isArtist = type === 'artist', isOwn = type === 'own', isOffline = type === 'offline';
     const followed = isArtist && db.follows.some(a => a.id === id);
-    const saved = type === 'playlist' && db.saved.some(p => p.id === id);
+    const saved = (type === 'playlist' && db.saved.some(p => p.id === id)) || (isOffline && isOfflineBackupSaved());
+    const heroCoverHtml = isOffline
+      ? `<div class="pcOffHero"><div class="pcOffArt"><img class="pcOffArtLogo" src="icon.svg" alt="">${offlineLogoSvg()}<span class="pcOffArtLbl">Offline-Backup</span></div></div>`
+      : imgTag(cover, `pcHeroCover${isArtist ? ' round' : ''}`, !isArtist);
     body.innerHTML = `<div class="pcHero">
-        ${imgTag(cover, `pcHeroCover${isArtist ? ' round' : ''}`, !isArtist)}
+        ${heroCoverHtml}
         <div class="pcHeroMeta">
-          <div class="pcHeroKind">${isArtist ? 'Künstler' : isOwn ? 'Eigene Playlist' : type === 'liked' ? 'Lieblingssongs' : 'Playlist'}</div>
+          <div class="pcHeroKind">${isArtist ? 'Künstler' : isOwn ? 'Eigene Playlist' : isOffline ? 'Offline verfügbar' : type === 'liked' ? 'Lieblingssongs' : 'Playlist'}</div>
           <h1>${esc(title)}</h1>
           <div class="pcHeroSub">${esc(d.subtitle || (d.subscribers ? d.subscribers + ' Abonnenten' : `${tracks.length} Songs`))}</div>
         </div>
@@ -1823,11 +2126,12 @@ async function renderDetailView(type, id, sharedData = null) {
           <button class="pcOutlineBtn" data-act="playShuffle" data-list="detail">${ic('shuffle')}<span>Zufällig</span></button>` : ''}
         ${isArtist ? `<button class="pcOutlineBtn${followed ? ' on' : ''}" data-act="follow" data-id="${esc(id)}">${followed ? 'Gefolgt' : 'Folgen'}</button>` : ''}
         ${type === 'playlist' ? `<button class="pcOutlineBtn${saved ? ' on' : ''}" data-act="savePl" data-id="${esc(id)}">${saved ? 'In Bibliothek' : 'Speichern'}</button>` : ''}
+        ${isOffline ? `<button class="pcOutlineBtn${saved ? ' on' : ''}" data-act="toggleOfflineBackupSave">${saved ? 'In Bibliothek' : 'Speichern'}</button>` : ''}
         ${isOwn ? `<button class="pcOutlineBtn" data-act="renameOwn" data-id="${esc(id)}">Umbenennen</button>
           <button class="pcOutlineBtn" data-act="delOwn" data-id="${esc(id)}">Löschen</button>` : ''}
-        <button class="pcOutlineBtn" data-act="shareCurDetail">${ic('share')}<span>Teilen</span></button>
+        ${isOffline ? '' : `<button class="pcOutlineBtn" data-act="shareCurDetail">${ic('share')}<span>Teilen</span></button>`}
       </div>
-      ${tracks.length ? renderTrackList(tracks, 'detail', isOwn) : '<p style="color:var(--sub)">Noch keine Titel in dieser Liste.</p>'}
+      ${tracks.length ? renderTrackList(tracks, 'detail', isOwn) : `<p style="color:var(--sub)">${isOffline ? 'Noch keine Songs für die Offline-Wiedergabe zwischengespeichert.' : 'Noch keine Titel in dieser Liste.'}</p>`}
       ${d.albums?.length ? `<div class="pcSecHead"><h2>Alben & Singles</h2></div>${renderCardGrid(d.albums, false, 'playlist')}` : ''}
       ${d.related?.length ? `<div class="pcSecHead"><h2>Ähnliche Künstler</h2></div>${renderCardGrid(d.related, true, 'artist')}` : ''}
       ${isArtist && d.description ? `<div class="pcArtistInfo">
@@ -1836,6 +2140,16 @@ async function renderDetailView(type, id, sharedData = null) {
       </div>` : ''}`;
   };
 
+  if (type === 'offline') {
+    await refreshOfflineTracksCache();
+    if (navCur()?.view !== 'detail' || navCur()?.type !== 'offline') return;
+    paint({
+      title: 'Offline-Backup',
+      subtitle: 'Diese Playlist enthält Songs, die du offline wiedergeben kannst. Dein Internet mag vielleicht weg sein, deine Musik bleibt.',
+      tracks: cachedOfflineTracks
+    });
+    return;
+  }
   if (type === 'liked') { paint({ name:'Lieblingssongs', subtitle:`${db.liked.length} Lieblingssongs`, tracks: db.liked }); return; }
   if (type === 'own') {
     const p = db.own.find(x => x.id === id);
@@ -2123,8 +2437,8 @@ document.addEventListener('keydown', e => {
   if (inInput) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
   else if (e.key.toLowerCase() === 'm') A.toggleMute();
-  else if (e.key === 'ArrowRight' && yt?.getCurrentTime) yt.seekTo(yt.getCurrentTime() + 5, true);
-  else if (e.key === 'ArrowLeft' && yt?.getCurrentTime) yt.seekTo(Math.max(0, yt.getCurrentTime() - 5), true);
+  else if (e.key === 'ArrowRight' && getCurDur()) seekPlayerTo(getCurTime() + 5);
+  else if (e.key === 'ArrowLeft' && getCurDur()) seekPlayerTo(Math.max(0, getCurTime() - 5));
 });
 
 /* Actions */
@@ -2148,10 +2462,29 @@ function toggleLike(t) {
 const srcForList = n => {
   const c = navCur();
   if (n === 'detail' && c?.view === 'detail') return { type: c.type, id: c.id, ...(c.type === 'shared' && c.data ? { data: c.data } : {}) };
+  if (n === 'offlineBackup') return { type: 'offline', id: 'offline' };
   return null;
 };
 
 const A = {
+  openOfflineBackup: () => pushNav({ view:'detail', type:'offline', id:'offline' }),
+  toggleOfflineBackupSave: () => {
+    const nextSaved = !isOfflineBackupSaved();
+    setOfflineBackupSaved(nextSaved);
+    paintPcHomeOfflineSlot();
+    renderLibrary();
+    if (navCur()?.view === 'detail' && navCur()?.type === 'offline') renderDetailView('offline', 'offline');
+    toast(nextSaved ? 'Offline-Backup in Bibliothek gespeichert' : 'Offline-Backup aus Bibliothek entfernt');
+  },
+  playOfflineBackup: async () => {
+    const offTracks = await refreshOfflineTracksCache();
+    if (!offTracks.length) {
+      toast('Noch keine Offline-Songs im Zwischenspeicher.');
+      pushNav({ view:'detail', type:'offline', id:'offline' });
+      return;
+    }
+    play(offTracks, db.shuffle ? (Math.random() * offTracks.length | 0) : 0, 'Offline-Backup', { type:'offline', id:'offline' });
+  },
   goHome: () => pushNav({ view:'home' }),
   navBack: () => { if (navIdx > 0) { navIdx--; updateNavBtns(); renderCurrentView(); } },
   navFwd: () => { if (navIdx < navHist.length - 1) { navIdx++; updateNavBtns(); renderCurrentView(); } },
@@ -2235,10 +2568,10 @@ const A = {
   },
   seekLyr: e => {
     const target = +e.dataset.t;
-    if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(target, true); if (!wantPlay || userPaused) resume(); }
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
   },
-  clearQueue: () => { pause(true); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); yt?.stopVideo?.(); queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg'; $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song'; renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { pause(true); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg'; $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song'; setPlaying(); renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
   clearCacheSet: () => {
     cache.clear(); lyrCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
     window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') paintPcCacheCard(); });
@@ -2256,7 +2589,7 @@ const A = {
   repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes(); },
   toggleMute: () => {
     pcMuted = !pcMuted;
-    try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol || 100); } } catch (_) {}
+    setPlayerVol(pcVol || 100, pcMuted);
     applyVolUI();
   },
   shareSong: e => shareUrl(buildShareUrl('song', e.dataset.id, items.get(e.dataset.id))),
@@ -2376,7 +2709,21 @@ window.__youfyAppBridge = {
   onSignedIn: () => { paintModes(); renderLibrary(); renderRightPanel(); handleDeepLink(); }
 };
 
-paintModes(); restorePlayback(); pushNav({ view:'home' });
+paintModes(); setPlaying(); restorePlayback(); pushNav({ view:'home' });
+window.YoufyNet?.startMonitor?.(st => {
+  const off = st.status === 'offline';
+  const slow = st.status === 'slow';
+  const bar = $('pcNetBar');
+  if (bar) {
+    bar.classList.toggle('on', off || slow);
+    bar.classList.toggle('offline', off);
+    bar.classList.toggle('slow', slow);
+    bar.textContent = st.label || '';
+  }
+  paintPcHomeOfflineSlot();
+  renderLibrary();
+  if (!off && !pcHomeLoadedWhenOnline && navCur()?.view === 'home') renderHome();
+});
 </script>
 
 <script type="module">
@@ -2728,6 +3075,16 @@ $('loginPassForm').onsubmit = async (e) => {
 
 showAuthView('authLoadingView');
 let booted = false;
+if (!navigator.onLine) {
+  setTimeout(() => {
+    if (!appEntered && !navigator.onLine) {
+      $('authOfflineBtn').hidden = false;
+      $('authGate').hidden = true;
+      appEntered = true;
+      window.__youfyAppBridge.onSignedIn();
+    }
+  }, 900);
+}
 onAuthStateChanged(auth, async (user) => {
   if (!user) { try { await signInAnonymously(auth); } catch (_) { showAuthView('authRegisterView'); $('authOfflineBtn').hidden = false; } return; }
   if (booted) return;

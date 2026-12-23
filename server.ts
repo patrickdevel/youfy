@@ -852,6 +852,12 @@ app.get('/api/stream', async (req: Request, res: Response) => {
   }
 });
 
+// Health endpoint for fast connectivity & streaming capability checks
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, streamEnabled: Boolean(process.env.YT_COOKIES), ts: Date.now() });
+});
+
 // Serve only public frontend assets (never server.ts, package.json, .env, etc.)
 const PUBLIC_FILES: Record<string, string> = {
   '/': 'index.html',
@@ -859,6 +865,7 @@ const PUBLIC_FILES: Record<string, string> = {
   '/pc': 'pc.html',
   '/pc.html': 'pc.html',
   '/youfy-cache.js': 'youfy-cache.js',
+  '/youfy-net.js': 'youfy-net.js',
   '/icon.svg': 'icon.svg',
   '/icon-192.png': 'icon-192.png',
   '/icon-512.png': 'icon-512.png',
