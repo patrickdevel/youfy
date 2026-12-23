@@ -76,6 +76,7 @@ interface TrackItem {
   artist: string;
   cover: string;
   albumId?: string;
+  album?: string;
 }
 
 interface CardItem {
@@ -98,7 +99,8 @@ interface RawTrack {
 function toTrack(
   item: RawTrack | null | undefined,
   fallbackCover = '',
-  fallbackAlbumId = ''
+  fallbackAlbumId = '',
+  fallbackAlbum = ''
 ): TrackItem | null {
   const vid = item?.videoId;
   if (!vid) return null;
@@ -111,12 +113,14 @@ function toTrack(
     : [];
   const artist = artistsList.join(', ') || cleanText(item.artist?.name);
   const albumId = item?.album?.albumId || fallbackAlbumId || '';
+  const album = cleanText(item?.album?.name) || cleanText(fallbackAlbum);
   return {
     id: vid,
     title: cleanText(item.name),
     artist,
     cover,
     ...(albumId ? { albumId } : {}),
+    ...(album ? { album } : {}),
   };
 }
 
@@ -585,6 +589,7 @@ async function fetchAlbumDirect(rawPid: string) {
       artist: tArtist,
       cover: tCover,
       albumId: pid,
+      ...(title ? { album: title } : {}),
     });
   }
 
@@ -605,7 +610,7 @@ async function handlePlaylist(pid: string) {
     if (album && (album.songs?.length || album.name)) {
       const cover = bestCover(album.thumbnails, 1080);
       const names = (album.artists || []).map((x) => x.name).filter(Boolean).join(', ');
-      const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover, album.albumId || pid))).map((t) =>
+      const tracks = uniqueById((album.songs || []).map((s) => toTrack(s, cover, album.albumId || pid, album.name || ''))).map((t) =>
         !t.artist && names ? { ...t, artist: names } : t
       );
       const subtitle = ['Album', names, album.year ? String(album.year) : ''].filter(Boolean).join(' · ');
@@ -638,7 +643,7 @@ async function handlePlaylist(pid: string) {
 
 async function handleSong(vid: string, qHint = '') {
   const yt = await getClient();
-  let title = '', artist = '', cover = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, albumId = '';
+  let title = '', artist = '', cover = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, albumId = '', albumName = '';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 3500);
   try {
@@ -693,7 +698,8 @@ async function handleSong(vid: string, qHint = '') {
           const bid = run.navigationEndpoint?.browseEndpoint?.browseId || '';
           const pt = run.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType || '';
           if (bid.startsWith('MPRE') || bid.startsWith('OLAK') || pt === 'MUSIC_PAGE_TYPE_ALBUM') {
-            if (!albumId) albumId = bid;
+            if (!albumId && bid) albumId = bid;
+            if (!albumName) albumName = txt;
           } else if (!sep && !/^[&,·]+$/.test(txt)) {
             artistParts.push(txt);
           }
@@ -713,21 +719,22 @@ async function handleSong(vid: string, qHint = '') {
   }
 
   const searchQuery = qHint || [title, artist].filter(Boolean).join(' ');
-  if (!albumId && searchQuery) {
+  if ((!albumId || !albumName) && searchQuery) {
     const songs = await safe(() => yt.searchSongs(searchQuery, { limit: 3 }), []);
     const pick = songs.find((s) => s.videoId === vid) || songs[0];
     if (pick) {
       if (!title) title = cleanText(pick.name);
       if (!artist) artist = cleanText(pick.artist?.name);
-      if (pick.album?.albumId) albumId = pick.album.albumId;
+      if (!albumId && pick.album?.albumId) albumId = pick.album.albumId;
+      if (!albumName && pick.album?.name) albumName = cleanText(pick.album.name);
       const c = bestCover(pick.thumbnails, 1080);
       if (c && cover.includes('ytimg.com')) cover = c;
     }
   }
 
   if (!title && !albumId) return null;
-  const track: TrackItem = { id: vid, title: title || 'Song', artist, cover, ...(albumId ? { albumId } : {}) };
-  return { track, albumId };
+  const track: TrackItem = { id: vid, title: title || 'Song', artist, cover, ...(albumId ? { albumId } : {}), ...(albumName ? { album: albumName } : {}) };
+  return { track, albumId, ...(albumName ? { album: albumName } : {}) };
 }
 
 const app = express();

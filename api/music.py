@@ -71,7 +71,7 @@ def _unique_by_id(items):
     return out
 
 
-def track(item, fallback_cover="", fallback_album_id=""):
+def track(item, fallback_cover="", fallback_album_id="", fallback_album=""):
     if not isinstance(item, dict):
         return None
     vid = item.get("videoId")
@@ -87,9 +87,12 @@ def track(item, fallback_cover="", fallback_album_id=""):
     album_obj = item.get("album")
     album_id = (album_obj.get("id") or album_obj.get("albumId") or "") if isinstance(album_obj, dict) else ""
     album_id = album_id or fallback_album_id or ""
+    album_name = (_clean_text(album_obj.get("name")) if isinstance(album_obj, dict) else "") or _clean_text(fallback_album)
     res = {"id": vid, "title": _clean_text(item.get("title") or item.get("name")), "artist": artists, "cover": cover}
     if album_id:
         res["albumId"] = album_id
+    if album_name:
+        res["album"] = album_name
     return res
 
 
@@ -419,7 +422,7 @@ def playlist(pid):
         if al and (al.get("tracks") or al.get("title")):
             cover = _best_cover(al.get("thumbnails"), 1080)
             names = ", ".join(x.get("name", "") for x in (al.get("artists") or []) if x.get("name"))
-            tracks = _unique_by_id([track(s, cover, album_id) for s in (al.get("tracks") or [])])
+            tracks = _unique_by_id([track(s, cover, album_id, al.get("title") or "") for s in (al.get("tracks") or [])])
             for t in tracks:
                 if not t["artist"] and names:
                     t["artist"] = names
@@ -454,6 +457,7 @@ def song(vid, q_hint=""):
     artist_name = ""
     cover = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
     album_id = ""
+    album_name = ""
     try:
         j = _ytm_post("next", {"videoId": vid}, timeout=3.5)
         panel = (
@@ -477,8 +481,10 @@ def song(vid, q_hint=""):
                 bid = nav.get("browseId") or ""
                 pt = ((nav.get("browseEndpointContextSupportedConfigs") or {}).get("browseEndpointContextMusicConfig") or {}).get("pageType") or ""
                 if bid.startswith(("MPRE", "OLAK")) or pt == "MUSIC_PAGE_TYPE_ALBUM":
-                    if not album_id:
+                    if not album_id and bid:
                         album_id = bid
+                    if not album_name:
+                        album_name = txt
                 elif not sep and not re.match(r"^[&,·]+$", txt):
                     parts.append(txt)
             artist_name = ", ".join(parts)
@@ -494,7 +500,7 @@ def song(vid, q_hint=""):
         pass
 
     sq = q_hint or " ".join(x for x in [title, artist_name] if x)
-    if not album_id and sq:
+    if (not album_id or not album_name) and sq:
         hits = _safe(lambda: yt.search(sq, filter="songs", limit=3), [])
         pick = next((s for s in hits if s.get("videoId") == vid), hits[0] if hits else None)
         if pick:
@@ -504,8 +510,10 @@ def song(vid, q_hint=""):
                     title = t_pick["title"]
                 if not artist_name:
                     artist_name = t_pick["artist"]
-                if t_pick.get("albumId"):
+                if not album_id and t_pick.get("albumId"):
                     album_id = t_pick["albumId"]
+                if not album_name and t_pick.get("album"):
+                    album_name = t_pick["album"]
                 if "ytimg.com" in cover and t_pick.get("cover"):
                     cover = t_pick["cover"]
 
@@ -514,7 +522,12 @@ def song(vid, q_hint=""):
     tr = {"id": vid, "title": title or "Song", "artist": artist_name, "cover": cover}
     if album_id:
         tr["albumId"] = album_id
-    return {"track": tr, "albumId": album_id}
+    if album_name:
+        tr["album"] = album_name
+    res = {"track": tr, "albumId": album_id}
+    if album_name:
+        res["album"] = album_name
+    return res
 
 
 class handler(BaseHTTPRequestHandler):

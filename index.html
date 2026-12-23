@@ -436,6 +436,10 @@ body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 .coverTrack{display:flex;width:300%;transform:translate3d(-33.3333%,0,0);will-change:transform}
 .coverSlide{flex:0 0 33.3333%;display:flex;align-items:center;justify-content:center;padding:0 22px}
 .coverSlide img{width:100%;max-width:43vh;aspect-ratio:1;border-radius:10px;box-shadow:0 22px 54px rgba(0,0,0,.48);object-fit:cover;user-select:none;-webkit-user-drag:none}
+.coverMedia{position:relative;width:100%;max-width:43vh;aspect-ratio:1;border-radius:10px;box-shadow:0 22px 54px rgba(0,0,0,.48);overflow:hidden;background:#1c1c22}
+.coverMedia img,.coverMedia video{width:100%;height:100%;max-width:none;border-radius:0;box-shadow:none;display:block;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.coverAnim{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
+.coverAnim.on{opacity:1}
 .coverSlide.is-empty img{opacity:0}
 
 .titleRow{display:flex;align-items:center;gap:12px;margin-top:8px}
@@ -874,7 +878,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
     <div class="coverBox" id="coverBox">
       <div class="coverTrack" id="coverTrack">
         <div class="coverSlide coverPrev is-empty" id="coverPrevSlide"><img id="nowCoverPrev" alt="" referrerpolicy="no-referrer"></div>
-        <div class="coverSlide coverCur"><img id="nowCover" alt="" referrerpolicy="no-referrer"></div>
+        <div class="coverSlide coverCur"><div class="coverMedia" id="coverMedia"><img id="nowCover" alt="" referrerpolicy="no-referrer"><video id="nowCoverAnim" class="coverAnim" muted loop playsinline webkit-playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video></div></div>
         <div class="coverSlide coverNext is-empty" id="coverNextSlide"><img id="nowCoverNext" alt="" referrerpolicy="no-referrer"></div>
       </div>
     </div>
@@ -2385,22 +2389,67 @@ function restorePlayback() {
 }
 
 let sleepMode = null, sleepEndAt = 0, sleepTimerId = 0, sleepPreset = '';
+let sleepFadeTimer = 0, sleepFadeRestoreVol = 100;
+function cancelSleepFade(restore = true) {
+  if (sleepFadeTimer) {
+    clearInterval(sleepFadeTimer);
+    sleepFadeTimer = 0;
+  }
+  if (restore) {
+    try { yt?.setVolume?.(sleepFadeRestoreVol || 100); } catch (_) {}
+  }
+}
 function clearSleepTimer(notify = false) {
   clearTimeout(sleepTimerId);
   sleepTimerId = 0;
   sleepMode = null;
   sleepEndAt = 0;
   sleepPreset = '';
-  if (notify) toast('Sleeptimer deaktiviert');
+  if (notify) {
+    cancelSleepFade(true);
+    toast('Sleeptimer deaktiviert');
+  }
+}
+function startSleepFadeOut() {
+  if (sleepFadeTimer) return;
+  if (!wantPlay || userPaused || !yt || !cur()) {
+    pause(true);
+    toast('Sleeptimer abgelaufen');
+    return;
+  }
+  let startVol = 100;
+  try {
+    const curVol = yt.getVolume?.();
+    if (typeof curVol === 'number' && curVol > 0) startVol = Math.min(100, curVol);
+  } catch (_) {}
+  sleepFadeRestoreVol = startVol;
+  const FADE_MS = 6500;
+  const startedAt = Date.now();
+  sleepFadeTimer = setInterval(() => {
+    const p = Math.min(1, (Date.now() - startedAt) / FADE_MS);
+    const vol = Math.max(0, Math.round(startVol * Math.pow(1 - p, 1.85)));
+    try { yt?.setVolume?.(vol); } catch (_) {}
+    if (p >= 1 || !wantPlay || userPaused) {
+      clearInterval(sleepFadeTimer);
+      sleepFadeTimer = 0;
+      pause(true);
+      toast('Sleeptimer abgelaufen');
+      setTimeout(() => {
+        if (!sleepFadeTimer && (!wantPlay || userPaused)) {
+          try { yt?.setVolume?.(sleepFadeRestoreVol || 100); } catch (_) {}
+        }
+      }, 260);
+    }
+  }, 80);
 }
 function triggerSleepTimer() {
   clearSleepTimer(false);
-  pause(true);
-  toast('Sleeptimer abgelaufen');
+  startSleepFadeOut();
 }
 function setSleepTimerOption(val) {
   clearTimeout(sleepTimerId);
   sleepTimerId = 0;
+  cancelSleepFade(true);
   if (val === 'end') {
     sleepMode = 'end';
     sleepEndAt = 0;
@@ -2526,7 +2575,12 @@ function scheduleBgResume() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') savePlayback();
+  if (document.visibilityState === 'hidden') {
+    savePlayback();
+    pauseAnimatedCover();
+  } else if ($('now')?.classList.contains('on')) {
+    refreshAnimatedCoverForCurrent();
+  }
   if (wantPlay && !userPaused) scheduleBgResume();
 });
 addEventListener('pagehide', () => { savePlayback(); if (wantPlay && !userPaused) scheduleBgResume(); });
@@ -2555,6 +2609,7 @@ function play(list, index = 0, from = 'Youfy', src = null) {
 }
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
+  cancelSleepFade(true);
   wantPlay = true; userPaused = false; triedAlt = false;
   resumeSeek = startAt > 0 ? startAt : 0;
   keep(true);
@@ -2582,6 +2637,7 @@ function toggle() {
 }
 function resume() {
   if (!cur() || !yt) return;
+  cancelSleepFade(true);
   if (loadedId !== cur().id) {
     const s = pendingSeek; pendingSeek = 0;
     return loadCurrent(s);
@@ -2799,6 +2855,236 @@ let coverSlideTimer = 0;
 let coverSlideDir = 0;
 let coverSlideTargetTrack = null;
 
+/* Animierte Cover nur im Vollbild-Player (#now) über artwork.m8tec.top */
+const animCoverCache = new Map();
+const animCoverInflight = new Map();
+const trackAlbumCache = new Map();
+let hlsLibPromise = null;
+let animHls = null;
+let animLoadSeq = 0;
+let animBoundTrackId = '';
+let animStreamUrl = '';
+let animVideoReady = false;
+
+function loadHlsLib() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  if (!hlsLibPromise) {
+    hlsLibPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      s.async = true;
+      s.onload = () => resolve(window.Hls || null);
+      s.onerror = () => { hlsLibPromise = null; reject(new Error('hls load failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  return hlsLibPromise;
+}
+function isSafeHttpsUrl(u) {
+  try {
+    return new URL(String(u || '')).protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+}
+function cleanAlbumQuery(s) {
+  return String(s || '')
+    .replace(/\s*[\(\[](?:deluxe|expanded|special|anniversary|explicit|clean|remastered|single|ep|edition|version)[^)\]]*[\)\]]/gi, '')
+    .replace(/\s*-\s*(?:single|ep)\s*$/i, '')
+    .trim();
+}
+async function queryAnimatedArtworkEndpoint(artist, album, track) {
+  const key = `${artist.toLowerCase()}|${album.toLowerCase()}|${track.toLowerCase()}`;
+  if (animCoverCache.has(key)) return animCoverCache.get(key);
+  if (animCoverInflight.has(key)) return animCoverInflight.get(key);
+  const job = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    try {
+      const qs = new URLSearchParams({ artist, album });
+      if (track) qs.set('track', track);
+      const r = await fetch(`https://artwork.m8tec.top/api/v1/artwork/search?${qs}`, { signal: ctrl.signal });
+      if (!r.ok) {
+        animCoverCache.set(key, null);
+        return null;
+      }
+      const d = await r.json();
+      const rawUrl = d?.url || d?.url_tall || '';
+      const valid = rawUrl && isSafeHttpsUrl(rawUrl) ? rawUrl : null;
+      animCoverCache.set(key, valid);
+      return valid;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      animCoverInflight.delete(key);
+    }
+  })();
+  animCoverInflight.set(key, job);
+  return job;
+}
+async function fetchAnimatedArtworkUrl(t) {
+  if (!t?.id) return null;
+  const tidKey = `id:${t.id}`;
+  if (animCoverCache.has(tidKey)) return animCoverCache.get(tidKey);
+  const artist = (splitArtists(t.artist)[0] || '').trim();
+  const cleanTitle = cleanSongTitle(t.title) || String(t.title || '').trim();
+  if (!artist || !cleanTitle) return null;
+
+  let album = String(t.album || trackAlbumCache.get(t.id)?.album || '').trim();
+  if (!album && !trackAlbumCache.has(t.id)) {
+    try {
+      const res = await api({ mode: 'song', id: t.id, q: `${cleanTitle} ${artist}` });
+      const fetchedAlbum = String(res?.track?.album || res?.album || '').trim();
+      const fetchedAlbumId = String(res?.track?.albumId || res?.albumId || '').trim();
+      trackAlbumCache.set(t.id, { album: fetchedAlbum, albumId: fetchedAlbumId });
+      if (fetchedAlbum) { t.album = fetchedAlbum; album = fetchedAlbum; }
+      if (fetchedAlbumId && !t.albumId) t.albumId = fetchedAlbumId;
+    } catch (_) {
+      trackAlbumCache.set(t.id, null);
+    }
+  }
+
+  const candidates = [];
+  const pushCand = a => {
+    const v = String(a || '').trim();
+    if (v && !candidates.some(x => x.toLowerCase() === v.toLowerCase())) candidates.push(v);
+  };
+  if (album) {
+    pushCand(album);
+    pushCand(cleanAlbumQuery(album));
+  }
+  pushCand(cleanTitle);
+
+  for (const candAlbum of candidates.slice(0, 2)) {
+    const hit = await queryAnimatedArtworkEndpoint(artist, candAlbum, cleanTitle);
+    if (hit) {
+      animCoverCache.set(tidKey, hit);
+      return hit;
+    }
+  }
+  animCoverCache.set(tidKey, null);
+  return null;
+}
+function revealAnimatedCoverIfReady() {
+  const vid = $('nowCoverAnim');
+  if (!vid || !animVideoReady || !animStreamUrl) return;
+  if (!$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
+  if (cur()?.id !== animBoundTrackId) return;
+  if (coverSlideActive) return;
+  vid.classList.add('on');
+  vid.play().catch(() => {});
+}
+function pauseAnimatedCover() {
+  const vid = $('nowCoverAnim');
+  if (vid && !vid.paused) try { vid.pause(); } catch (_) {}
+}
+function clearAnimatedCover(instant = true, keepSeq = false) {
+  if (!keepSeq) animLoadSeq++;
+  animBoundTrackId = '';
+  animStreamUrl = '';
+  animVideoReady = false;
+  if (animHls) {
+    try { animHls.destroy(); } catch (_) {}
+    animHls = null;
+  }
+  const vid = $('nowCoverAnim');
+  if (!vid) return;
+  vid.onplaying = null;
+  vid.oncanplay = null;
+  vid.onerror = null;
+  if (instant) {
+    vid.style.transition = 'none';
+    vid.classList.remove('on');
+    void vid.offsetWidth;
+    vid.style.transition = '';
+  } else {
+    vid.classList.remove('on');
+  }
+  try {
+    vid.pause();
+    vid.removeAttribute('src');
+    vid.load();
+  } catch (_) {}
+}
+async function attachAnimatedVideo(t, streamUrl) {
+  const vid = $('nowCoverAnim');
+  if (!vid || !t || !isSafeHttpsUrl(streamUrl)) return;
+  if (cur()?.id !== t.id || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
+  if (animBoundTrackId === t.id && animStreamUrl === streamUrl) {
+    vid.play().catch(() => {});
+    revealAnimatedCoverIfReady();
+    return;
+  }
+  clearAnimatedCover(true, true);
+  animBoundTrackId = t.id;
+  animStreamUrl = streamUrl;
+  animVideoReady = false;
+
+  const markReady = () => {
+    if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+    if ((vid.videoWidth || 0) <= 0 && vid.readyState < 2) return;
+    animVideoReady = true;
+    revealAnimatedCoverIfReady();
+  };
+  vid.oncanplay = () => {
+    if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+    vid.play().catch(() => {});
+    markReady();
+  };
+  vid.onplaying = markReady;
+  vid.onerror = () => {
+    if (animStreamUrl === streamUrl) clearAnimatedCover(true, true);
+  };
+
+  const isHlsStream = /\.m3u8(?:$|\?)/i.test(streamUrl);
+  if (isHlsStream) {
+    try {
+      const Hls = await loadHlsLib();
+      if (cur()?.id !== t.id || animStreamUrl !== streamUrl || !$('now')?.classList.contains('on')) return;
+      if (Hls?.isSupported?.()) {
+        const hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 10, maxMaxBufferLength: 20 });
+        animHls = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+          vid.play().catch(() => {});
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data?.fatal && animHls === hls) clearAnimatedCover(true, true);
+        });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(vid);
+        return;
+      }
+    } catch (_) {}
+    if (vid.canPlayType('application/vnd.apple.mpegurl')) {
+      vid.src = streamUrl;
+      vid.play().catch(() => {});
+    }
+    return;
+  }
+  vid.src = streamUrl;
+  vid.play().catch(() => {});
+}
+function refreshAnimatedCoverForCurrent() {
+  const t = cur();
+  if (!t || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') {
+    pauseAnimatedCover();
+    return;
+  }
+  if (animBoundTrackId === t.id && animStreamUrl) {
+    $('nowCoverAnim')?.play?.().catch?.(() => {});
+    revealAnimatedCoverIfReady();
+    return;
+  }
+  const seq = ++animLoadSeq;
+  clearAnimatedCover(true, true);
+  fetchAnimatedArtworkUrl(t).then(url => {
+    if (seq !== animLoadSeq || cur()?.id !== t.id) return;
+    if (url && $('now')?.classList.contains('on')) attachAnimatedVideo(t, url);
+  });
+}
+
 function applyCoverFromSideImg(curImg, sideImg, fallbackTrack) {
   if (!curImg) return;
   if (sideImg && sideImg.complete && sideImg.naturalWidth > 0 && sideImg.getAttribute('src')) {
@@ -2828,6 +3114,7 @@ function finishCoverSlideNow(updateSides = false) {
     void track.offsetWidth;
   }
   if (updateSides) updateAdjacentCovers();
+  revealAnimatedCoverIfReady();
 }
 function startCoverSlide(dir, targetTrack) {
   const track = $('coverTrack');
@@ -2837,6 +3124,7 @@ function startCoverSlide(dir, targetTrack) {
     return;
   }
   if (coverSlideActive) finishCoverSlideNow(false);
+  clearAnimatedCover(true);
   const sideSlide = $(dir > 0 ? 'coverNextSlide' : 'coverPrevSlide');
   const sideImg = $(dir > 0 ? 'nowCoverNext' : 'nowCoverPrev');
   if (!sideSlide || !sideImg) {
@@ -3179,6 +3467,7 @@ function showTrack() {
   pendingCoverSlideDir = 0;
   $('mini').classList.add('on');
   setImgHQ($('miniCover'), t.cover, 256, true);
+  if (animBoundTrackId && animBoundTrackId !== t.id) clearAnimatedCover(true);
   const canSlideCover = slideDir !== 0 && $('now').classList.contains('on') && !document.body.classList.contains('reduce-motion') && Boolean($('nowCover')?.getAttribute('src'));
   if (canSlideCover) {
     startCoverSlide(slideDir, t);
@@ -3187,6 +3476,8 @@ function showTrack() {
     setImgHQ($('nowCover'), t.cover, 1200, true);
     updateAdjacentCovers();
   }
+  if ($('now').classList.contains('on')) refreshAnimatedCoverForCurrent();
+  else fetchAnimatedArtworkUrl(t);
   $('miniTitle').textContent = $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
   $('miniArtist').textContent = $('nowArtist').textContent = $('nowStickyArtist').textContent = $('lyrFullArtist').textContent = t.artist;
   requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); });
@@ -3570,7 +3861,7 @@ const A = {
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
     toast('Aus Warteschlange entfernt');
   },
-  clearQueue: () => { pause(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { pause(true); cancelSleepFade(true); clearAnimatedCover(true); yt?.stopVideo(); queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
   nowArtist: () => cur() && gotoArtist(cur()),
   follow: e => {
@@ -3777,7 +4068,7 @@ const A = {
   },
   shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   shareNow: () => { const t = cur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
-  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !cur()) return; const n = $('now'); n.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => $('now').classList.remove('on')); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(cur()); updateAdjacentCovers(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
+  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !cur()) return; const n = $('now'); n.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(cur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
   openNowSource: async () => {
     const t = cur();
     if (!playSrc && !t) return;
@@ -4153,6 +4444,7 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
     if (shouldClose) {
       nowEl.style.transition = '';
       nowEl.classList.remove('on');
+      pauseAnimatedCover();
       nowEl.style.transform = '';
       goBack();
       resetT = setTimeout(() => { if (!active && !nowEl.classList.contains('on')) nowEl.style.borderRadius = ''; }, 420);
@@ -4216,6 +4508,7 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
       animating = true;
       setPct(goNext ? -66.6667 : 0, true);
       setTimeout(() => {
+        clearAnimatedCover(true);
         const curImg = $('nowCover');
         const sideImg = $(goNext ? 'nowCoverNext' : 'nowCoverPrev');
         applyCoverFromSideImg(curImg, sideImg, goNext ? getNextSlideTrack() : getPrevSlideTrack());
