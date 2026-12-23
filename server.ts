@@ -858,6 +858,7 @@ const PUBLIC_FILES: Record<string, string> = {
   '/index.html': 'index.html',
   '/pc': 'pc.html',
   '/pc.html': 'pc.html',
+  '/youfy-cache.js': 'youfy-cache.js',
   '/icon.svg': 'icon.svg',
   '/icon-192.png': 'icon-192.png',
   '/icon-512.png': 'icon-512.png',

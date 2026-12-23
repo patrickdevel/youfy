@@ -181,7 +181,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcRScroll{flex:1;overflow-y:auto;padding:12px 14px 18px}
 
 /* Right Panel: Now & Lyrics */
-.pcNowArt{width:100%;aspect-ratio:1;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.48)}
+.pcNowArtWrap{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.48);background:#1c1c22;cursor:pointer}
+.pcNowArt{width:100%;height:100%;object-fit:cover;display:block}
+.pcAnimVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
+.pcAnimVid.on{opacity:1}
 .pcNowMeta{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pcNowMeta b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcNowMeta span{display:block;font-size:13px;color:var(--sub);margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -200,6 +203,44 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcRArtistCardBody{padding:10px 12px 12px}
 .pcRArtistCardBody b{display:block;font-size:15px;font-weight:800}
 .pcRArtistCardBody span{display:block;font-size:12px;color:var(--sub);margin-top:3px}
+
+/* Fullscreen Player Overlay */
+#pcFull{position:fixed;inset:0;z-index:65;background:#0e0e12;display:flex;flex-direction:column;padding:24px 36px 28px;
+  opacity:0;visibility:hidden;transform:translateY(16px) scale(.985);transition:opacity .26s var(--ease),transform .3s var(--ease),visibility .28s}
+#pcFull.on{opacity:1;visibility:visible;transform:none}
+.pcFullBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(70px) saturate(1.35) brightness(.42);transform:scale(1.18);pointer-events:none}
+.pcFullScrim{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,rgba(12,12,16,.28),rgba(8,8,10,.88));pointer-events:none}
+.pcFullTop,.pcFullStage,.pcFullDock{position:relative;z-index:1}
+.pcFullTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.pcFullFrom{font-size:13px;font-weight:750;letter-spacing:.3px;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.pcFullStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:48px;padding:18px 0}
+.pcFullMediaWrap{position:relative;width:min(54vh,460px);max-width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#1c1c22;box-shadow:0 26px 70px rgba(0,0,0,.62);flex:none}
+.pcFullMediaWrap img{width:100%;height:100%;object-fit:cover}
+.pcFullLyrPanel{width:min(420px,36vw);max-height:min(54vh,460px);display:flex;flex-direction:column;background:rgba(18,18,24,.56);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:18px 20px}
+.pcFullLyrPanel[hidden]{display:none!important}
+.pcFullLyrPanel h4{font-size:12.5px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:rgba(255,255,255,.76);margin-bottom:12px}
+.pcFullLyrList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px}
+.pcFullLyrLine{text-align:left;font-size:19px;font-weight:750;line-height:1.35;color:rgba(255,255,255,.5);transition:color .18s}
+.pcFullLyrLine:hover{color:#fff}
+.pcFullLyrLine.on{color:#fff;font-size:21px}
+.pcFullDock{flex:none;max-width:940px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.pcFullMetaRow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pcFullMeta{min-width:0;flex:1}
+.pcFullMeta b{display:block;font-size:24px;font-weight:850;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcFullMeta span{display:inline-block;font-size:15px;color:rgba(255,255,255,.76);margin-top:3px;cursor:pointer}
+.pcFullMeta span:hover{text-decoration:underline;color:#fff}
+.pcFullCtrlRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.pcFullCtrlBtns{display:flex;align-items:center;gap:18px;justify-self:center}
+.pcFullCtrlBtns .pcPlayMain{width:46px;height:46px}
+.pcFullCtrlR{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.pcSleepOpts{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.pcSleepOpt{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:#16161b;color:#e6e6ee;font-size:14px;font-weight:650;text-align:left;transition:background .14s,color .14s}
+.pcSleepOpt:hover{background:#23232b}
+.pcSleepOpt.on{background:rgba(30,215,96,.16);color:var(--acc)}
+@media (max-width:980px){
+  .pcFullStage{flex-direction:column;gap:20px}
+  .pcFullLyrPanel{width:min(460px,100%);max-height:24vh}
+}
 
 /* Right Panel: Friends */
 .pcFriendInviteBtn{width:100%;height:38px;border-radius:99px;background:#222229;color:#fff;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px}
@@ -401,6 +442,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
       </div>
     </div>
     <div class="pcPlayR">
+      <button class="pcCtrlBtn" data-act="openSleep" title="Sleeptimer" id="pcSleepBtn"></button>
       <button class="pcCtrlBtn" data-act="openNowTab" title="Songtext & Info" id="pcNowTabBtn"></button>
       <button class="pcCtrlBtn" data-act="openQueueTab" title="Warteschlange" id="pcQueueTabBtn"></button>
       <button class="pcCtrlBtn" data-act="shareNow" title="Song teilen" id="pcShareNowBtn"></button>
@@ -409,8 +451,69 @@ img{display:block;object-fit:cover;background:#1e1e24}
         <input class="pcRange" type="range" id="pcVol" min="0" max="100" value="100" aria-label="Lautstärke">
       </div>
       <button class="pcCtrlBtn" data-act="toggleRightPanel" id="pcPanelToggleBtn" title="Seitenleiste ein-/ausblenden"></button>
+      <button class="pcCtrlBtn" data-act="openFull" id="pcFullBtn" title="Vollbild-Player"></button>
     </div>
   </footer>
+</div>
+
+<div id="pcFull" aria-hidden="true">
+  <img class="pcFullBg" id="pcFullBg" src="icon.svg" alt="">
+  <div class="pcFullScrim"></div>
+  <div class="pcFullTop">
+    <span class="pcFullFrom" id="pcFullFrom">Aktuelle Wiedergabe</span>
+    <button class="pcCircleBtn" data-act="closeFull" id="pcFullClose" title="Vollbild schließen" aria-label="Vollbild schließen"></button>
+  </div>
+  <div class="pcFullStage">
+    <div class="pcFullMediaWrap">
+      <img id="pcFullCover" src="icon.svg" alt="" referrerpolicy="no-referrer">
+      <video id="pcFullCoverAnim" class="pcAnimVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+    </div>
+    <div class="pcFullLyrPanel" id="pcFullLyrPanel" hidden>
+      <h4>Songtexte</h4>
+      <div class="pcFullLyrList" id="pcFullLyrList"></div>
+    </div>
+  </div>
+  <div class="pcFullDock">
+    <div class="pcFullMetaRow">
+      <div class="pcFullMeta">
+        <b id="pcFullTitle">Nichts aktiv</b>
+        <span id="pcFullArtist" data-act="openCurArtistFromFull">Wähle einen Song</span>
+      </div>
+      <button class="pcTrBtn" id="pcFullLike" data-act="likeNow" aria-label="Gefällt mir"></button>
+    </div>
+    <div class="pcSeekRow">
+      <span id="pcFullTCur">0:00</span>
+      <input class="pcRange" type="range" id="pcFullSeek" min="0" max="1000" value="0" aria-label="Position">
+      <span id="pcFullTDur">0:00</span>
+    </div>
+    <div class="pcFullCtrlRow">
+      <div></div>
+      <div class="pcFullCtrlBtns">
+        <button class="pcCtrlBtn" id="pcFullShuffleBtn" data-act="shuffle" title="Zufällig"></button>
+        <button class="pcCtrlBtn" id="pcFullPrevBtn" data-act="prev" title="Zurück"></button>
+        <button class="pcPlayMain" id="pcFullPlayBtn" data-act="toggle" title="Wiedergabe/Pause"></button>
+        <button class="pcCtrlBtn" id="pcFullNextBtn" data-act="next" title="Weiter"></button>
+        <button class="pcCtrlBtn" id="pcFullRepeatBtn" data-act="repeat" title="Wiederholen"></button>
+      </div>
+      <div class="pcFullCtrlR">
+        <button class="pcCtrlBtn" id="pcFullSleepBtn" data-act="openSleep" title="Sleeptimer"></button>
+        <div class="pcVolWrap">
+          <button class="pcCtrlBtn" id="pcFullMuteBtn" data-act="toggleMute" title="Stumm"></button>
+          <input class="pcRange" type="range" id="pcFullVol" min="0" max="100" value="100" aria-label="Lautstärke">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pcModal" id="pcSleepModal" hidden>
+  <div class="pcModalCard">
+    <h3>Sleeptimer</h3>
+    <div class="pcSleepOpts" id="pcSleepOpts"></div>
+    <div class="pcModalBtns">
+      <button type="button" class="pcBtnGhost" id="pcSleepClose">Schließen</button>
+    </div>
+  </div>
 </div>
 
 <div class="pcModal" id="pcCreateModal" hidden>
@@ -533,6 +636,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 <div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 
+<script src="youfy-cache.js"></script>
 <script>
 'use strict';
 const API = '/api/music';
@@ -565,7 +669,10 @@ const P = {
   mute:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/>',
   lyrics:'<path d="M4 6h16M4 12h12M4 18h8"/>',
   sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
-  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4h6v3"/>'
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4h6v3"/>',
+  moon:'<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',
+  expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  collapse:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -574,6 +681,17 @@ $('pcFwdBtn').innerHTML = ic('fwd');
 $('pcHomeBtn').innerHTML = ic('home');
 $('pcSearchClr').innerHTML = ic('close');
 $('pcSettingsTopBtn').innerHTML = ic('settings');
+$('pcSleepBtn').innerHTML = ic('moon');
+$('pcFullBtn').innerHTML = ic('expand');
+$('pcFullClose').innerHTML = ic('collapse');
+$('pcFullSleepBtn').innerHTML = ic('moon');
+$('pcFullLike').innerHTML = ic('plusCircle');
+$('pcFullShuffleBtn').innerHTML = ic('shuffle');
+$('pcFullPrevBtn').innerHTML = ic('prev');
+$('pcFullPlayBtn').innerHTML = ic('play');
+$('pcFullNextBtn').innerHTML = ic('next');
+$('pcFullRepeatBtn').innerHTML = ic('repeat');
+$('pcFullMuteBtn').innerHTML = ic('vol');
 $('pcShuffleBtn').innerHTML = ic('shuffle');
 $('pcPrevBtn').innerHTML = ic('prev');
 $('pcPlayBtn').innerHTML = ic('play');
@@ -682,11 +800,21 @@ function loadYT() {
       playerVars: { autoplay:0, controls:0, playsinline:1, rel:0, enablejsapi:1, origin:location.origin },
       events: {
         onReady: () => {
-          try { yt.setVolume(pcVol); if (pcMuted) yt.mute(); } catch (_) {}
+          try { yt.setVolume(pcMuted ? 0 : pcVol); if (pcMuted) yt.mute(); } catch (_) {}
           if (wantPlay && cur()) loadCurrent(pendingSeek);
         },
         onStateChange: e => {
-          if (e.data === YT.PlayerState.ENDED) { next(true); return; }
+          if (e.data === YT.PlayerState.ENDED) {
+            if (sleepMode === 'end') {
+              clearSleepTimer(false);
+              pause(true);
+              try { yt?.seekTo?.(0, true); } catch (_) {}
+              toast('Sleeptimer abgelaufen');
+              return;
+            }
+            next(true);
+            return;
+          }
           if (e.data === YT.PlayerState.PLAYING) {
             fails = 0;
             if (resumeSeek > 0) { const s = resumeSeek; resumeSeek = 0; yt.seekTo(s, true); }
@@ -726,7 +854,121 @@ function paintModes() {
   $('pcShuffleBtn').classList.toggle('on', db.shuffle);
   $('pcRepeatBtn').classList.toggle('on', db.repeat !== 'off');
   $('pcRepeatBtn').classList.toggle('one', db.repeat === 'one');
+  $('pcFullShuffleBtn')?.classList.toggle('on', db.shuffle);
+  $('pcFullRepeatBtn')?.classList.toggle('on', db.repeat !== 'off');
+  $('pcFullRepeatBtn')?.classList.toggle('one', db.repeat === 'one');
 }
+
+/* Sleeptimer mit festem, sanftem Ausblenden */
+let sleepMode = null, sleepEndAt = 0, sleepTimerId = 0, sleepPreset = '';
+let sleepFadeTimer = 0, sleepFadeRestoreVol = 100;
+function paintSleepBtns() {
+  const on = Boolean(sleepMode);
+  $('pcSleepBtn')?.classList.toggle('on', on);
+  $('pcFullSleepBtn')?.classList.toggle('on', on);
+}
+function cancelSleepFade(restore = true) {
+  if (sleepFadeTimer) {
+    clearInterval(sleepFadeTimer);
+    sleepFadeTimer = 0;
+  }
+  if (restore) {
+    try {
+      const target = pcMuted ? 0 : (sleepFadeRestoreVol ?? pcVol ?? 100);
+      if (pcMuted) yt?.mute?.();
+      else { yt?.unMute?.(); yt?.setVolume?.(target); }
+    } catch (_) {}
+  }
+}
+function clearSleepTimer(notify = false) {
+  clearTimeout(sleepTimerId);
+  sleepTimerId = 0;
+  sleepMode = null;
+  sleepEndAt = 0;
+  sleepPreset = '';
+  paintSleepBtns();
+  if (notify) {
+    cancelSleepFade(true);
+    toast('Sleeptimer deaktiviert');
+  }
+}
+function startSleepFadeOut() {
+  if (sleepFadeTimer) return;
+  if (!wantPlay || userPaused || !yt || !cur()) {
+    pause(true);
+    toast('Sleeptimer abgelaufen');
+    return;
+  }
+  let startVol = pcMuted ? 0 : pcVol;
+  try {
+    const curVol = yt.getVolume?.();
+    if (!pcMuted && typeof curVol === 'number' && curVol > 0) startVol = Math.min(100, curVol);
+  } catch (_) {}
+  sleepFadeRestoreVol = pcVol;
+  const FADE_MS = 6500;
+  const startedAt = Date.now();
+  sleepFadeTimer = setInterval(() => {
+    const p = Math.min(1, (Date.now() - startedAt) / FADE_MS);
+    const vol = Math.max(0, Math.round(startVol * Math.pow(1 - p, 1.85)));
+    try { yt?.setVolume?.(vol); } catch (_) {}
+    if (p >= 1 || !wantPlay || userPaused) {
+      clearInterval(sleepFadeTimer);
+      sleepFadeTimer = 0;
+      pause(true);
+      toast('Sleeptimer abgelaufen');
+      setTimeout(() => {
+        if (!sleepFadeTimer && (!wantPlay || userPaused)) {
+          try {
+            if (pcMuted) yt?.mute?.();
+            else { yt?.unMute?.(); yt?.setVolume?.(pcVol ?? sleepFadeRestoreVol ?? 100); }
+          } catch (_) {}
+        }
+      }, 260);
+    }
+  }, 80);
+}
+function triggerSleepTimer() {
+  clearSleepTimer(false);
+  startSleepFadeOut();
+}
+function setSleepTimerOption(val) {
+  clearTimeout(sleepTimerId);
+  sleepTimerId = 0;
+  cancelSleepFade(true);
+  if (val === 'end') {
+    sleepMode = 'end';
+    sleepEndAt = 0;
+    sleepPreset = 'end';
+    paintSleepBtns();
+    toast('Sleeptimer: Am Ende des Songs');
+    return;
+  }
+  const mins = Math.max(1, Number(val) || 0);
+  sleepMode = 'timer';
+  sleepPreset = String(mins);
+  sleepEndAt = Date.now() + mins * 60000;
+  sleepTimerId = setTimeout(triggerSleepTimer, mins * 60000);
+  paintSleepBtns();
+  toast(`Sleeptimer auf ${mins === 60 ? '1 Stunde' : mins + ' Minuten'} eingestellt`);
+}
+function openSleepModal() {
+  const presets = [
+    ['5', '5 Minuten'], ['10', '10 Minuten'], ['15', '15 Minuten'],
+    ['30', '30 Minuten'], ['45', '45 Minuten'], ['60', '1 Stunde'], ['end', 'Ende des Songs']
+  ];
+  let remHint = '';
+  if (sleepMode === 'timer' && sleepEndAt) {
+    const minsLeft = Math.max(1, Math.ceil((sleepEndAt - Date.now()) / 60000));
+    remHint = `<p style="font-size:12.5px;color:var(--sub);margin:-4px 0 10px">Aktiv: noch ca. ${minsLeft} Min. (blendet sanft aus)</p>`;
+  } else if (sleepMode === 'end') {
+    remHint = `<p style="font-size:12.5px;color:var(--sub);margin:-4px 0 10px">Aktiv: am Ende des Songs</p>`;
+  }
+  $('pcSleepOpts').innerHTML = remHint + presets.map(([v, label]) =>
+    `<button type="button" class="pcSleepOpt${sleepPreset === v ? ' on' : ''}" data-act="setSleepOpt" data-val="${v}"><span>${label}</span>${sleepPreset === v ? '<span>Aktiv</span>' : ''}</button>`
+  ).join('') + (sleepMode ? `<button type="button" class="pcSleepOpt" style="color:#ff7b7b" data-act="clearSleepOpt"><span>Timer deaktivieren</span></button>` : '');
+  $('pcSleepModal').hidden = false;
+}
+$('pcSleepClose').onclick = () => { $('pcSleepModal').hidden = true; };
 
 function play(list, index = 0, _from = 'Youfy', src = null) {
   if (!list?.length) return;
@@ -738,6 +980,7 @@ function play(list, index = 0, _from = 'Youfy', src = null) {
 }
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
+  cancelSleepFade(true);
   wantPlay = true; userPaused = false; resumeSeek = startAt > 0 ? startAt : 0;
   loadYT();
   if (yt?.loadVideoById) {
@@ -745,6 +988,10 @@ function loadCurrent(startAt = 0) {
     if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
     else yt.loadVideoById(t.id);
   }
+  window.YoufyCache?.put?.(t.id, { track: t });
+  if (t.cover) window.YoufyCache?.cacheCover?.(t.id, hqCover(t.cover, 720, true));
+  const nxt = queue[pos + 1];
+  if (nxt?.cover) window.YoufyCache?.cacheCover?.(nxt.id, hqCover(nxt.cover, 720, true));
   if (!db.settings.privateSession) {
     db.recent = [t, ...db.recent.filter(x => x.id !== t.id)].slice(0, 30);
     save();
@@ -757,6 +1004,7 @@ function loadCurrent(startAt = 0) {
 }
 function resume() {
   if (!cur()) return;
+  cancelSleepFade(true);
   loadYT();
   if (!yt?.playVideo) { wantPlay = true; userPaused = false; setPlaying(); return; }
   if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
@@ -802,20 +1050,194 @@ async function fillQueue() {
   radioBusy = true;
   const q = queue, seed = cur().id;
   try {
-    const d = await api({ mode:'radio', id:seed });
-    if (q === queue && d?.tracks) {
+    const cached = await window.YoufyCache?.get?.(seed);
+    let tracks = Array.isArray(cached?.radio) && cached.radio.length ? cached.radio : null;
+    if (!tracks) {
+      const d = await api({ mode:'radio', id:seed });
+      tracks = d?.tracks || [];
+      if (tracks.length) window.YoufyCache?.put?.(seed, { track: cur(), radio: tracks.slice(0, 20) });
+    }
+    if (q === queue && tracks?.length) {
       const have = new Set(queue.map(t => t.id));
-      queue.push(...d.tracks.filter(t => !have.has(t.id)).slice(0, 15));
+      queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
       renderRightPanel();
     }
   } catch (_) {}
   radioBusy = false;
 }
 
-/* Lyrics & Artist info for Right Panel */
+/* Lyrics & Artist info + Animierte Cover (Vollbild & Seitenleiste, NIE Miniplayer) */
 const lyrCache = new Map(), artistCache = new Map(), artistFullCache = new Map();
+const animCoverCache = new Map(), animCoverInflight = new Map(), trackAlbumCache = new Map();
 let curLyrics = null, lyrActiveIdx = -1, curRightArtist = null;
+let hlsLibPromise = null, pcAnimHls = null, pcAnimSeq = 0, pcAnimBoundId = '', pcAnimStreamUrl = '', pcAnimReady = false, pcAnimTargetId = '';
 const cleanSongTitle = s => String(s || '').replace(/\s*[\(\[](?:official|lyrics?|audio|video|slowed|reverb|feat\.?[^)\]]*|ft\.?[^)\]]*)[\)\]]/gi, '').replace(/\s*-\s*(?:slowed|remix|live|version).*$/i, '').trim();
+
+function loadHlsLib() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  if (!hlsLibPromise) {
+    hlsLibPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      s.async = true;
+      s.onload = () => resolve(window.Hls || null);
+      s.onerror = () => { hlsLibPromise = null; reject(new Error('hls load failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  return hlsLibPromise;
+}
+function isSafeHttpsUrl(u) {
+  try { return new URL(String(u || '')).protocol === 'https:'; } catch (_) { return false; }
+}
+function cleanAlbumQuery(s) {
+  return String(s || '').replace(/\s*[\(\[](?:deluxe|expanded|special|anniversary|explicit|clean|remastered|single|ep|edition|version)[^)\]]*[\)\]]/gi, '').replace(/\s*-\s*(?:single|ep)\s*$/i, '').trim();
+}
+async function queryAnimatedArtworkEndpoint(artist, album, track) {
+  const key = `${artist.toLowerCase()}|${album.toLowerCase()}|${track.toLowerCase()}`;
+  if (animCoverCache.has(key)) return animCoverCache.get(key);
+  if (animCoverInflight.has(key)) return animCoverInflight.get(key);
+  const job = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    try {
+      const qs = new URLSearchParams({ artist, album });
+      if (track) qs.set('track', track);
+      const r = await fetch(`https://artwork.m8tec.top/api/v1/artwork/search?${qs}`, { signal: ctrl.signal });
+      if (!r.ok) { animCoverCache.set(key, null); return null; }
+      const d = await r.json();
+      const rawUrl = d?.url || d?.url_tall || '';
+      const valid = rawUrl && isSafeHttpsUrl(rawUrl) ? rawUrl : null;
+      animCoverCache.set(key, valid);
+      return valid;
+    } catch (_) { return null; }
+    finally { clearTimeout(timer); animCoverInflight.delete(key); }
+  })();
+  animCoverInflight.set(key, job);
+  return job;
+}
+async function fetchAnimatedArtworkUrl(t) {
+  if (!t?.id) return null;
+  const tidKey = `id:${t.id}`;
+  if (animCoverCache.has(tidKey)) return animCoverCache.get(tidKey);
+  const disk = await window.YoufyCache?.get?.(t.id);
+  if (disk?.animChecked) {
+    const valid = disk.animCoverUrl && isSafeHttpsUrl(disk.animCoverUrl) ? disk.animCoverUrl : null;
+    animCoverCache.set(tidKey, valid);
+    return valid;
+  }
+  const artist = (splitArtists(t.artist)[0] || '').trim();
+  const cleanTitle = cleanSongTitle(t.title) || String(t.title || '').trim();
+  if (!artist || !cleanTitle) return null;
+
+  let album = String(t.album || disk?.track?.album || disk?.songMeta?.album || trackAlbumCache.get(t.id)?.album || '').trim();
+  if (!album && !trackAlbumCache.has(t.id)) {
+    try {
+      const res = await api({ mode: 'song', id: t.id, q: `${cleanTitle} ${artist}` });
+      const fetchedAlbum = String(res?.track?.album || res?.album || '').trim();
+      const fetchedAlbumId = String(res?.track?.albumId || res?.albumId || '').trim();
+      trackAlbumCache.set(t.id, { album: fetchedAlbum, albumId: fetchedAlbumId });
+      if (fetchedAlbum) { t.album = fetchedAlbum; album = fetchedAlbum; }
+      if (fetchedAlbumId && !t.albumId) t.albumId = fetchedAlbumId;
+      window.YoufyCache?.put?.(t.id, { track: t, songMeta: { album: fetchedAlbum, albumId: fetchedAlbumId } });
+    } catch (_) { trackAlbumCache.set(t.id, null); }
+  }
+
+  const candidates = [];
+  const pushCand = a => { const v = String(a || '').trim(); if (v && !candidates.some(x => x.toLowerCase() === v.toLowerCase())) candidates.push(v); };
+  if (album) { pushCand(album); pushCand(cleanAlbumQuery(album)); }
+  pushCand(cleanTitle);
+
+  for (const candAlbum of candidates.slice(0, 2)) {
+    const hit = await queryAnimatedArtworkEndpoint(artist, candAlbum, cleanTitle);
+    if (hit) {
+      animCoverCache.set(tidKey, hit);
+      window.YoufyCache?.put?.(t.id, { animChecked: true, animCoverUrl: hit });
+      return hit;
+    }
+  }
+  animCoverCache.set(tidKey, null);
+  window.YoufyCache?.put?.(t.id, { animChecked: true, animCoverUrl: '' });
+  return null;
+}
+function getPcActiveAnimVid() {
+  if ($('pcFull')?.classList.contains('on')) return $('pcFullCoverAnim');
+  if (!$('pcSideR')?.classList.contains('hidden') && rightTab === 'now') return $('pcNowCoverAnim');
+  return null;
+}
+function clearPcAnimatedCover(instant = true, keepSeq = false) {
+  if (!keepSeq) pcAnimSeq++;
+  pcAnimBoundId = ''; pcAnimStreamUrl = ''; pcAnimReady = false; pcAnimTargetId = '';
+  if (pcAnimHls) { try { pcAnimHls.destroy(); } catch (_) {} pcAnimHls = null; }
+  for (const id of ['pcFullCoverAnim', 'pcNowCoverAnim']) {
+    const vid = $(id); if (!vid) continue;
+    vid.onplaying = null; vid.oncanplay = null; vid.onerror = null;
+    if (instant) { vid.style.transition = 'none'; vid.classList.remove('on'); void vid.offsetWidth; vid.style.transition = ''; }
+    else vid.classList.remove('on');
+    try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (_) {}
+  }
+}
+async function attachPcAnimatedVideo(t, streamUrl, vid) {
+  if (!vid || !t || !isSafeHttpsUrl(streamUrl)) return;
+  if (cur()?.id !== t.id || document.visibilityState === 'hidden') return;
+  if (pcAnimBoundId === t.id && pcAnimStreamUrl === streamUrl && pcAnimTargetId === vid.id) {
+    vid.play().catch(() => {});
+    if (pcAnimReady) vid.classList.add('on');
+    return;
+  }
+  clearPcAnimatedCover(true, true);
+  pcAnimBoundId = t.id; pcAnimStreamUrl = streamUrl; pcAnimReady = false; pcAnimTargetId = vid.id;
+  const markReady = () => {
+    if (cur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || pcAnimTargetId !== vid.id) return;
+    if ((vid.videoWidth || 0) <= 0 && vid.readyState < 2) return;
+    pcAnimReady = true;
+    if (getPcActiveAnimVid() === vid) { vid.classList.add('on'); vid.play().catch(() => {}); }
+  };
+  vid.oncanplay = () => { if (cur()?.id === t.id && pcAnimStreamUrl === streamUrl) { vid.play().catch(() => {}); markReady(); } };
+  vid.onplaying = markReady;
+  vid.onerror = () => { if (pcAnimStreamUrl === streamUrl) clearPcAnimatedCover(true, true); };
+
+  if (/\.m3u8(?:$|\?)/i.test(streamUrl)) {
+    try {
+      const Hls = await loadHlsLib();
+      if (cur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || getPcActiveAnimVid() !== vid) return;
+      if (Hls?.isSupported?.()) {
+        const hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 10, maxMaxBufferLength: 20 });
+        pcAnimHls = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (cur()?.id === t.id && pcAnimStreamUrl === streamUrl) vid.play().catch(() => {}); });
+        hls.on(Hls.Events.ERROR, (_, data) => { if (data?.fatal && pcAnimHls === hls) clearPcAnimatedCover(true, true); });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(vid);
+        return;
+      }
+    } catch (_) {}
+    if (vid.canPlayType('application/vnd.apple.mpegurl')) { vid.src = streamUrl; vid.play().catch(() => {}); }
+    return;
+  }
+  vid.src = streamUrl;
+  vid.play().catch(() => {});
+}
+function refreshPcAnimatedCover() {
+  const t = cur();
+  const vid = getPcActiveAnimVid();
+  if (!t || !vid || document.visibilityState === 'hidden') {
+    for (const id of ['pcFullCoverAnim', 'pcNowCoverAnim']) { const v = $(id); if (v && !v.paused) try { v.pause(); } catch (_) {} }
+    return;
+  }
+  if (pcAnimBoundId === t.id && pcAnimStreamUrl && pcAnimTargetId === vid.id) {
+    vid.play().catch(() => {});
+    if (pcAnimReady) vid.classList.add('on');
+    return;
+  }
+  const seq = ++pcAnimSeq;
+  clearPcAnimatedCover(true, true);
+  fetchAnimatedArtworkUrl(t).then(url => {
+    if (seq !== pcAnimSeq || cur()?.id !== t.id) return;
+    const activeVid = getPcActiveAnimVid();
+    if (url && activeVid) attachPcAnimatedVideo(t, url, activeVid);
+  });
+}
+
 function parseLrc(txt) {
   const out = [];
   for (const raw of String(txt || '').split(/\r?\n/)) {
@@ -829,6 +1251,8 @@ function parseLrc(txt) {
 async function fetchLyricsFor(t) {
   if (!t) return null;
   if (lyrCache.has(t.id)) return lyrCache.get(t.id);
+  const disk = await window.YoufyCache?.get?.(t.id);
+  if (disk?.lyrics) { lyrCache.set(t.id, disk.lyrics); return disk.lyrics; }
   const artist = (t.artist || '').split(',')[0].trim(), title = cleanSongTitle(t.title) || t.title;
   const pick = arr => Array.isArray(arr) ? (arr.find(x => x.syncedLyrics) || arr.find(x => x.plainLyrics) || null) : null;
   let res = null;
@@ -838,15 +1262,36 @@ async function fetchLyricsFor(t) {
     : res?.plainLyrics ? { synced: false, lines: res.plainLyrics.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(text => ({ t: -1, text })) }
     : { synced: false, lines: [] };
   lyrCache.set(t.id, parsed);
+  window.YoufyCache?.put?.(t.id, { track: t, lyrics: parsed });
   return parsed;
 }
+function renderFullLyrics() {
+  const panel = $('pcFullLyrPanel'), list = $('pcFullLyrList');
+  if (!panel || !list) return;
+  if (db.settings.lyricsCard === false || !curLyrics?.lines?.length) { panel.hidden = true; list.innerHTML = ''; return; }
+  panel.hidden = false;
+  list.innerHTML = curLyrics.lines.map((l, k) =>
+    `<button class="pcFullLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${esc(l.text)}</button>`).join('');
+}
 async function loadRightMeta(t) {
-  curLyrics = null; lyrActiveIdx = -1; curRightArtist = null;
+  curLyrics = lyrCache.has(t.id) ? lyrCache.get(t.id) : null;
+  lyrActiveIdx = -1; curRightArtist = null;
   if (rightTab === 'now') renderRightPanel();
+  renderFullLyrics();
   const tid = t.id;
-  fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); } });
+  if (!curLyrics) fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); renderFullLyrics(); } });
   const aName = (t.artist || '').split(',')[0].trim();
   if (aName && db.settings.artistCard !== false) {
+    const disk = await window.YoufyCache?.get?.(tid);
+    if (cur()?.id !== tid) return;
+    if (disk?.artistInfo?.a) {
+      reg(disk.artistInfo.a);
+      artistCache.set(aName.toLowerCase(), disk.artistInfo.a);
+      if (disk.artistInfo.full) artistFullCache.set(disk.artistInfo.a.id, disk.artistInfo.full);
+      curRightArtist = disk.artistInfo;
+      if (rightTab === 'now') renderRightPanel();
+      return;
+    }
     const key = aName.toLowerCase();
     let a = artistCache.get(key) || null;
     if (!a) {
@@ -857,7 +1302,14 @@ async function loadRightMeta(t) {
       curRightArtist = { a, full: artistFullCache.get(a.id) || null };
       if (rightTab === 'now') renderRightPanel();
       if (!artistFullCache.has(a.id)) {
-        try { const full = await api({ mode:'artist', id:a.id }); artistFullCache.set(a.id, full); if (cur()?.id === tid) { curRightArtist = { a, full }; if (rightTab === 'now') renderRightPanel(); } } catch (_) {}
+        try {
+          const full = await api({ mode:'artist', id:a.id });
+          artistFullCache.set(a.id, full);
+          if (cur()?.id === tid) { curRightArtist = { a, full }; if (rightTab === 'now') renderRightPanel(); }
+          window.YoufyCache?.put?.(tid, { artistInfo: { a, full } });
+        } catch (_) {}
+      } else {
+        window.YoufyCache?.put?.(tid, { artistInfo: { a, full: artistFullCache.get(a.id) } });
       }
     }
   }
@@ -865,21 +1317,34 @@ async function loadRightMeta(t) {
 
 function showTrack() {
   const t = cur(); if (!t) return;
-  $('pcMiniCover').src = hqCover(t.cover, 240, true);
-  $('pcMiniTitle').textContent = t.title;
-  $('pcMiniArtist').textContent = t.artist;
+  const cachedCov = window.YoufyCache?.getCachedCoverSync?.(t.id) || '';
+  const miniSrc = cachedCov || hqCover(t.cover, 240, true);
+  const bigSrc = cachedCov || hqCover(t.cover, 720, true);
+  $('pcMiniCover').src = miniSrc;
+  $('pcFullCover').src = bigSrc;
+  $('pcFullBg').src = bigSrc;
+  if (!cachedCov && t.cover) window.YoufyCache?.cacheCover?.(t.id, hqCover(t.cover, 720, true));
+  $('pcMiniTitle').textContent = $('pcFullTitle').textContent = t.title;
+  $('pcMiniArtist').textContent = $('pcFullArtist').textContent = t.artist;
   const liked = db.liked.some(x => x.id === t.id);
-  $('pcMiniLike').classList.toggle('liked', liked);
-  $('pcMiniLike').innerHTML = ic(liked ? 'checkCircle' : 'plusCircle');
+  for (const id of ['pcMiniLike', 'pcFullLike']) {
+    const el = $(id); if (!el) continue;
+    el.classList.toggle('liked', liked);
+    el.innerHTML = ic(liked ? 'checkCircle' : 'plusCircle');
+  }
   document.title = `${t.title} · ${t.artist} – Youfy`;
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({
-    title: t.title, artist: t.artist, album: 'Youfy',
+    title: t.title, artist: t.artist, album: t.album || 'Youfy',
     artwork: [96, 256, 512].map(s => ({ src: hqCover(t.cover || 'icon-512.png', s, true), sizes: `${s}x${s}` }))
   });
   setPlaying(); loadRightMeta(t); renderRightPanel(); paintCenterPlaying();
+  if (pcAnimBoundId && pcAnimBoundId !== t.id) clearPcAnimatedCover(true);
+  if (getPcActiveAnimVid()) refreshPcAnimatedCover(); else fetchAnimatedArtworkUrl(t);
 }
 function setPlaying() {
-  $('pcPlayBtn').innerHTML = ic(wantPlay ? 'pause' : 'play');
+  const icon = ic(wantPlay ? 'pause' : 'play');
+  $('pcPlayBtn').innerHTML = icon;
+  if ($('pcFullPlayBtn')) $('pcFullPlayBtn').innerHTML = icon;
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
   renderFriendsUI();
   window.YoufyFB?.publishActivity?.();
@@ -891,22 +1356,29 @@ function paintCenterPlaying() {
 function updateProgress(c, d) {
   const p = d ? Math.min(1, Math.max(0, c / d)) : 0;
   if (!seeking) {
-    $('pcSeek').value = p * 1000;
-    $('pcSeek').style.setProperty('--v', (p * 100).toFixed(2) + '%');
-    $('pcTCur').textContent = fmt(c);
+    $('pcSeek').value = $('pcFullSeek').value = p * 1000;
+    const pct = (p * 100).toFixed(2) + '%';
+    $('pcSeek').style.setProperty('--v', pct);
+    $('pcFullSeek').style.setProperty('--v', pct);
+    $('pcTCur').textContent = $('pcFullTCur').textContent = fmt(c);
   }
-  $('pcTDur').textContent = fmt(d);
-  if (rightTab === 'now' && curLyrics?.synced) {
+  $('pcTDur').textContent = $('pcFullTDur').textContent = fmt(d);
+  if ((rightTab === 'now' || $('pcFull')?.classList.contains('on')) && curLyrics?.synced) {
     let idx = -1;
     for (let i = 0; i < curLyrics.lines.length; i++) if (c + 0.25 >= curLyrics.lines[i].t) idx = i; else break;
     if (idx !== lyrActiveIdx) {
       lyrActiveIdx = idx;
       document.querySelectorAll('.pcLyrLine').forEach((el, k) => el.classList.toggle('on', k === idx));
-      if (idx >= 0) document.querySelectorAll('.pcLyrLine')[idx]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      document.querySelectorAll('.pcFullLyrLine').forEach((el, k) => el.classList.toggle('on', k === idx));
+      if (idx >= 0) {
+        if (rightTab === 'now') document.querySelectorAll('.pcLyrLine')[idx]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if ($('pcFull')?.classList.contains('on')) document.querySelectorAll('.pcFullLyrLine')[idx]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
     }
   }
 }
 setInterval(() => {
+  if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
   if (yt && loadedId === cur()?.id && yt.getPlayerState?.() === 1) {
     const c = yt.getCurrentTime?.() || 0, d = yt.getDuration?.() || 0;
     updateProgress(c, d);
@@ -914,35 +1386,47 @@ setInterval(() => {
   }
 }, 400);
 
-$('pcSeek').addEventListener('input', () => {
-  seeking = true;
-  const p = $('pcSeek').value / 1000;
-  $('pcSeek').style.setProperty('--v', (p * 100).toFixed(2) + '%');
-  const d = yt?.getDuration?.() || restoredDur || 0;
-  $('pcTCur').textContent = fmt(p * d);
-});
-$('pcSeek').addEventListener('change', () => {
-  const d = yt?.getDuration?.() || restoredDur || 0;
-  const target = ($('pcSeek').value / 1000) * d;
-  if (loadedId === cur()?.id && yt?.seekTo) yt.seekTo(target, true);
-  else pendingSeek = target;
-  seeking = false; savePlayback(target, d);
-});
+for (const sId of ['pcSeek', 'pcFullSeek']) {
+  $(sId).addEventListener('input', () => {
+    seeking = true;
+    const val = $(sId).value;
+    const p = val / 1000;
+    $('pcSeek').value = $('pcFullSeek').value = val;
+    const pct = (p * 100).toFixed(2) + '%';
+    $('pcSeek').style.setProperty('--v', pct);
+    $('pcFullSeek').style.setProperty('--v', pct);
+    const d = yt?.getDuration?.() || restoredDur || 0;
+    $('pcTCur').textContent = $('pcFullTCur').textContent = fmt(p * d);
+  });
+  $(sId).addEventListener('change', () => {
+    const d = yt?.getDuration?.() || restoredDur || 0;
+    const target = ($(sId).value / 1000) * d;
+    if (loadedId === cur()?.id && yt?.seekTo) yt.seekTo(target, true);
+    else pendingSeek = target;
+    seeking = false; savePlayback(target, d);
+  });
+}
 
 function applyVolUI() {
   const v = pcMuted ? 0 : pcVol;
-  $('pcVol').value = v;
+  $('pcVol').value = $('pcFullVol').value = v;
   $('pcVol').style.setProperty('--v', v + '%');
-  $('pcMuteBtn').innerHTML = ic(v === 0 ? 'mute' : 'vol');
+  $('pcFullVol').style.setProperty('--v', v + '%');
+  const icon = ic(v === 0 ? 'mute' : 'vol');
+  $('pcMuteBtn').innerHTML = icon;
+  $('pcFullMuteBtn').innerHTML = icon;
 }
-$('pcVol').addEventListener('input', () => {
-  pcVol = Number($('pcVol').value);
-  pcMuted = pcVol === 0;
-  try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
-  try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol); } } catch (_) {}
-  applyVolUI();
-});
+for (const vId of ['pcVol', 'pcFullVol']) {
+  $(vId).addEventListener('input', () => {
+    pcVol = Number($(vId).value);
+    pcMuted = pcVol === 0;
+    try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
+    try { if (pcMuted) yt?.mute?.(); else { yt?.unMute?.(); yt?.setVolume?.(pcVol); } } catch (_) {}
+    applyVolUI();
+  });
+}
 applyVolUI();
+document.addEventListener('visibilitychange', () => { refreshPcAnimatedCover(); });
 
 /* Navigation History */
 const navHist = [];
@@ -1377,7 +1861,18 @@ function renderSettingsView() {
       ${sw('autoplay', 'Autoplay', 'Ähnliche Songs automatisch am Ende der Warteschlange anfügen.', s.autoplay !== false)}
       ${sw('lyricsCard', 'Songtexte anzeigen', 'Zeigt synchronisierte Songtexte im rechten Bereich.', s.lyricsCard !== false)}
       ${sw('artistCard', 'Künstlerinfos anzeigen', 'Zeigt Künstlerkarte und Biografie beim aktuellen Titel.', s.artistCard !== false)}
+      <div class="pcSetRow">
+        <div><b>Song-Cache (max. 1 GB)</b><span id="pcCacheStatsLbl">Wird berechnet …</span></div>
+        <button class="pcOutlineBtn" data-act="clearCacheSet">Cache leeren</button>
+      </div>
     </div>`;
+  window.YoufyCache?.stats?.().then(st => {
+    const el = $('pcCacheStatsLbl');
+    if (el && st) {
+      const mb = (st.totalBytes / (1024 * 1024)).toFixed(1);
+      el.textContent = `${st.count} geladene Songs gespeichert (${mb} MB / 1024 MB)`;
+    }
+  });
 }
 
 function renderCurrentView() {
@@ -1438,10 +1933,15 @@ function renderRightPanel() {
       <div class="pcRArtistCardTop"><img src="${esc(hqCover(ra.full?.cover || ra.a.cover || t.cover, 720, false))}" alt="" referrerpolicy="no-referrer"><span>Infos zum*zur Künstler*in</span></div>
       <div class="pcRArtistCardBody"><b>${esc(ra.full?.name || ra.a.name)}</b><span>${esc(ra.full?.subscribers ? ra.full.subscribers + ' Abonnenten' : 'Künstler auf Youfy')}</span></div>
     </div>` : '';
-    box.innerHTML = `<img class="pcNowArt" src="${esc(hqCover(t.cover, 720, true))}" alt="" referrerpolicy="no-referrer">
+    const artSrc = window.YoufyCache?.getCachedCoverSync?.(t.id) || hqCover(t.cover, 720, true);
+    box.innerHTML = `<div class="pcNowArtWrap" data-act="openFull" title="Vollbild-Player öffnen">
+        <img class="pcNowArt" src="${esc(artSrc)}" alt="" referrerpolicy="no-referrer">
+        <video id="pcNowCoverAnim" class="pcAnimVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+      </div>
       <div class="pcNowMeta">
         <div style="min-width:0;flex:1"><b>${esc(t.title)}</b><span data-act="openCurArtist">${esc(t.artist)}</span></div>
       </div>${lyrHtml}${artistHtml}`;
+    refreshPcAnimatedCover();
   } else if (rightTab === 'queue') {
     if (!queue.length) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
     const row = (t, i, isCur) => `<button class="pcQRow${isCur ? ' playing' : ''}" data-act="playList" data-list="queue" data-i="${i}">
@@ -1476,6 +1976,7 @@ function renderRightPanel() {
 document.querySelectorAll('.pcRTab').forEach(b => b.addEventListener('click', () => {
   rightTab = b.dataset.rtab;
   renderRightPanel();
+  refreshPcAnimatedCover();
 }));
 
 /* Create Playlist & Pick Playlist Modals */
@@ -1534,6 +2035,12 @@ $('pcSearchClr').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('pcSleepModal').hidden) { $('pcSleepModal').hidden = true; return; }
+    if (!$('pcCreateModal').hidden) { $('pcCreateModal').hidden = true; createCb = null; return; }
+    if (!$('pcPickModal').hidden) { $('pcPickModal').hidden = true; pickTrack = null; return; }
+    if ($('pcFull').classList.contains('on')) { A.closeFull(); return; }
+  }
   const inInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('pcSearchInput').focus(); return; }
   if (!inInput && e.key === '/') { e.preventDefault(); $('pcSearchInput').focus(); return; }
@@ -1552,8 +2059,11 @@ function toggleLike(t) {
   save();
   const isNow = i < 0;
   if (cur()?.id === t.id) {
-    $('pcMiniLike').classList.toggle('liked', isNow);
-    $('pcMiniLike').innerHTML = ic(isNow ? 'checkCircle' : 'plusCircle');
+    for (const id of ['pcMiniLike', 'pcFullLike']) {
+      const el = $(id); if (!el) continue;
+      el.classList.toggle('liked', isNow);
+      el.innerHTML = ic(isNow ? 'checkCircle' : 'plusCircle');
+    }
   }
   renderLibrary();
   if (navCur()?.view === 'detail' && navCur()?.type === 'liked') renderDetailView('liked', 'liked');
@@ -1573,10 +2083,26 @@ const A = {
   setLibFilter: e => { libFilter = e.dataset.n; renderLibrary(); },
   openDetail: e => { if (e.dataset.type === 'genre') bumpGenreHit(e.dataset.id); pushNav({ view:'detail', type: e.dataset.type, id: e.dataset.id }); },
   openSettings: () => pushNav({ view:'settings' }),
-  openFriendsTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); window.YoufyFB?.refreshFriends?.(); },
-  openNowTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'now'; renderRightPanel(); },
-  openQueueTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'queue'; renderRightPanel(); },
-  toggleRightPanel: () => $('pcSideR').classList.toggle('hidden'),
+  openFriendsTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); refreshPcAnimatedCover(); window.YoufyFB?.refreshFriends?.(); },
+  openNowTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'now'; renderRightPanel(); refreshPcAnimatedCover(); },
+  openQueueTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'queue'; renderRightPanel(); refreshPcAnimatedCover(); },
+  toggleRightPanel: () => { $('pcSideR').classList.toggle('hidden'); refreshPcAnimatedCover(); },
+  openFull: () => {
+    if (!cur()) return;
+    $('pcFull').classList.add('on');
+    $('pcFull').setAttribute('aria-hidden', 'false');
+    renderFullLyrics();
+    refreshPcAnimatedCover();
+  },
+  closeFull: () => {
+    $('pcFull').classList.remove('on');
+    $('pcFull').setAttribute('aria-hidden', 'true');
+    refreshPcAnimatedCover();
+  },
+  openSleep: openSleepModal,
+  setSleepOpt: e => { setSleepTimerOption(e.dataset.val); $('pcSleepModal').hidden = true; },
+  clearSleepOpt: () => { clearSleepTimer(true); $('pcSleepModal').hidden = true; },
+  openCurArtistFromFull: () => { A.closeFull(); A.openCurArtist(); },
   playList: e => {
     const n = e.dataset.list, i = +e.dataset.i;
     if (n === 'queue') { pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0); }
@@ -1636,7 +2162,12 @@ const A = {
     if (loadedId === cur()?.id && yt?.seekTo) { yt.seekTo(target, true); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
   },
-  clearQueue: () => { pause(true); yt?.stopVideo?.(); queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = 'icon.svg'; $('pcMiniTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = 'Wähle einen Song'; renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { pause(true); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); yt?.stopVideo?.(); queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg'; $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song'; renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
+  clearCacheSet: () => {
+    cache.clear(); lyrCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
+    window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') renderSettingsView(); });
+    toast('Zwischenspeicher geleert');
+  },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
   repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes(); },
   toggleMute: () => {
