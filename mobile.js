@@ -1217,7 +1217,9 @@ const localAudioEl = $('localAudio');
 const cur = () => queue[pos];
 let appVol = (() => {
   try {
-    const v = Number(localStorage.getItem('youfy.vol'));
+    const raw = localStorage.getItem('youfy.vol');
+    if (raw === null || raw === '') return 100;
+    const v = Number(raw);
     return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
   } catch (_) { return 100; }
 })();
@@ -1289,7 +1291,13 @@ function uiCurTime() {
 }
 const uiShuffle = () => isConnectRemoteActive() ? Boolean(connectState?.shuffle) : db.shuffle;
 const uiRepeat = () => isConnectRemoteActive() ? (connectState?.repeat || 'off') : db.repeat;
-const uiVolume = () => isConnectRemoteActive() ? (Number.isFinite(Number(connectState?.volume)) ? Number(connectState.volume) : 100) : appVol;
+const uiVolume = () => {
+  if (!isConnectRemoteActive()) return appVol;
+  const raw = connectState?.volume;
+  if (raw === null || raw === undefined || raw === '') return 100;
+  const v = Number(raw);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+};
 
 function getConnectSnapshotPayload() {
   const t = cur();

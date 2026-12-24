@@ -432,7 +432,10 @@ function buildConnectPayload(st, uid) {
   const track = sanitizeConnectTrack(st?.track) || queue[pos] || null;
   const dur = Math.max(0, Math.min(86400, Number(st?.durationSec) || 0));
   const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(st?.positionSec) || 0));
-  const vol = Math.max(0, Math.min(100, Math.round(Number(st?.volume ?? 100))));
+  const rawVol = st?.volume;
+  const vol = rawVol === null || rawVol === undefined || rawVol === '' || !Number.isFinite(Number(rawVol))
+    ? 100
+    : Math.max(0, Math.min(100, Math.round(Number(rawVol))));
   const rep = ['off', 'all', 'one'].includes(st?.repeat) ? st.repeat : 'off';
   return {
     activeDeviceId: String(uid).slice(0, 128),

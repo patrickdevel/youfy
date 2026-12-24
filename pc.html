@@ -874,7 +874,14 @@ let wantPlay = false, userPaused = false, loadedId = null, yt = null, ytStarted 
 let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seeking = false, fails = 0, triedAlt = false, radioBusy = false;
 let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
 const localAudioEl = $('localAudio');
-let pcVol = (() => { try { const v = Number(localStorage.getItem(VOL_KEY)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100; } catch (_) { return 100; } })();
+let pcVol = (() => {
+  try {
+    const raw = localStorage.getItem(VOL_KEY);
+    if (raw === null || raw === '') return 100;
+    const v = Number(raw);
+    return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+  } catch (_) { return 100; }
+})();
 let pcMuted = false;
 
 const cur = () => queue[pos] || null;
@@ -948,7 +955,13 @@ function uiCurTime() {
 }
 const uiShuffle = () => isConnectRemoteActive() ? Boolean(connectState?.shuffle) : db.shuffle;
 const uiRepeat = () => isConnectRemoteActive() ? (connectState?.repeat || 'off') : db.repeat;
-const uiVolume = () => isConnectRemoteActive() ? (Number.isFinite(Number(connectState?.volume)) ? Number(connectState.volume) : 100) : (pcMuted ? 0 : pcVol);
+const uiVolume = () => {
+  if (!isConnectRemoteActive()) return pcMuted ? 0 : pcVol;
+  const raw = connectState?.volume;
+  if (raw === null || raw === undefined || raw === '') return 100;
+  const v = Number(raw);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+};
 
 function getConnectSnapshotPayload() {
   const t = cur();
@@ -3539,7 +3552,10 @@ function buildConnectPayload(st) {
   const { queue, pos } = windowSliceQueue(st?.queue, st?.pos);
   const posSec = Math.max(0, Math.min(86400, Number(st?.positionSec) || 0));
   const durSec = Math.max(0, Math.min(86400, Number(st?.durationSec) || 0));
-  const vol = Math.max(0, Math.min(100, Math.round(Number(st?.volume ?? 100))));
+  const rawVol = st?.volume;
+  const vol = rawVol === null || rawVol === undefined || rawVol === '' || !Number.isFinite(Number(rawVol))
+    ? 100
+    : Math.max(0, Math.min(100, Math.round(Number(rawVol))));
   const rep = ['off', 'all', 'one'].includes(st?.repeat) ? st.repeat : 'off';
   return {
     activeDeviceId: uid,
