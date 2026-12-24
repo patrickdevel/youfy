@@ -702,7 +702,7 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 #toast.on{opacity:1;transform:translate(-50%,0);visibility:visible}
 #mini.on ~ #toast{bottom:calc(var(--sab) + var(--netH,0px) + 130px)}
 #now.on ~ #toast,#lyricsModal.on ~ #toast,#authGate:not([hidden]) ~ #toast{bottom:calc(var(--sab) + 16px)}
-#ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none;z-index:-1}
+#ytWrap{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;clip-path:inset(50%);contain:strict;pointer-events:none;z-index:-1}
 #ytWrap iframe{width:1px;height:1px;border:0;pointer-events:none}
 
 /* Seitenleiste (Warteschlange + Einstellungen) */

@@ -882,10 +882,14 @@ app.get(Object.keys(PUBLIC_FILES), (req: Request, res: Response) => {
     res.status(404).end();
     return;
   }
+  if (rel === 'index.html') {
+    res.setHeader('Permissions-Policy', 'screen-wake-lock=()');
+  }
   res.sendFile(path.join(__dirname, rel));
 });
 
 app.use((_req: Request, res: Response) => {
+  res.setHeader('Permissions-Policy', 'screen-wake-lock=()');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

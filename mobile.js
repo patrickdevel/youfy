@@ -1696,6 +1696,7 @@ document.addEventListener('visibilitychange', () => {
     savePlayback();
     pauseAnimatedCover();
   } else if ($('now')?.classList.contains('on')) {
+    noteScreenInteraction(false);
     refreshAnimatedCoverForCurrent();
   }
   if (wantPlay && !userPaused) scheduleBgResume();
@@ -2168,6 +2169,31 @@ let animLoadSeq = 0;
 let animBoundTrackId = '';
 let animStreamUrl = '';
 let animVideoReady = false;
+const SCREEN_IDLE_ANIM_MS = 18000;
+let screenIdlePaused = false;
+let screenIdleTimer = 0;
+
+function resetScreenIdleTimer() {
+  clearTimeout(screenIdleTimer);
+  screenIdleTimer = setTimeout(() => {
+    screenIdlePaused = true;
+    pauseAnimatedCover(true);
+  }, SCREEN_IDLE_ANIM_MS);
+}
+
+function noteScreenInteraction(resumeAnim = true) {
+  const wasIdle = screenIdlePaused;
+  screenIdlePaused = false;
+  resetScreenIdleTimer();
+  if (resumeAnim && wasIdle && $('now')?.classList.contains('on') && document.visibilityState !== 'hidden') {
+    refreshAnimatedCoverForCurrent();
+  }
+}
+
+['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(ev => {
+  document.addEventListener(ev, () => noteScreenInteraction(true), { passive: true, capture: true });
+});
+resetScreenIdleTimer();
 
 function loadHlsLib() {
   if (window.Hls) return Promise.resolve(window.Hls);
@@ -2280,16 +2306,18 @@ async function fetchAnimatedArtworkUrl(t) {
 }
 function revealAnimatedCoverIfReady() {
   const vid = $('nowCoverAnim');
-  if (!vid || !animVideoReady || !animStreamUrl) return;
+  if (!vid || !animVideoReady || !animStreamUrl || screenIdlePaused) return;
   if (!$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
   if (uiCur()?.id !== animBoundTrackId) return;
   if (coverSlideActive) return;
   vid.classList.add('on');
   vid.play().catch(() => {});
 }
-function pauseAnimatedCover() {
+function pauseAnimatedCover(fadeOut = false) {
   const vid = $('nowCoverAnim');
-  if (vid && !vid.paused) try { vid.pause(); } catch (_) {}
+  if (!vid) return;
+  if (fadeOut) vid.classList.remove('on');
+  if (!vid.paused) try { vid.pause(); } catch (_) {}
 }
 function clearAnimatedCover(instant = true, keepSeq = false) {
   if (!keepSeq) animLoadSeq++;
@@ -2371,17 +2399,21 @@ async function attachAnimatedVideo(t, streamUrl) {
     } catch (_) {}
     if (vid.canPlayType('application/vnd.apple.mpegurl')) {
       vid.src = streamUrl;
-      vid.play().catch(() => {});
+      if (!screenIdlePaused) vid.play().catch(() => {});
     }
     return;
   }
   vid.src = streamUrl;
-  vid.play().catch(() => {});
+  if (!screenIdlePaused) vid.play().catch(() => {});
 }
 function refreshAnimatedCoverForCurrent() {
   const t = uiCur();
   if (!t || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') {
     pauseAnimatedCover();
+    return;
+  }
+  if (screenIdlePaused) {
+    pauseAnimatedCover(true);
     return;
   }
   if (animBoundTrackId === t.id && animStreamUrl) {
