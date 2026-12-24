@@ -7,6 +7,7 @@
   --bg:#121212; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.1); --line:rgba(255,255,255,.09);
   --text:#fff; --sub:#9b9ba4; --acc:#6e6bf5; --hot:#ff9f0a; --drawer-w:min(84vw,350px);
   --sab:env(safe-area-inset-bottom,0px); --sat:env(safe-area-inset-top,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   --netH:0px;
   --spring:cubic-bezier(.32,1.28,.5,1); --ease:cubic-bezier(.22,.9,.3,1);
   transition:--now-c .65s ease,--now-c2 .65s ease,--mini-c .65s ease,--lyr-c .65s ease,--netH .32s var(--ease);
@@ -422,7 +423,8 @@ body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 .nowIn{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(var(--sat) + 10px) 22px calc(var(--sab) + 34px);gap:13px}
 .nowIn::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:var(--now-grad-end,660px);
   background:linear-gradient(180deg,var(--now-c,#342c24) 0%,var(--now-c2,#231f1b) 56%,var(--bg) 100%);pointer-events:none;z-index:0}
-.nowIn>*{position:relative;z-index:1}
+.nowIn>*,.nowRight>*{position:relative;z-index:1}
+.nowRight{display:contents}
 .nowTop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px}
 .nowTop .iconBtn{color:#fff;width:36px;height:36px}
 .nowFromWrap{flex:1;min-width:0;text-align:center;cursor:pointer;padding:2px 8px;border-radius:8px;transition:opacity .15s}
@@ -792,3 +794,139 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 [data-play].is-loading svg,.pcPlayMain.is-loading svg{animation:youfyPlaySpin .82s linear infinite;transform-origin:center}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Querformat-Optimierung für Mobilgeräte */
+@media (orientation:landscape) and (max-height:640px){
+  :root{--drawer-w:min(52vw,340px)}
+  .view{padding:calc(var(--sat) + 12px) max(18px,var(--sar)) calc(var(--sab) + var(--netH,0px) + 114px) max(18px,var(--sal))}
+  .wrap{max-width:860px}
+  .secHead{margin:20px 0 10px}
+  .spHomeBar{padding:calc(var(--sat) + 8px) 18px 8px}
+  .spQuickGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  .spQuick{height:48px}
+  .spQuick img,.spQuickHeart{width:48px;height:48px}
+  .spSpot{margin-top:16px;padding:14px 16px}
+  .spSpotTop>img{width:70px;height:70px}
+  .spTile{width:128px}
+  .spTile img{width:128px;height:128px}
+  .spTileGrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px 12px}
+  .spGenreHero{padding:calc(var(--sat) + 54px) 18px 16px}
+  .spGenreHero h1{font-size:clamp(26px,4.5vw,36px)}
+
+  /* Suche & Bibliothek & Detail & Einstellungen */
+  .spSearchHead{padding-top:calc(var(--sat) + 10px)}
+  .spSearchSticky{padding:calc(var(--sat) + 6px) 18px 8px;margin-bottom:10px}
+  .spSearchBox{height:42px}
+  .spCatGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .spCat{height:76px;padding:10px 56px 10px 12px}
+  .spCatThumb{width:54px;height:54px}
+  .spReelCard{width:124px;height:172px}
+  .spLibGrid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px 12px}
+  .spTop{padding:calc(var(--sat) + 8px) max(14px,var(--sar),calc(50% - 434px)) 8px max(14px,var(--sal),calc(50% - 434px))}
+  .spHero{height:min(48vh,220px);min-height:164px;padding:14px 18px 12px}
+  .spHero h1{font-size:clamp(24px,4.5vw,34px)}
+  .spSetTop{min-height:calc(var(--sat) + 46px);padding:calc(var(--sat) + 6px) 14px 6px}
+  .spSetCards{margin:10px 0 6px}
+  .spSetCard{padding:10px 8px}
+
+  /* Kompakte Navigation & Mini-Player */
+  #fade{height:calc(var(--sab) + var(--netH,0px) + 104px)}
+  #tabs{height:calc(46px + var(--sab));padding:4px max(12px,var(--sar),calc(50% - 340px)) calc(var(--sab) + 4px) max(12px,var(--sal),calc(50% - 340px))}
+  .tab{flex-direction:row;gap:7px;font-size:12.5px}
+  .tab svg{width:19px;height:19px}
+  body.create-open #createTabBtn .tabCreateClose{width:34px;height:34px}
+  body.create-open #createTabBtn .tabCreateClose svg{width:18px;height:18px}
+  #mini{width:min(620px,calc(100% - 24px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 50px);height:50px}
+  #mini img{width:36px;height:36px}
+  #mini .meta>b{font-size:13.5px}
+  #mini .meta>span{font-size:11.5px}
+  #featureBanner{bottom:calc(var(--sab) + var(--netH,0px) + 54px);width:min(520px,calc(100% - 28px - var(--sal) - var(--sar)))}
+  #mini.on ~ #featureBanner{bottom:calc(var(--sab) + var(--netH,0px) + 106px)}
+  #toast{bottom:calc(var(--sab) + var(--netH,0px) + 54px);width:min(480px,calc(100% - 24px - var(--sal) - var(--sar)))}
+  #mini.on ~ #toast{bottom:calc(var(--sab) + var(--netH,0px) + 106px)}
+
+  /* Vollbild-Player im Zweispaltigen Querformat */
+  .nowSticky{min-height:54px;padding:calc(var(--sat) + 8px) max(18px,var(--sar),calc(50% - 410px)) 8px max(18px,var(--sal),calc(50% - 410px))}
+  .nowIn{max-width:min(860px,calc(100% - var(--sal) - var(--sar)));padding:calc(var(--sat) + 6px) 18px calc(var(--sab) + 20px);
+    display:grid;grid-template-columns:minmax(180px,min(38vw,56vh)) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:clamp(18px,3.6vw,34px);row-gap:6px;align-items:center}
+  .nowTop{grid-column:1/-1;grid-row:1;min-height:34px}
+  .coverBox{grid-column:1;grid-row:2;align-self:center;margin:0;width:100%;padding:4px 0}
+  .coverSlide{padding:0 4px}
+  .coverSlide>img,.coverMedia{max-width:min(56vh,250px)}
+  .nowRight{grid-column:2;grid-row:2;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;align-self:center}
+  .titleRow{margin-top:0}
+  .titleRow .meta>b{font-size:19px}
+  .titleRow .meta>span.nowArtistTap{font-size:14px;margin-top:2px}
+  .titleRow .spCheck{width:34px;height:34px}
+  .titleRow .spCheck svg{width:26px;height:26px}
+  .controls button{width:42px;height:42px}
+  .controls .skip svg{width:28px;height:28px}
+  .controls .big{width:54px;height:54px}
+  .controls .big svg{width:25px;height:25px}
+  .nowCards{grid-column:1/-1;grid-row:3;width:100%;max-width:640px;margin:10px auto 0}
+  .lyrPreview{height:184px}
+  .nowInfoCardTop{height:150px}
+
+  /* Vollbild-Songtexte */
+  .lyrFullTop{padding:calc(var(--sat) + 6px) max(16px,var(--sar),calc(50% - 340px)) 6px max(16px,var(--sal),calc(50% - 340px))}
+  .lyrFullScroll{padding:8px max(22px,var(--sar),calc(50% - 330px)) 16px max(22px,var(--sal),calc(50% - 330px));gap:11px}
+  .lyrFullLine{font-size:19px}
+  .lyrFullFoot{padding:6px max(22px,var(--sar),calc(50% - 330px)) calc(var(--sab) + 10px) max(22px,var(--sal),calc(50% - 330px))}
+  .lyrFullControls{margin-top:2px}
+  .lyrFullControls .big{width:44px;height:44px}
+  .lyrFullControls .big svg{width:21px;height:21px}
+
+  /* Seitenleiste & Overlays */
+  #drawer{padding-left:var(--sal)}
+  .drawerTopSec{padding:calc(var(--sat) + 10px) 16px 4px}
+  .drawerFriends{padding:2px 16px 6px;gap:10px}
+  .drawerFriend{width:58px}
+  .drawerFriendAv,.drawerFriendAdd{width:42px;height:42px;font-size:17px}
+  .drawerFriendCov{width:19px;height:19px}
+  .drawerHead{padding:6px 16px 2px}
+  .drawerHead h2{font-size:18px}
+  .drawerSub{padding:0 16px 4px;font-size:12px}
+  .drawerScroll{padding:6px 12px 14px}
+  .drawerFoot{padding:4px 10px calc(var(--sab) + 6px)}
+  .drawerSettingsBtn{padding:8px 10px;font-size:15px}
+
+  #sheet{width:min(560px,calc(100% - var(--sal) - var(--sar) - 16px));max-height:88%;border-radius:24px 24px 0 0;padding:10px 16px calc(var(--sab) + 12px)}
+  #sheet.spCreateSheet{bottom:calc(var(--sab) + 54px);width:min(520px,calc(100% - var(--sal) - var(--sar) - 24px))}
+  #sheet .item{padding:11px 8px;font-size:15px}
+
+  #createModal{justify-content:flex-start;overflow-y:auto;padding:calc(var(--sat) + 16px) max(24px,var(--sar)) calc(var(--sab) + 20px) max(24px,var(--sal))}
+  .spCreatePrompt{margin:auto 0;width:min(440px,100%)}
+  .spCreatePrompt h2{font-size:19px;margin-bottom:18px}
+  .spCreatePrompt input{font-size:22px}
+  .spCreateBtns{margin-top:20px}
+
+  #friendsPromoModal{padding:calc(var(--sat) + 12px) max(20px,var(--sar)) calc(var(--sab) + 12px) max(20px,var(--sal))}
+  .friendsPromoWrap{max-width:min(520px,100%);flex-direction:row;align-items:center;justify-content:center;gap:16px}
+  .friendsPromoCard{width:min(440px,calc(100% - 64px));aspect-ratio:auto;height:min(260px,calc(100vh - 48px));max-height:none}
+  .friendsPromoInner img{object-position:center 26%}
+  .friendsPromoBody{padding:16px 18px}
+  .friendsPromoBody h2{font-size:20px}
+  .friendsPromoBody p{font-size:12.5px;margin-top:5px}
+  .friendsPromoBtn{height:40px;margin-top:12px;font-size:14px}
+  .friendsPromoClose{margin-top:0;flex:none}
+
+  #loginAlertModal,#friendReqModal{overflow-y:auto;padding:14px max(20px,var(--sar)) 14px max(20px,var(--sal))}
+  .loginAlertCard{margin:auto 0;padding:18px 20px 14px}
+  .loginAlertCode{margin:10px 0 6px;padding:8px 12px;font-size:26px}
+  .loginAlertBtns{margin-top:12px}
+
+  #authGate{padding:calc(var(--sat) + 14px) max(20px,var(--sar)) calc(var(--sab) + 74px) max(20px,var(--sal))}
+  .authBox{width:min(440px,100%)}
+  .authBrand{margin-bottom:14px}
+  .authBrand img{width:48px;height:48px}
+  .authBrand h1{font-size:23px;margin-top:10px}
+  #appOnlyGate{justify-content:flex-start;padding:calc(var(--sat) + 16px) max(20px,var(--sar)) calc(var(--sab) + 18px) max(20px,var(--sal))}
+  .appOnlyBox{margin:auto 0;width:min(420px,100%)}
+  .appOnlyLogo{width:54px;height:54px}
+  .appOnlyBox h1{font-size:22px;margin-top:12px}
+  .appOnlyActions{margin-top:16px}
+}
+@media (orientation:landscape) and (max-height:640px) and (min-width:740px){
+  .spQuickGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .spCatGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

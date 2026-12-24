@@ -2287,6 +2287,7 @@ function updateNowGradientStop() {
   }
 }
 addEventListener('resize', () => { updateMarquees(); updateNowGradientStop(); });
+addEventListener('orientationchange', () => setTimeout(() => { updateMarquees(); updateNowGradientStop(); }, 120));
 
 function extractCoverTheme(src) {
   const apply = (r, g, b) => {
