@@ -1453,7 +1453,7 @@ function getPlayerVol() {
   } catch (_) {}
   return appVol;
 }
-let jamDuckFactor = 1, jamDuckRaf = 0, jamDuckHoldTimer = 0, jamDuckHoldUntil = 0;
+let jamDuckFactor = 1, jamDuckAnimTimer = 0, jamDuckHoldTimer = 0, jamDuckHoldUntil = 0;
 function setPlayerVol(v) {
   const rawPct = Math.max(0, Math.min(100, Number(v) || 0));
   const pct = sleepFadeTimer ? rawPct : (rawPct * jamDuckFactor);
@@ -1461,45 +1461,43 @@ function setPlayerVol(v) {
   try { yt?.setVolume?.(Math.round(pct)); } catch (_) {}
 }
 function animateJamDuck(targetFactor, durationMs) {
-  if (jamDuckRaf) { cancelAnimationFrame(jamDuckRaf); jamDuckRaf = 0; }
+  if (jamDuckAnimTimer) { clearInterval(jamDuckAnimTimer); jamDuckAnimTimer = 0; }
   const startFactor = jamDuckFactor;
   if (Math.abs(startFactor - targetFactor) < 0.005 || durationMs <= 0) {
     jamDuckFactor = targetFactor;
     if (!sleepFadeTimer) setPlayerVol(appVol);
     return;
   }
-  const startTime = performance.now();
-  const step = (now) => {
-    const t = Math.min(1, (now - startTime) / durationMs);
+  const startTime = Date.now();
+  jamDuckAnimTimer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - startTime) / durationMs);
     const eased = targetFactor < startFactor
       ? (1 - Math.pow(1 - t, 2.2))
       : (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     jamDuckFactor = startFactor + (targetFactor - startFactor) * eased;
     if (!sleepFadeTimer) setPlayerVol(appVol);
-    if (t < 1) {
-      jamDuckRaf = requestAnimationFrame(step);
-    } else {
+    if (t >= 1) {
       jamDuckFactor = targetFactor;
-      jamDuckRaf = 0;
+      clearInterval(jamDuckAnimTimer);
+      jamDuckAnimTimer = 0;
       if (!sleepFadeTimer) setPlayerVol(appVol);
     }
-  };
-  jamDuckRaf = requestAnimationFrame(step);
+  }, 32);
 }
 function duckMusicForJamSound(durationMs) {
-  const holdMs = Math.max(450, Number(durationMs || 0) - 240);
+  const holdMs = Math.max(500, Number(durationMs || 0) - 280);
   const targetUntil = Date.now() + holdMs;
   if (targetUntil > jamDuckHoldUntil) jamDuckHoldUntil = targetUntil;
   clearTimeout(jamDuckHoldTimer);
-  if (!sleepFadeTimer) animateJamDuck(0.32, 130);
-  const waitMs = Math.max(120, jamDuckHoldUntil - Date.now());
+  if (!sleepFadeTimer) animateJamDuck(0.2, 220);
+  const waitMs = Math.max(150, jamDuckHoldUntil - Date.now());
   jamDuckHoldTimer = setTimeout(() => {
     const left = jamDuckHoldUntil - Date.now();
     if (left > 40) {
-      duckMusicForJamSound(left + 240);
+      duckMusicForJamSound(left + 280);
       return;
     }
-    animateJamDuck(1, 520);
+    animateJamDuck(1, 650);
   }, waitMs);
 }
 function setAppVolume(v) {
@@ -1906,7 +1904,7 @@ async function tryPlayLocalAudio(t, startAt, seq) {
   if (!url) return false;
   activeEngine = 'local';
   try { yt?.pauseVideo?.(); } catch (_) {}
-  localAudioEl.volume = (sleepFadeRestoreVol ?? appVol) / 100;
+  setPlayerVol(sleepFadeRestoreVol ?? appVol);
   localAudioEl.src = url;
   if (startAt > 0) {
     resumeSeek = startAt;
