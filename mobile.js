@@ -4053,7 +4053,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.connectPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -4805,32 +4805,32 @@ function hasLibData(state) {
   return ['liked', 'follows', 'saved', 'own', 'history', 'recent'].some(k => Array.isArray(state[k]) && state[k].length > 0);
 }
 
-const FRIENDS_PROMO_KEY = 'youfy.friendsPromoSeen';
-function dismissFriendsPromo() {
-  try { localStorage.setItem(FRIENDS_PROMO_KEY, '1'); } catch (_) {}
-  const el = $('friendsPromoModal');
+const CONNECT_PROMO_KEY = 'youfy.connectPromoSeen';
+function dismissConnectPromo() {
+  try { localStorage.setItem(CONNECT_PROMO_KEY, '1'); localStorage.removeItem('youfy.friendsPromoSeen'); } catch (_) {}
+  const el = $('connectPromoModal');
   if (el) el.hidden = true;
 }
-function maybeShowFriendsPromo() {
+function maybeShowConnectPromo() {
   let seen = false;
-  try { seen = localStorage.getItem(FRIENDS_PROMO_KEY) === '1'; } catch (_) {}
+  try { seen = localStorage.getItem(CONNECT_PROMO_KEY) === '1'; } catch (_) {}
   if (seen) return;
   const authGate = $('authGate');
   const reqModal = $('friendReqModal');
   if ((authGate && !authGate.hidden) || (reqModal && !reqModal.hidden)) return;
-  const el = $('friendsPromoModal');
+  const el = $('connectPromoModal');
   if (el) el.hidden = false;
 }
-$('friendsPromoCloseBtn')?.addEventListener('click', dismissFriendsPromo);
-$('friendsPromoModal')?.addEventListener('click', (e) => {
-  if (e.target === $('friendsPromoModal')) dismissFriendsPromo();
+$('connectPromoCloseBtn')?.addEventListener('click', dismissConnectPromo);
+$('connectPromoModal')?.addEventListener('click', (e) => {
+  if (e.target === $('connectPromoModal')) dismissConnectPromo();
 });
-$('friendsPromoInviteBtn')?.addEventListener('click', async () => {
-  dismissFriendsPromo();
-  await A.inviteFriend();
+$('connectPromoActionBtn')?.addEventListener('click', () => {
+  dismissConnectPromo();
+  A.openConnect();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && $('friendsPromoModal') && !$('friendsPromoModal').hidden) dismissFriendsPromo();
+  if (e.key === 'Escape' && $('connectPromoModal') && !$('connectPromoModal').hidden) dismissConnectPromo();
 });
 
 window.__youfyAppBridge = {
@@ -4909,7 +4909,7 @@ window.__youfyAppBridge = {
     try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); } catch (_) {}
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
-    if ($('friendsPromoModal')) $('friendsPromoModal').hidden = true;
+    if ($('connectPromoModal')) $('connectPromoModal').hidden = true;
     detail = null; detailStack = []; layers.length = 0;
     applyRuntimeSettings();
     modes();
@@ -5012,7 +5012,7 @@ window.__youfyAppBridge = {
     renderQueue();
     const hasFriendInv = Boolean(new URLSearchParams(location.search).get('friend') || (() => { try { return sessionStorage.getItem('youfy.pendingFriendInvite'); } catch (_) { return ''; } })());
     handleDeepLink();
-    if (!hasFriendInv) setTimeout(maybeShowFriendsPromo, 320);
+    if (!hasFriendInv) setTimeout(maybeShowConnectPromo, 320);
   }
 };
 

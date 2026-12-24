@@ -663,25 +663,25 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 .friendSheetAv{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:20px;font-weight:800;color:#fff}
 .friendSheetCard{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);margin:8px 4px 10px}
 .friendSheetCard img{width:50px;height:50px;border-radius:6px;flex:none}
-#friendsPromoModal{position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 20px) 24px calc(var(--sab) + 24px);animation:promoFade .24s ease}
-#friendsPromoModal[hidden]{display:none!important}
+#connectPromoModal{position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 20px) 24px calc(var(--sab) + 24px);animation:promoFade .24s ease}
+#connectPromoModal[hidden]{display:none!important}
 @keyframes promoFade{from{opacity:0}to{opacity:1}}
-.friendsPromoWrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:320px}
-.friendsPromoCard{position:relative;width:min(300px,calc(100% - 12px));aspect-ratio:3/4;max-height:68vh;animation:promoPop .32s var(--spring)}
+.connectPromoWrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:320px}
+.connectPromoCard{position:relative;width:min(300px,calc(100% - 12px));aspect-ratio:3/4;max-height:68vh;animation:promoPop .32s var(--spring)}
 @keyframes promoPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
-.friendsPromoCard::before{content:"";position:absolute;top:16px;bottom:16px;right:-11px;left:28px;border-radius:14px;background:#0d7a3e;opacity:.92;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.friendsPromoInner{position:relative;z-index:1;width:100%;height:100%;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#124a32 0%,#18201e 55%,#121212 100%);box-shadow:0 20px 54px rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end}
-.friendsPromoInner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%}
-.friendsPromoInner::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.8) 38%,rgba(0,0,0,.28) 68%,rgba(0,0,0,.14) 100%);pointer-events:none}
-.friendsPromoBody{position:relative;z-index:2;padding:22px 20px;color:#fff}
-.friendsPromoBody h2{font-size:24px;font-weight:850;letter-spacing:-.45px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.friendsPromoBody p{font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88);margin-top:8px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.friendsPromoBtn{width:100%;height:46px;margin-top:16px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .15s}
-.friendsPromoBtn:active{transform:scale(.96)}
-.friendsPromoBtn svg{width:19px;height:19px;stroke-width:2.2}
-.friendsPromoClose{margin-top:18px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;transition:transform .15s,background .15s}
-.friendsPromoClose:active{transform:scale(.9);background:rgba(255,255,255,.24)}
-.friendsPromoClose svg{width:22px;height:22px}
+.connectPromoCard::before{content:"";position:absolute;top:16px;bottom:16px;right:-11px;left:28px;border-radius:14px;background:#0d7a3e;opacity:.92;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.connectPromoInner{position:relative;z-index:1;width:100%;height:100%;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#124a32 0%,#18201e 55%,#121212 100%);box-shadow:0 20px 54px rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end}
+.connectPromoInner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%}
+.connectPromoInner::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.8) 38%,rgba(0,0,0,.28) 68%,rgba(0,0,0,.14) 100%);pointer-events:none}
+.connectPromoBody{position:relative;z-index:2;padding:22px 20px;color:#fff}
+.connectPromoBody h2{font-size:24px;font-weight:850;letter-spacing:-.45px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.connectPromoBody p{font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88);margin-top:8px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.connectPromoBtn{width:100%;height:46px;margin-top:16px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .15s}
+.connectPromoBtn:active{transform:scale(.96)}
+.connectPromoBtn svg{width:19px;height:19px;stroke-width:2.2}
+.connectPromoClose{margin-top:18px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;transition:transform .15s,background .15s}
+.connectPromoClose:active{transform:scale(.9);background:rgba(255,255,255,.24)}
+.connectPromoClose svg{width:22px;height:22px}
 #featureBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + var(--netH,0px) + 72px);width:min(420px,calc(100% - 28px));z-index:9;
   display:flex;align-items:center;gap:10px;padding:10px 10px 10px 13px;border-radius:12px;background:var(--hot);color:#141416;
   box-shadow:0 10px 26px rgba(0,0,0,.42);font-size:12.5px;line-height:1.38;font-weight:600;transition:bottom .22s var(--ease)}
@@ -916,15 +916,15 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   .spCreatePrompt input{font-size:22px}
   .spCreateBtns{margin-top:20px}
 
-  #friendsPromoModal{padding:calc(var(--sat) + 12px) max(20px,var(--sar)) calc(var(--sab) + 12px) max(20px,var(--sal))}
-  .friendsPromoWrap{max-width:min(520px,100%);flex-direction:row;align-items:center;justify-content:center;gap:16px}
-  .friendsPromoCard{width:min(440px,calc(100% - 64px));aspect-ratio:auto;height:min(260px,calc(100vh - 48px));max-height:none}
-  .friendsPromoInner img{object-position:center 26%}
-  .friendsPromoBody{padding:16px 18px}
-  .friendsPromoBody h2{font-size:20px}
-  .friendsPromoBody p{font-size:12.5px;margin-top:5px}
-  .friendsPromoBtn{height:40px;margin-top:12px;font-size:14px}
-  .friendsPromoClose{margin-top:0;flex:none}
+  #connectPromoModal{padding:calc(var(--sat) + 12px) max(20px,var(--sar)) calc(var(--sab) + 12px) max(20px,var(--sal))}
+  .connectPromoWrap{max-width:min(520px,100%);flex-direction:row;align-items:center;justify-content:center;gap:16px}
+  .connectPromoCard{width:min(440px,calc(100% - 64px));aspect-ratio:auto;height:min(260px,calc(100vh - 48px));max-height:none}
+  .connectPromoInner img{object-position:center 32%}
+  .connectPromoBody{padding:16px 18px}
+  .connectPromoBody h2{font-size:20px}
+  .connectPromoBody p{font-size:12.5px;margin-top:5px}
+  .connectPromoBtn{height:40px;margin-top:12px;font-size:14px}
+  .connectPromoClose{margin-top:0;flex:none}
 
   #loginAlertModal,#friendReqModal{overflow-y:auto;padding:14px max(20px,var(--sar)) 14px max(20px,var(--sal))}
   .loginAlertCard{margin:auto 0;padding:18px 20px 14px}
