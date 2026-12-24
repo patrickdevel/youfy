@@ -116,6 +116,14 @@
 <aside id="drawer" aria-label="Freunde, Warteschlange & Einstellungen">
   <div class="drawerTopSec">Freunde</div>
   <div class="drawerFriends" id="drawerFriends"></div>
+  <div class="drawerJamLive" id="drawerJamLive" hidden></div>
+  <div class="drawerJamsSec" id="drawerJamsSec" hidden>
+    <div class="drawerJamsHead">
+      <span>Wartende Jams</span>
+      <button type="button" class="link" style="color:#1ed760" data-act="startJamLink">+ Link</button>
+    </div>
+    <div class="drawerJamsList" id="drawerJamsList"></div>
+  </div>
   <div class="drawerHead">
     <h2>Warteschlange</h2>
     <button class="link" style="color:#1ed760" id="drawerClear" data-act="clearQueue" hidden>Leeren</button>
@@ -194,6 +202,7 @@
             <div class="nowCardHead">
               <h3>Songtexte</h3>
               <div class="lyrCardBtns">
+                <button class="lyrIconBtn" id="lyrCardTransBtn" data-act="toggleLyricsTranslate" aria-label="Songtext übersetzen" title="Songtext übersetzen" data-icon="translate"></button>
                 <button class="lyrIconBtn" data-act="shareNow" aria-label="Teilen" data-icon="shareNodes"></button>
                 <button class="lyrIconBtn" data-act="openLyrics" aria-label="Vollbild" data-icon="expand"></button>
               </div>
@@ -219,6 +228,7 @@
     <input type="range" id="lyrSeek" min="0" max="1000" value="0" aria-label="Position">
     <div class="times"><span id="lyrCur">0:00</span><span id="lyrDur">0:00</span></div>
     <div class="lyrFullControls">
+      <button class="lyrTransBtn" id="lyrFullTransBtn" data-act="toggleLyricsTranslate" aria-label="Songtext übersetzen" title="Songtext übersetzen" data-icon="translate"></button>
       <button class="big" data-act="toggle" aria-label="Wiedergabe/Pause" data-play></button>
       <button class="lyrShareBtn" data-act="shareNow" aria-label="Teilen" data-icon="share"></button>
     </div>
@@ -350,6 +360,30 @@
     <div class="loginAlertBtns">
       <button type="button" class="loginAlertClose" id="friendReqAcceptBtn">Annehmen</button>
       <button type="button" class="loginAlertIgnore" id="friendReqDeclineBtn">Ablehnen</button>
+    </div>
+  </div>
+</div>
+
+<div id="jamInviteModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <div class="friendModalAv" id="jamInviteAv">J</div>
+    <h2 id="jamInviteTitle">Jam-Einladung</h2>
+    <p id="jamInviteText">Ein Freund möchte gemeinsam live mit dir Musik hören.</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="jamInviteAcceptBtn">Beitreten</button>
+      <button type="button" class="loginAlertIgnore" id="jamInviteDeclineBtn">Ablehnen</button>
+    </div>
+  </div>
+</div>
+
+<div id="jamHostReadyModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <div class="friendModalAv jamHost" id="jamHostReadyAv">J</div>
+    <h2>Alle sind bereit!</h2>
+    <p id="jamHostReadyText">Deine Jam-Anfrage wurde angenommen. Möchtest du jetzt starten?</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="jamHostStartBtn">Jetzt starten</button>
+      <button type="button" class="loginAlertIgnore" id="jamHostLaterBtn">Später</button>
     </div>
   </div>
 </div>

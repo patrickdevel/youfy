@@ -170,6 +170,17 @@ let unsubFriends = null;
 let unsubSessions = null;
 let unsubConnectPlayback = null;
 let unsubConnectCommand = null;
+let unsubJamInvites = null;
+const jamInvitesMap = new Map();
+const jamDocUnsubs = new Map();
+const jamDocsMap = new Map();
+const dismissedJamInviteIds = new Set();
+const dismissedHostReadySigs = new Set();
+const manuallyLeftJams = new Set();
+let activeJamId = '';
+let pendingJamInvite = null;
+let pendingJamHost = null;
+try { activeJamId = sessionStorage.getItem('youfy.activeJamId') || ''; } catch (_) {}
 const friendActivityUnsubs = new Map();
 const friendActivityRetryTimers = new Map();
 const friendActivityFailCounts = new Map();
@@ -291,7 +302,17 @@ function stopListeners(clearFriendModal = false) {
   if (unsubSessions) { unsubSessions(); unsubSessions = null; }
   if (unsubConnectPlayback) { unsubConnectPlayback(); unsubConnectPlayback = null; }
   if (unsubConnectCommand) { unsubConnectCommand(); unsubConnectCommand = null; }
+  if (unsubJamInvites) { unsubJamInvites(); unsubJamInvites = null; }
+  for (const unsub of jamDocUnsubs.values()) { try { unsub(); } catch (_) {} }
+  jamDocUnsubs.clear();
+  jamInvitesMap.clear();
+  jamDocsMap.clear();
+  pendingJamInvite = null;
+  pendingJamHost = null;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+  if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
   window.__youfyAppBridge?.setConnectDevices?.([], auth.currentUser?.uid || '');
+  window.__youfyAppBridge?.setJamList?.([], '');
   stopFriendsListeners();
   $('loginAlertModal').hidden = true;
   currentAlertReqId = null;
@@ -853,6 +874,569 @@ async function removeFriend(friendAccountId) {
   }
 }
 
+/* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
+function saveActiveJamId(id) {
+  activeJamId = id || '';
+  try {
+    if (activeJamId) sessionStorage.setItem('youfy.activeJamId', activeJamId);
+    else sessionStorage.removeItem('youfy.activeJamId');
+  } catch (_) {}
+}
+
+function getJamActorMeta(acc) {
+  return {
+    accountId: acc.accountId,
+    username: acc.username,
+    displayName: String((acc.displayName || '').trim() || acc.username).slice(0, 50)
+  };
+}
+
+function pushJamsToUI() {
+  const accId = currentAccount?.accountId || '';
+  const list = [];
+  const seen = new Set();
+  for (const [jamId, inv] of jamInvitesMap.entries()) {
+    const jDoc = jamDocsMap.get(jamId) || null;
+    if (jDoc?.status === 'ended') continue;
+    if (inv.role === 'guest' && inv.status === 'declined') continue;
+    seen.add(jamId);
+    list.push({ jamId, invite: inv, jam: jDoc });
+  }
+  if (activeJamId && !seen.has(activeJamId) && jamDocsMap.has(activeJamId)) {
+    const jDoc = jamDocsMap.get(activeJamId);
+    if (jDoc && jDoc.status !== 'ended') {
+      list.push({
+        jamId: activeJamId,
+        invite: {
+          jamId: activeJamId,
+          role: jDoc.hostAccountId === accId ? 'host' : 'guest',
+          status: jDoc.status,
+          fromAccountId: jDoc.hostAccountId,
+          fromDisplayName: jDoc.hostDisplayName,
+          toAccountId: accId,
+          toDisplayName: currentAccount?.displayName || ''
+        },
+        jam: jDoc
+      });
+    }
+  }
+  list.sort((a, b) => {
+    const al = (a.jam?.status === 'live' || a.jamId === activeJamId) ? 1 : 0;
+    const bl = (b.jam?.status === 'live' || b.jamId === activeJamId) ? 1 : 0;
+    if (al !== bl) return bl - al;
+    const at = actUpdatedMs(a.jam || a.invite);
+    const bt = actUpdatedMs(b.jam || b.invite);
+    return bt - at;
+  });
+  window.__youfyAppBridge?.setJamList?.(list, activeJamId);
+}
+
+function showJamInviteModal(payload) {
+  pendingJamInvite = payload;
+  const name = payload.hostDisplayName || payload.hostUsername || 'Freund';
+  const av = $('jamInviteAv');
+  if (av) {
+    av.textContent = (name.trim()[0] || 'J').toUpperCase();
+    const colors = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#7048e8'];
+    let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    av.style.background = colors[h % colors.length];
+  }
+  if ($('jamInviteTitle')) $('jamInviteTitle').textContent = payload.isLink ? 'Youfy Jam per Link' : 'Jam-Anfrage';
+  if ($('jamInviteText')) {
+    $('jamInviteText').textContent = payload.isLive
+      ? `${name} hört gerade live in einem Youfy Jam. Möchtest du beitreten und gemeinsam steuern?`
+      : `${name} hat dich zu einer gemeinsamen Jam-Session angefragt. Möchtest du beitreten?`;
+  }
+  if ($('jamInviteAcceptBtn')) $('jamInviteAcceptBtn').disabled = false;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = false;
+}
+
+function maybeShowJamHostReadyModal(jamId, data) {
+  if (!currentAccount?.accountId || !data || data.status !== 'waiting') return;
+  if (data.hostAccountId !== currentAccount.accountId) return;
+  const invited = Array.isArray(data.invitedAccountIds) ? data.invitedAccountIds : [];
+  const accepted = Array.isArray(data.acceptedAccountIds) ? data.acceptedAccountIds : [];
+  if (!invited.length || !invited.every(id => accepted.includes(id))) return;
+  const sig = `${jamId}:${accepted.slice().sort().join(',')}`;
+  if (dismissedHostReadySigs.has(sig)) return;
+  if (!$('jamHostReadyModal').hidden && pendingJamHost?.sig === sig) return;
+  const names = (Array.isArray(data.participants) ? data.participants : [])
+    .filter(p => p?.accountId && p.accountId !== currentAccount.accountId)
+    .map(p => p.displayName || p.username || 'Dein Freund');
+  const nameTxt = names.length ? names.join(', ') : (jamInvitesMap.get(jamId)?.toDisplayName || 'Dein Freund');
+  pendingJamHost = { jamId, sig };
+  if ($('jamHostReadyAv')) $('jamHostReadyAv').textContent = (nameTxt.trim()[0] || 'J').toUpperCase();
+  if ($('jamHostReadyText')) {
+    $('jamHostReadyText').textContent = names.length > 1
+      ? `${nameTxt} haben deine Jam-Anfrage angenommen. Möchtest du jetzt starten?`
+      : `${nameTxt} hat deine Jam-Anfrage angenommen. Möchtest du den Jam jetzt starten?`;
+  }
+  if ($('jamHostStartBtn')) $('jamHostStartBtn').disabled = false;
+  $('jamHostReadyModal').hidden = false;
+}
+
+function subscribeJamDoc(jamId) {
+  if (!jamId || jamDocUnsubs.has(jamId) || !auth.currentUser || !currentAccount?.accountId) return;
+  const unsub = onSnapshot(doc(fsDb, 'jams', jamId), (snap) => {
+    const accId = currentAccount?.accountId || '';
+    const uid = auth.currentUser?.uid || '';
+    if (!snap.exists()) {
+      jamDocsMap.delete(jamId);
+      if (activeJamId === jamId) {
+        saveActiveJamId('');
+        window.__youfyAppBridge?.onJamEnded?.(jamId);
+      }
+      if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+      if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+      pushJamsToUI();
+      return;
+    }
+    const raw = snap.data();
+    const updatedMs = raw.updatedAt?.toMillis
+      ? raw.updatedAt.toMillis()
+      : (typeof raw.updatedAt?.seconds === 'number' ? raw.updatedAt.seconds * 1000 : Date.now());
+    const data = { ...raw, updatedMs };
+    jamDocsMap.set(jamId, data);
+
+    if (data.status === 'ended') {
+      if (activeJamId === jamId) {
+        saveActiveJamId('');
+        window.__youfyAppBridge?.onJamEnded?.(jamId, data);
+      }
+      if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+      if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+      if (jamInvitesMap.has(jamId) && accId) {
+        deleteDoc(doc(fsDb, 'accounts', accId, 'jamInvites', jamId)).catch(() => {});
+      }
+      pushJamsToUI();
+      return;
+    }
+
+    if (data.status === 'waiting') {
+      maybeShowJamHostReadyModal(jamId, data);
+    }
+
+    const isParticipant = Array.isArray(data.participantIds) && data.participantIds.includes(accId);
+    if (data.status === 'live' && isParticipant) {
+      const inv = jamInvitesMap.get(jamId);
+      const canAutoEnter = activeJamId === jamId
+        || (!manuallyLeftJams.has(jamId) && (inv?.status === 'accepted' || (inv?.role === 'host' && data.hostAccountId === accId)));
+      if (canAutoEnter) {
+        if (activeJamId !== jamId) {
+          saveActiveJamId(jamId);
+          if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+          if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+        }
+        window.__youfyAppBridge?.onJamSync?.(data, accId, uid);
+      }
+    } else if (activeJamId === jamId && !isParticipant) {
+      saveActiveJamId('');
+      window.__youfyAppBridge?.onJamEnded?.(jamId, data);
+    }
+    pushJamsToUI();
+  }, () => {});
+  jamDocUnsubs.set(jamId, unsub);
+}
+
+function buildJamBaseFields(acc, seed, status, extra = {}) {
+  const uid = auth.currentUser?.uid || '';
+  const me = getJamActorMeta(acc);
+  const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+  const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+  const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
+  const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0));
+  return {
+    hostAccountId: acc.accountId,
+    hostUsername: acc.username,
+    hostDisplayName: me.displayName,
+    status,
+    inviteOpen: true,
+    invitedAccountIds: [],
+    acceptedAccountIds: [],
+    declinedAccountIds: [],
+    participantIds: [acc.accountId],
+    participants: [me],
+    playing: Boolean(status === 'live' && seed?.playing && track),
+    track,
+    queue: sliced.queue,
+    pos: sliced.pos,
+    positionSec: Math.round(posSec * 10) / 10,
+    durationSec: Math.round(dur * 10) / 10,
+    shuffle: !!seed?.shuffle,
+    repeat: ['off', 'all', 'one'].includes(seed?.repeat) ? seed.repeat : 'off',
+    lastActorAccountId: acc.accountId,
+    lastActorDeviceId: uid,
+    lastActorName: me.displayName.slice(0, 60),
+    lastAction: String(extra.lastAction || (status === 'live' ? 'start' : 'invite')).slice(0, 80),
+    ...extra
+  };
+}
+
+async function requestFriendJam(friend) {
+  if (!currentAccount?.accountId || !friend?.accountId) return window.__youfyAppBridge?.toast?.('Bitte zuerst anmelden');
+  if (friend.accountId === currentAccount.accountId) return;
+  try {
+    await ensureAnonUser();
+    const okMap = await ensureUidMap(currentAccount.accountId);
+    if (!okMap) throw new Error('uidMap failed');
+    const acc = currentAccount;
+    const me = getJamActorMeta(acc);
+    const jamId = 'jam_' + randomHex(8);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const targetName = String(friend.displayName || friend.username || 'Freund').slice(0, 50);
+    const jamPayload = buildJamBaseFields(acc, seed, 'waiting', {
+      jamId,
+      invitedAccountIds: [friend.accountId],
+      acceptedAccountIds: [],
+      declinedAccountIds: [],
+      playing: false,
+      lastAction: 'invite'
+    });
+    const batch = writeBatch(fsDb);
+    batch.set(doc(fsDb, 'jams', jamId), { ...jamPayload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId), {
+      jamId, role: 'host', status: 'waiting',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: friend.accountId, toDisplayName: targetName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    batch.set(doc(fsDb, 'accounts', friend.accountId, 'jamInvites', jamId), {
+      jamId, role: 'guest', status: 'pending',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: friend.accountId, toDisplayName: targetName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    manuallyLeftJams.delete(jamId);
+    window.__youfyAppBridge?.toast?.(`Jam-Anfrage an ${targetName} gesendet`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'jams');
+    window.__youfyAppBridge?.toast?.('Jam-Anfrage konnte nicht gesendet werden');
+  }
+}
+
+async function createJamLink() {
+  if (!currentAccount?.accountId) return window.__youfyAppBridge?.toast?.('Bitte zuerst anmelden');
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(currentAccount.accountId);
+    const acc = currentAccount;
+    const me = getJamActorMeta(acc);
+    const jamId = 'jam_' + randomHex(8);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const jamPayload = buildJamBaseFields(acc, seed, 'live', {
+      jamId,
+      invitedAccountIds: [],
+      acceptedAccountIds: [acc.accountId],
+      declinedAccountIds: [],
+      lastAction: 'startLink'
+    });
+    const batch = writeBatch(fsDb);
+    batch.set(doc(fsDb, 'jams', jamId), { ...jamPayload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId), {
+      jamId, role: 'host', status: 'live',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: acc.accountId, toDisplayName: me.displayName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    manuallyLeftJams.delete(jamId);
+    saveActiveJamId(jamId);
+    subscribeJamDoc(jamId);
+    const url = `${location.origin}${location.pathname}?jam=${encodeURIComponent(jamId)}`;
+    await window.__youfyAppBridge?.shareLinkUrl?.(url);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'jams');
+    window.__youfyAppBridge?.toast?.('Jam-Link konnte nicht erstellt werden');
+  }
+}
+
+async function shareJamLink(jamId) {
+  if (!jamId) return;
+  const url = `${location.origin}${location.pathname}?jam=${encodeURIComponent(jamId)}`;
+  await window.__youfyAppBridge?.shareLinkUrl?.(url);
+}
+
+async function openJamInviteLink(jamId) {
+  if (!jamId) return;
+  if (!currentAccount?.accountId) {
+    try { sessionStorage.setItem('youfy.pendingJamInvite', jamId); } catch (_) {}
+    return;
+  }
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(currentAccount.accountId);
+    const snap = await getDoc(doc(fsDb, 'jams', jamId));
+    if (!snap.exists() || snap.data().status === 'ended') {
+      window.__youfyAppBridge?.toast?.('Dieser Jam wurde bereits beendet');
+      return;
+    }
+    const j = snap.data();
+    const accId = currentAccount.accountId;
+    if (j.hostAccountId === accId || (Array.isArray(j.participantIds) && j.participantIds.includes(accId))) {
+      manuallyLeftJams.delete(jamId);
+      subscribeJamDoc(jamId);
+      if (j.status === 'live') {
+        saveActiveJamId(jamId);
+        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, auth.currentUser?.uid || '', true);
+        window.__youfyAppBridge?.toast?.('Du bist wieder im Jam');
+      } else {
+        window.__youfyAppBridge?.toast?.('Dieser Jam wartet bereits unter „Wartende Jams“');
+      }
+      return;
+    }
+    showJamInviteModal({
+      jamId,
+      hostDisplayName: j.hostDisplayName || j.hostUsername || 'Freund',
+      hostUsername: j.hostUsername || '',
+      fromAccountId: j.hostAccountId,
+      isLive: j.status === 'live',
+      isLink: true
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `jams/${jamId}`);
+    window.__youfyAppBridge?.toast?.('Jam konnte nicht geladen werden');
+  }
+}
+
+async function respondJamInvite(jamId, accept) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    let finalJam = null;
+    await runTransaction(fsDb, async (tx) => {
+      const jRef = doc(fsDb, 'jams', jamId);
+      const jSnap = await tx.get(jRef);
+      if (!jSnap.exists() || jSnap.data().status === 'ended') throw new Error('ended');
+      const d = jSnap.data();
+      const accepted = new Set(Array.isArray(d.acceptedAccountIds) ? d.acceptedAccountIds : []);
+      const declined = new Set(Array.isArray(d.declinedAccountIds) ? d.declinedAccountIds : []);
+      const partIds = new Set(Array.isArray(d.participantIds) ? d.participantIds : []);
+      let parts = Array.isArray(d.participants) ? d.participants.filter(p => p?.accountId !== acc.accountId) : [];
+      if (accept) {
+        accepted.add(acc.accountId);
+        declined.delete(acc.accountId);
+        partIds.add(acc.accountId);
+        parts.push(me);
+      } else {
+        accepted.delete(acc.accountId);
+        declined.add(acc.accountId);
+        partIds.delete(acc.accountId);
+      }
+      const nextPatch = {
+        acceptedAccountIds: [...accepted].slice(0, 20),
+        declinedAccountIds: [...declined].slice(0, 20),
+        participantIds: [...partIds].slice(0, 20),
+        participants: parts.slice(0, 20),
+        lastActorAccountId: acc.accountId,
+        lastActorDeviceId: auth.currentUser?.uid || '',
+        lastActorName: me.displayName.slice(0, 60),
+        lastAction: accept ? 'join' : 'decline',
+        updatedAt: serverTimestamp()
+      };
+      tx.update(jRef, nextPatch);
+      finalJam = { ...d, ...nextPatch };
+    });
+
+    const invRef = doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId);
+    const invSnap = await getDoc(invRef);
+    const targetStatus = accept ? (finalJam?.status === 'live' ? 'live' : 'accepted') : 'declined';
+    if (invSnap.exists()) {
+      await updateDoc(invRef, { status: targetStatus, updatedAt: serverTimestamp() });
+    } else if (finalJam) {
+      await setDoc(invRef, {
+        jamId,
+        role: finalJam.hostAccountId === acc.accountId ? 'host' : 'guest',
+        status: targetStatus,
+        fromAccountId: finalJam.hostAccountId,
+        fromUsername: finalJam.hostUsername,
+        fromDisplayName: finalJam.hostDisplayName,
+        toAccountId: acc.accountId,
+        toDisplayName: me.displayName,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    if (accept && finalJam) {
+      manuallyLeftJams.delete(jamId);
+      subscribeJamDoc(jamId);
+      if (finalJam.status === 'live') {
+        saveActiveJamId(jamId);
+        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, auth.currentUser?.uid || '');
+        window.__youfyAppBridge?.toast?.(`Du hörst jetzt mit ${finalJam.hostDisplayName}`);
+      } else {
+        window.__youfyAppBridge?.toast?.('Beigetreten – zu finden unter „Wartende Jams“');
+      }
+    } else {
+      window.__youfyAppBridge?.toast?.('Jam-Anfrage abgelehnt');
+    }
+  } catch (err) {
+    if (err?.message === 'ended') {
+      window.__youfyAppBridge?.toast?.('Dieser Jam wurde bereits beendet');
+      try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId)); } catch (_) {}
+    } else {
+      handleFirestoreError(err, OperationType.UPDATE, `jams/${jamId}`);
+      window.__youfyAppBridge?.toast?.('Jam-Antwort fehlgeschlagen');
+    }
+  }
+}
+
+async function startWaitingJam(jamId) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser?.uid || '';
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+    const seedTrack = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+    let startedDoc = null;
+    await runTransaction(fsDb, async (tx) => {
+      const jRef = doc(fsDb, 'jams', jamId);
+      const jSnap = await tx.get(jRef);
+      if (!jSnap.exists() || jSnap.data().status === 'ended') throw new Error('ended');
+      const d = jSnap.data();
+      const useSeed = Boolean(seedTrack && (seed?.playing || !d.track));
+      const track = useSeed ? seedTrack : (d.track || null);
+      const queue = useSeed ? sliced.queue : (d.queue || []);
+      const pos = useSeed ? sliced.pos : (d.pos || 0);
+      const dur = useSeed ? Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0)) : (d.durationSec || 0);
+      const posSec = useSeed ? Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0)) : (d.positionSec || 0);
+      const patch = {
+        status: 'live',
+        playing: Boolean(track),
+        track,
+        queue,
+        pos,
+        positionSec: Math.round(posSec * 10) / 10,
+        durationSec: Math.round(dur * 10) / 10,
+        shuffle: Boolean(useSeed ? seed?.shuffle : d.shuffle),
+        repeat: ['off', 'all', 'one'].includes(useSeed ? seed?.repeat : d.repeat) ? (useSeed ? seed.repeat : d.repeat) : 'off',
+        lastActorAccountId: acc.accountId,
+        lastActorDeviceId: uid,
+        lastActorName: me.displayName.slice(0, 60),
+        lastAction: 'start',
+        updatedAt: serverTimestamp()
+      };
+      tx.update(jRef, patch);
+      startedDoc = { ...d, ...patch };
+    });
+    const invRef = doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId);
+    updateDoc(invRef, { status: 'live', updatedAt: serverTimestamp() }).catch(() => {});
+    if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
+    pendingJamHost = null;
+    manuallyLeftJams.delete(jamId);
+    saveActiveJamId(jamId);
+    subscribeJamDoc(jamId);
+    if (startedDoc) {
+      window.__youfyAppBridge?.onJamSync?.({ ...startedDoc, updatedMs: Date.now() }, acc.accountId, uid);
+    }
+    window.__youfyAppBridge?.toast?.('Youfy Jam gestartet!');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jams/${jamId}`);
+    window.__youfyAppBridge?.toast?.('Jam konnte nicht gestartet werden');
+  }
+}
+
+async function cancelOrLeaveJam(jamId) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser?.uid || '';
+  manuallyLeftJams.add(jamId);
+  if (activeJamId === jamId) {
+    saveActiveJamId('');
+    window.__youfyAppBridge?.onJamEnded?.(jamId);
+  }
+  const jDoc = jamDocsMap.get(jamId);
+  const invDoc = jamInvitesMap.get(jamId);
+  const isHost = (jDoc?.hostAccountId === acc.accountId) || (invDoc?.role === 'host');
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    if (isHost) {
+      try {
+        await updateDoc(doc(fsDb, 'jams', jamId), {
+          status: 'ended',
+          playing: false,
+          lastActorAccountId: acc.accountId,
+          lastActorDeviceId: uid,
+          lastActorName: me.displayName.slice(0, 60),
+          lastAction: 'end',
+          updatedAt: serverTimestamp()
+        });
+      } catch (_) {}
+      if (invDoc?.toAccountId && invDoc.toAccountId !== acc.accountId) {
+        try { await deleteDoc(doc(fsDb, 'accounts', invDoc.toAccountId, 'jamInvites', jamId)); } catch (_) {}
+      }
+      window.__youfyAppBridge?.toast?.('Jam beendet');
+    } else {
+      try {
+        await runTransaction(fsDb, async (tx) => {
+          const jRef = doc(fsDb, 'jams', jamId);
+          const s = await tx.get(jRef);
+          if (!s.exists()) return;
+          const d = s.data();
+          tx.update(jRef, {
+            acceptedAccountIds: (d.acceptedAccountIds || []).filter(x => x !== acc.accountId),
+            participantIds: (d.participantIds || []).filter(x => x !== acc.accountId),
+            participants: (d.participants || []).filter(p => p?.accountId !== acc.accountId),
+            lastActorAccountId: acc.accountId,
+            lastActorDeviceId: uid,
+            lastActorName: me.displayName.slice(0, 60),
+            lastAction: 'leave',
+            updatedAt: serverTimestamp()
+          });
+        });
+      } catch (_) {}
+      window.__youfyAppBridge?.toast?.('Jam verlassen');
+    }
+    try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId)); } catch (_) {}
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jams/${jamId}`);
+  }
+  pushJamsToUI();
+}
+
+async function publishJamState(seed, actionLabel = 'sync') {
+  if (!activeJamId || !currentAccount?.accountId || !auth.currentUser) return false;
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser.uid;
+  const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+  const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+  const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
+  const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0));
+  try {
+    await updateDoc(doc(fsDb, 'jams', jamId), {
+      playing: Boolean(seed?.playing && track),
+      track,
+      queue: sliced.queue,
+      pos: sliced.pos,
+      positionSec: Math.round(posSec * 10) / 10,
+      durationSec: Math.round(dur * 10) / 10,
+      shuffle: !!seed?.shuffle,
+      repeat: ['off', 'all', 'one'].includes(seed?.repeat) ? seed.repeat : 'off',
+      lastActorAccountId: acc.accountId,
+      lastActorDeviceId: uid,
+      lastActorName: me.displayName.slice(0, 60),
+      lastAction: String(actionLabel || 'sync').slice(0, 80),
+      updatedAt: serverTimestamp()
+    });
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `jams/${jamId}`);
+    return false;
+  }
+}
+
 const DIRTY_KEY = 'youfy.dirtySync';
 const isDirtySync = () => { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (_) { return false; } };
 const setDirtySync = (v) => { try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (_) {} };
@@ -964,6 +1548,48 @@ function attachAccountListeners(acc) {
   }, (err) => {
     handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}/connect/command`);
   });
+
+  unsubJamInvites = onSnapshot(collection(fsDb, 'accounts', acc.accountId, 'jamInvites'), (snap) => {
+    const nextIds = new Set();
+    let pendingGuest = null;
+    for (const d of snap.docs) {
+      const inv = d.data() || {};
+      nextIds.add(d.id);
+      jamInvitesMap.set(d.id, inv);
+      subscribeJamDoc(d.id);
+      if (inv.role === 'guest' && inv.status === 'pending' && !dismissedJamInviteIds.has(d.id) && !pendingGuest) {
+        pendingGuest = inv;
+      }
+    }
+    for (const oldId of Array.from(jamInvitesMap.keys())) {
+      if (!nextIds.has(oldId)) {
+        jamInvitesMap.delete(oldId);
+        if (activeJamId !== oldId) {
+          try { jamDocUnsubs.get(oldId)?.(); } catch (_) {}
+          jamDocUnsubs.delete(oldId);
+          jamDocsMap.delete(oldId);
+        }
+      }
+    }
+    if (pendingGuest && $('jamInviteModal')?.hidden) {
+      const j = jamDocsMap.get(pendingGuest.jamId);
+      if (!j || j.status !== 'ended') {
+        showJamInviteModal({
+          jamId: pendingGuest.jamId,
+          hostDisplayName: pendingGuest.fromDisplayName,
+          hostUsername: pendingGuest.fromUsername,
+          fromAccountId: pendingGuest.fromAccountId,
+          isLive: j?.status === 'live',
+          isLink: false
+        });
+      }
+    }
+    pushJamsToUI();
+  }, (err) => {
+    handleFirestoreError(err, OperationType.LIST, `accounts/${acc.accountId}/jamInvites`);
+  });
+
+  if (activeJamId) subscribeJamDoc(activeJamId);
 
   touchOwnSession();
   sessionHeartbeatTimer = setInterval(() => {
@@ -1128,11 +1754,15 @@ async function logout() {
     }
   }
   saveLocalAccount(null);
+  saveActiveJamId('');
   pendingLogin = null;
   appEntered = false;
   lastActivitySig = '';
   clearTimeout(retrySyncTimer);
   dismissedReqIds.clear();
+  dismissedJamInviteIds.clear();
+  dismissedHostReadySigs.clear();
+  manuallyLeftJams.clear();
   for (const id of ['regName', 'regUser', 'regPass', 'regPass2', 'loginUserIn', 'loginCodeIn', 'loginPassIn']) {
     if ($(id)) $(id).value = '';
   }
@@ -1154,7 +1784,16 @@ window.YoufyFB = {
   publishConnectPlayback,
   writeConnectPlaybackNow,
   sendConnectCommand,
-  refreshFriends: () => refreshFriendsActivity(false)
+  refreshFriends: () => refreshFriendsActivity(false),
+  requestFriendJam,
+  createJamLink,
+  openJamInviteLink,
+  respondJamInvite,
+  startWaitingJam,
+  cancelOrLeaveJam,
+  shareJamLink,
+  publishJamState,
+  getActiveJamId: () => activeJamId
 };
 
 /* ---------- UI Event Handlers ---------- */
@@ -1244,6 +1883,43 @@ $('friendReqAcceptBtn').onclick = async () => {
     btn.disabled = false;
   }
 };
+
+$('jamInviteDeclineBtn')?.addEventListener('click', async () => {
+  const inv = pendingJamInvite;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+  pendingJamInvite = null;
+  if (!inv?.jamId) return;
+  dismissedJamInviteIds.add(inv.jamId);
+  await respondJamInvite(inv.jamId, false);
+});
+
+$('jamInviteAcceptBtn')?.addEventListener('click', async () => {
+  const inv = pendingJamInvite;
+  if (!inv?.jamId) return;
+  const btn = $('jamInviteAcceptBtn');
+  if (btn) btn.disabled = true;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+  pendingJamInvite = null;
+  dismissedJamInviteIds.add(inv.jamId);
+  await respondJamInvite(inv.jamId, true);
+  if (btn) btn.disabled = false;
+});
+
+$('jamHostLaterBtn')?.addEventListener('click', () => {
+  if (pendingJamHost?.sig) dismissedHostReadySigs.add(pendingJamHost.sig);
+  if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
+  pendingJamHost = null;
+  window.__youfyAppBridge?.toast?.('Jam unter „Wartende Jams“ im Menü gespeichert');
+});
+
+$('jamHostStartBtn')?.addEventListener('click', async () => {
+  const info = pendingJamHost;
+  if (!info?.jamId) return;
+  const btn = $('jamHostStartBtn');
+  if (btn) btn.disabled = true;
+  await startWaitingJam(info.jamId);
+  if (btn) btn.disabled = false;
+});
 
 $('regForm').onsubmit = async (e) => {
   e.preventDefault();

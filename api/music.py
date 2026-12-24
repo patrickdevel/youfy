@@ -530,15 +530,98 @@ def song(vid, q_hint=""):
     return res
 
 
+def _translate_google_chunk(text, target):
+    from urllib.parse import quote
+    url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={quote(target)}&dt=t&q={quote(text)}"
+    req = Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+    with urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    segs = data[0] if isinstance(data, list) and data else []
+    joined = "".join(str(seg[0] or "") for seg in segs if isinstance(seg, list) and seg)
+    lang = data[2] if isinstance(data, list) and len(data) > 2 and isinstance(data[2], str) else ""
+    return joined, lang
+
+
+def _handle_translate_lines(raw_lines, raw_target):
+    target = str(raw_target or "de").strip()
+    if not re.match(r"^[a-z]{2}(?:-[A-Za-z]{2,4})?$", target):
+        target = "de"
+    if not isinstance(raw_lines, list):
+        return {"lines": [], "detectedLang": ""}
+    lines = [re.sub(r"\r?\n", " ", str(x or "")).strip()[:300] for x in raw_lines[:220]]
+    if not lines:
+        return {"lines": [], "detectedLang": ""}
+
+    out = [""] * len(lines)
+    non_empty = [i for i, line in enumerate(lines) if line]
+    if not non_empty:
+        return {"lines": lines, "detectedLang": ""}
+
+    chunks = []
+    cur_chunk = []
+    cur_chars = 0
+    for idx in non_empty:
+        ln = len(lines[idx]) + 1
+        if cur_chunk and (cur_chars + ln > 1100 or len(cur_chunk) >= 28):
+            chunks.append(cur_chunk)
+            cur_chunk = []
+            cur_chars = 0
+        cur_chunk.append(idx)
+        cur_chars += ln
+    if cur_chunk:
+        chunks.append(cur_chunk)
+
+    detected_lang = ""
+    for idxs in chunks:
+        batch = "\n".join(lines[i] for i in idxs)
+        text, lang = _translate_google_chunk(batch, target)
+        if not detected_lang and lang:
+            detected_lang = lang
+        parts = [s.strip() for s in re.split(r"\r?\n", text)]
+        if len(parts) == len(idxs):
+            for j, idx in enumerate(idxs):
+                out[idx] = parts[j] or lines[idx]
+        else:
+            for idx in idxs:
+                try:
+                    t_one, l_one = _translate_google_chunk(lines[idx], target)
+                    if not detected_lang and l_one:
+                        detected_lang = l_one
+                    out[idx] = t_one.strip() or lines[idx]
+                except Exception:
+                    out[idx] = lines[idx]
+    return {"lines": out, "detectedLang": detected_lang}
+
+
 class handler(BaseHTTPRequestHandler):
-    def _send(self, status, payload):
+    def _send(self, status, payload, no_store=False):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        if status == 200:
+        if no_store:
+            self.send_header("Cache-Control", "no-store")
+        elif status == 200:
             self.send_header("Cache-Control", "public, s-maxage=3600, max-age=300")
         self.end_headers()
         self.wfile.write(body)
+
+    def do_POST(self):
+        qs = parse_qs(urlparse(self.path).query)
+        mode = (qs.get("mode", [""])[0] or "").strip()
+        if mode != "translate":
+            return self._send(400, {"error": "Ungültiger Modus."}, no_store=True)
+        try:
+            length = min(65536, max(0, int(self.headers.get("Content-Length") or 0)))
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            body = json.loads(raw.decode("utf-8"))
+            if not isinstance(body, dict):
+                body = {}
+            res = _handle_translate_lines(body.get("lines"), body.get("target"))
+            if not res["lines"]:
+                return self._send(400, {"error": "Keine Songtextzeilen übergeben."}, no_store=True)
+            return self._send(200, res, no_store=True)
+        except Exception:
+            return self._send(502, {"error": "Übersetzung gerade nicht erreichbar."}, no_store=True)
 
     def do_GET(self):
         qs = parse_qs(urlparse(self.path).query)

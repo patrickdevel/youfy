@@ -276,6 +276,67 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "senderDeviceId", "senderLabel", "targetDeviceId", "type", "updatedAt"]
+    },
+    "Jam": {
+      "title": "Jam",
+      "description": "Shared live listening session with synchronized playback and collaborative queue.",
+      "type": "object",
+      "properties": {
+        "jamId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "hostAccountId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "hostUsername": { "type": "string" },
+        "hostDisplayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["waiting", "live", "ended"] },
+        "inviteOpen": { "type": "boolean" },
+        "invitedAccountIds": { "type": "array" },
+        "acceptedAccountIds": { "type": "array" },
+        "declinedAccountIds": { "type": "array" },
+        "participantIds": { "type": "array" },
+        "participants": { "type": "array" },
+        "playing": { "type": "boolean" },
+        "track": { "type": ["object", "null"] },
+        "queue": { "type": "array" },
+        "pos": { "type": "number" },
+        "positionSec": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "shuffle": { "type": "boolean" },
+        "repeat": { "type": "string", "enum": ["off", "all", "one"] },
+        "lastActorAccountId": { "type": "string" },
+        "lastActorDeviceId": { "type": "string" },
+        "lastActorName": { "type": "string" },
+        "lastAction": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jamId", "hostAccountId", "hostUsername", "hostDisplayName", "status",
+        "inviteOpen", "invitedAccountIds", "acceptedAccountIds", "declinedAccountIds",
+        "participantIds", "participants", "playing", "track", "queue", "pos",
+        "positionSec", "durationSec", "shuffle", "repeat",
+        "lastActorAccountId", "lastActorDeviceId", "lastActorName", "lastAction",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "JamInvite": {
+      "title": "JamInvite",
+      "description": "Per-account Jam invitation and waiting Jam index entry.",
+      "type": "object",
+      "properties": {
+        "jamId": { "type": "string" },
+        "role": { "type": "string", "enum": ["host", "guest"] },
+        "status": { "type": "string", "enum": ["pending", "waiting", "accepted", "declined", "live", "ended"] },
+        "fromAccountId": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromDisplayName": { "type": "string" },
+        "toAccountId": { "type": "string" },
+        "toDisplayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jamId", "role", "status", "fromAccountId", "fromUsername", "fromDisplayName",
+        "toAccountId", "toDisplayName", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -294,6 +355,10 @@
       "schema": { "$ref": "#/entities/Activity" },
       "description": "Real-time listening activity readable by accepted friends."
     },
+    "/jams/{jamId}": {
+      "schema": { "$ref": "#/entities/Jam" },
+      "description": "Synchronized Youfy Jam session state and shared live queue."
+    },
     "/accounts/{accountId}": {
       "schema": { "$ref": "#/entities/Account" },
       "description": "Stores account profile and synced Youfy playlists, liked songs, follows, search history, and recently played tracks."
@@ -301,6 +366,10 @@
     "/accounts/{accountId}/friends/{friendAccountId}": {
       "schema": { "$ref": "#/entities/FriendEntry" },
       "description": "Accepted friends for an account."
+    },
+    "/accounts/{accountId}/jamInvites/{jamId}": {
+      "schema": { "$ref": "#/entities/JamInvite" },
+      "description": "Incoming and waiting Jam invitations for an account."
     },
     "/accounts/{accountId}/private/{docId}": {
       "schema": { "$ref": "#/entities/AccountAuth" },

@@ -737,8 +737,97 @@ async function handleSong(vid: string, qHint = '') {
   return { track, albumId, ...(albumName ? { album: albumName } : {}) };
 }
 
+async function translateGoogleChunk(text: string, target: string): Promise<{ text: string; lang: string }> {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
+  const r = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+  });
+  if (!r.ok) throw new Error('translate upstream failed');
+  const data = (await r.json()) as [Array<[string, string]>?, unknown?, string?];
+  const joined = Array.isArray(data?.[0]) ? data[0].map((seg) => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('') : '';
+  const lang = typeof data?.[2] === 'string' ? data[2] : '';
+  return { text: joined, lang };
+}
+
+async function handleTranslateLines(rawLines: unknown, rawTarget: unknown): Promise<{ lines: string[]; detectedLang: string }> {
+  const target = typeof rawTarget === 'string' && /^[a-z]{2}(?:-[A-Za-z]{2,4})?$/.test(rawTarget.trim()) ? rawTarget.trim() : 'de';
+  const lines = Array.isArray(rawLines)
+    ? rawLines.slice(0, 220).map((x) => String(x ?? '').replace(/\r?\n/g, ' ').trim().slice(0, 300))
+    : [];
+  if (!lines.length) return { lines: [], detectedLang: '' };
+
+  const out = new Array<string>(lines.length).fill('');
+  const nonEmptyIdx: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i]) nonEmptyIdx.push(i);
+  }
+  if (!nonEmptyIdx.length) return { lines, detectedLang: '' };
+
+  const chunks: number[][] = [];
+  let curChunk: number[] = [];
+  let curChars = 0;
+  for (const idx of nonEmptyIdx) {
+    const len = lines[idx].length + 1;
+    if (curChunk.length && (curChars + len > 1100 || curChunk.length >= 28)) {
+      chunks.push(curChunk);
+      curChunk = [];
+      curChars = 0;
+    }
+    curChunk.push(idx);
+    curChars += len;
+  }
+  if (curChunk.length) chunks.push(curChunk);
+
+  let detectedLang = '';
+  for (const idxs of chunks) {
+    const batch = idxs.map((i) => lines[i]).join('\n');
+    const res = await translateGoogleChunk(batch, target);
+    if (!detectedLang && res.lang) detectedLang = res.lang;
+    const parts = res.text.split(/\r?\n/).map((s) => s.trim());
+    if (parts.length === idxs.length) {
+      for (let j = 0; j < idxs.length; j++) out[idxs[j]] = parts[j] || lines[idxs[j]];
+    } else {
+      const singles = await Promise.all(
+        idxs.map(async (i) => {
+          try {
+            const s = await translateGoogleChunk(lines[i], target);
+            if (!detectedLang && s.lang) detectedLang = s.lang;
+            return s.text.trim() || lines[i];
+          } catch {
+            return lines[i];
+          }
+        })
+      );
+      for (let j = 0; j < idxs.length; j++) out[idxs[j]] = singles[j];
+    }
+  }
+  return { lines: out, detectedLang };
+}
+
 const app = express();
 app.disable('x-powered-by');
+app.use(express.json({ limit: '64kb' }));
+
+app.post('/api/music', async (req: Request, res: Response) => {
+  const mode = typeof req.query.mode === 'string' ? req.query.mode.trim() : '';
+  if (mode !== 'translate') {
+    res.status(400).json({ error: 'Ungültiger Modus.' });
+    return;
+  }
+  try {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as { lines?: unknown; target?: unknown };
+    const result = await handleTranslateLines(body.lines, body.target);
+    if (!result.lines.length) {
+      res.status(400).json({ error: 'Keine Songtextzeilen übergeben.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(result);
+  } catch (err) {
+    console.warn('translate failed:', err);
+    res.status(502).json({ error: 'Übersetzung gerade nicht erreichbar.' });
+  }
+});
 
 app.get('/api/music', async (req: Request, res: Response) => {
   const get = (key: string, maxLen = 200) => {

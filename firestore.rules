@@ -215,6 +215,72 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidJamDoc(data, jamId) {
+      return data.keys().hasAll([
+          'jamId', 'hostAccountId', 'hostUsername', 'hostDisplayName', 'status',
+          'inviteOpen', 'invitedAccountIds', 'acceptedAccountIds', 'declinedAccountIds',
+          'participantIds', 'participants', 'playing', 'track', 'queue', 'pos',
+          'positionSec', 'durationSec', 'shuffle', 'repeat',
+          'lastActorAccountId', 'lastActorDeviceId', 'lastActorName', 'lastAction',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jamId', 'hostAccountId', 'hostUsername', 'hostDisplayName', 'status',
+          'inviteOpen', 'invitedAccountIds', 'acceptedAccountIds', 'declinedAccountIds',
+          'participantIds', 'participants', 'playing', 'track', 'queue', 'pos',
+          'positionSec', 'durationSec', 'shuffle', 'repeat',
+          'lastActorAccountId', 'lastActorDeviceId', 'lastActorName', 'lastAction',
+          'createdAt', 'updatedAt'
+        ])
+        && data.jamId == jamId
+        && isValidId(data.hostAccountId)
+        && isValidUsername(data.hostUsername)
+        && data.hostDisplayName is string && data.hostDisplayName.size() >= 1 && data.hostDisplayName.size() <= 50
+        && data.status in ['waiting', 'live', 'ended']
+        && data.inviteOpen is bool
+        && data.invitedAccountIds is list && data.invitedAccountIds.size() <= 20
+        && data.acceptedAccountIds is list && data.acceptedAccountIds.size() <= 20
+        && data.declinedAccountIds is list && data.declinedAccountIds.size() <= 20
+        && data.participantIds is list && data.participantIds.size() <= 20
+        && data.participants is list && data.participants.size() <= 20
+        && data.playing is bool
+        && (data.track == null || isValidConnectTrack(data.track))
+        && data.queue is list && data.queue.size() <= 100
+        && (data.queue.size() == 0 || isValidConnectTrack(data.queue[0]))
+        && data.pos is int && data.pos >= 0 && data.pos <= 100
+        && data.positionSec is number && data.positionSec >= 0 && data.positionSec <= 86400
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.shuffle is bool
+        && data.repeat in ['off', 'all', 'one']
+        && data.lastActorAccountId is string && data.lastActorAccountId.size() <= 128
+        && data.lastActorDeviceId is string && data.lastActorDeviceId.size() <= 128
+        && data.lastActorName is string && data.lastActorName.size() <= 60
+        && data.lastAction is string && data.lastAction.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJamInviteDoc(data, jamId) {
+      return data.keys().hasAll([
+          'jamId', 'role', 'status', 'fromAccountId', 'fromUsername', 'fromDisplayName',
+          'toAccountId', 'toDisplayName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jamId', 'role', 'status', 'fromAccountId', 'fromUsername', 'fromDisplayName',
+          'toAccountId', 'toDisplayName', 'createdAt', 'updatedAt'
+        ])
+        && data.jamId == jamId
+        && data.role in ['host', 'guest']
+        && data.status in ['pending', 'waiting', 'accepted', 'declined', 'live', 'ended']
+        && isValidId(data.fromAccountId)
+        && isValidUsername(data.fromUsername)
+        && data.fromDisplayName is string && data.fromDisplayName.size() >= 1 && data.fromDisplayName.size() <= 50
+        && data.toAccountId is string && data.toAccountId.size() <= 128
+        && data.toDisplayName is string && data.toDisplayName.size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Connectivity check path
     match /test/{docId} {
       allow get: if isSignedIn();
@@ -261,6 +327,33 @@ service cloud.firestore {
         && isValidActivityDoc(incoming(), accountId)
         && incoming().updatedAt == request.time;
       allow delete: if isAccountMember(accountId);
+    }
+
+    // Youfy Jam live synchronized sessions (accessible by exact jamId or participants)
+    match /jams/{jamId} {
+      allow get: if isSignedIn() && isValidId(jamId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(jamId)
+        && isAccountMember(incoming().hostAccountId)
+        && isValidJamDoc(incoming(), jamId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(jamId)
+        && isValidJamDoc(incoming(), jamId)
+        && incoming().hostAccountId == existing().hostAccountId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAccountMember(existing().hostAccountId)
+          || (hasUidMap() && (
+            callerAccountId() in existing().participantIds
+            || callerAccountId() in existing().invitedAccountIds
+            || existing().inviteOpen == true
+          ))
+        );
+      allow delete: if isAccountMember(existing().hostAccountId);
     }
 
     // Username lookup: exact get only (no list scraping)
@@ -331,6 +424,34 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt;
         allow delete: if isAccountMember(accountId)
           || (hasUidMap() && friendAccountId == callerAccountId());
+      }
+
+      // Incoming and waiting Youfy Jam invitations
+      match /jamInvites/{jamId} {
+        allow get, list: if isAccountMember(accountId);
+        allow create: if isSignedIn()
+          && isValidId(jamId)
+          && isValidJamInviteDoc(incoming(), jamId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isAccountMember(accountId)
+            || (hasUidMap()
+              && incoming().fromAccountId == callerAccountId()
+              && exists(/databases/$(database)/documents/accounts/$(accountId)/friends/$(callerAccountId())))
+          );
+        allow update: if isSignedIn()
+          && isValidId(jamId)
+          && isValidJamInviteDoc(incoming(), jamId)
+          && incoming().fromAccountId == existing().fromAccountId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAccountMember(accountId)
+            || (hasUidMap() && existing().fromAccountId == callerAccountId())
+          );
+        allow delete: if isAccountMember(accountId)
+          || (hasUidMap() && existing().fromAccountId == callerAccountId());
       }
 
       // Write-only password hash

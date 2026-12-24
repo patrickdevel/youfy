@@ -76,7 +76,9 @@ const P = {
   connect:'<rect x="2.5" y="4" width="12.5" height="9" rx="1.7"/><path d="M2 16h12"/><rect x="16" y="8.5" width="5.8" height="11" rx="1.4"/><path d="M18.4 17.2h1"/>',
   laptop:'<rect x="3" y="4.5" width="18" height="11.5" rx="2"/><path d="M2 19.5h20"/>',
   smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
-  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>'
+  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>',
+  translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
+  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -1240,6 +1242,43 @@ let lastRemoteDisplayedId = '';
 let remoteSlideDir = 0;
 let lastConnectAudioSrc = null;
 
+/* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
+let activeJamData = null;
+let jamItemsList = [];
+let jamApplyingSync = false;
+let jamSyncSuppressUntil = 0;
+let jamSkipNextPublish = false;
+let jamPublishTimer = 0;
+
+const isJamActive = () => Boolean(activeJamData && activeJamData.status === 'live');
+const isJamHost = () => {
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  return Boolean(isJamActive() && myId && activeJamData.hostAccountId === myId);
+};
+function getJamSeedSnapshot() {
+  const t = cur();
+  return {
+    playing: Boolean(t && wantPlay && !userPaused),
+    track: t,
+    queue,
+    pos,
+    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    durationSec: getCurDur() || restoredDur || 0,
+    shuffle: db.shuffle,
+    repeat: db.repeat
+  };
+}
+function publishJamAfterAction(actionLabel = 'sync', immediate = true) {
+  if (jamApplyingSync || !isJamActive()) return;
+  clearTimeout(jamPublishTimer);
+  const run = () => {
+    if (!isJamActive()) return;
+    window.YoufyFB?.publishJamState?.(getJamSeedSnapshot(), actionLabel);
+  };
+  if (immediate) run();
+  else jamPublishTimer = setTimeout(run, 180);
+}
+
 function isConnectSessionOnline(uid) {
   if (!uid) return false;
   if (uid === connectMyUid) return true;
@@ -1247,6 +1286,7 @@ function isConnectSessionOnline(uid) {
   return Boolean(d && d.lastSeenMs && Date.now() - d.lastSeenMs < 4 * 60 * 1000);
 }
 function isConnectRemoteActive() {
+  if (isJamActive()) return false;
   if (!connectState?.track?.id || !connectState.activeDeviceId) return false;
   if (connectMyUid && connectState.activeDeviceId === connectMyUid) return false;
   const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : 0;
@@ -1413,6 +1453,9 @@ if (localAudioEl) {
     }
     setPlaying();
     savePlayback();
+    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
+      publishJamAfterAction('sync', false);
+    }
   });
   localAudioEl.addEventListener('pause', () => {
     if (activeEngine !== 'local' || localAudioEl.ended) return;
@@ -1717,7 +1760,8 @@ function setNowFrom(from, src) {
   $('nowFrom').textContent = from || 'Youfy';
   const lbl = $('nowFromLabel');
   if (!lbl) return;
-  lbl.textContent = src?.type === 'artist' ? 'Wiedergabe aus Künstler*in'
+  lbl.textContent = src?.type === 'jam' ? 'Wiedergabe im Youfy Jam'
+    : src?.type === 'artist' ? 'Wiedergabe aus Künstler*in'
     : (src?.type === 'playlist' || src?.type === 'own' || src?.type === 'liked' || src?.type === 'shared') ? 'Wiedergabe aus Playlist'
     : src?.type === 'genre' ? 'Wiedergabe aus Genre'
     : 'Wiedergabe aus';
@@ -1753,10 +1797,12 @@ function play(list, index = 0, from = 'Youfy', src = null) {
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
   connectOwner = true;
   lastLocalClaimAt = Date.now();
-  queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
+  queue = list.slice(); unshuffled = null; pos = index;
+  playSrc = isJamActive() ? { type: 'jam', id: activeJamData.jamId } : src;
   if (db.shuffle) shuffleQueue();
-  setNowFrom(from, src);
+  setNowFrom(isJamActive() ? (activeJamData.hostDisplayName ? 'Jam mit ' + activeJamData.hostDisplayName : 'Youfy Jam') : from, playSrc);
   fails = 0;
+  if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   loadCurrent(0);
   if (tab === 'library') renderLibrary();
 }
@@ -1834,6 +1880,9 @@ function loadCurrent(startAt = 0) {
   fillQueue();
   window.YoufyFB?.publishActivity?.();
   window.YoufyFB?.publishConnectPlayback?.(true);
+  const skipPub = jamSkipNextPublish;
+  jamSkipNextPublish = false;
+  if (isJamActive() && !jamApplyingSync && !skipPub) publishJamAfterAction('play', true);
 }
 function toggle() {
   if (isConnectRemoteActive()) {
@@ -1849,6 +1898,7 @@ function toggle() {
   if (!cur()) return;
   if (loadedId !== cur().id) {
     const s = pendingSeek; pendingSeek = 0;
+    if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
   if (wantPlay && !userPaused) pause(true); else resume();
@@ -1869,6 +1919,7 @@ function resume() {
   lastLocalClaimAt = Date.now();
   if (loadedId !== t.id) {
     const s = pendingSeek; pendingSeek = 0;
+    if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
   if (activeEngine === 'local' && localAudioEl?.src) {
@@ -1882,6 +1933,7 @@ function resume() {
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
     window.YoufyFB?.publishActivity?.();
     window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('play', true); }
     return;
   }
   if (!yt) { wantPlay = true; userPaused = false; trackLoading = true; setPlaying(); return; }
@@ -1895,6 +1947,7 @@ function resume() {
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
   window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('play', true); }
 }
 function pause(byUser = true) {
   if (isConnectRemoteActive()) {
@@ -1910,6 +1963,7 @@ function pause(byUser = true) {
   savePlayback();
   window.YoufyFB?.publishActivity?.();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (byUser && isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('pause', true); }
 }
 function next(auto) {
   if (isConnectRemoteActive() && !auto) {
@@ -1928,12 +1982,22 @@ function next(auto) {
     else yt?.playVideo?.();
     savePlayback(0);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && isJamHost() && !jamApplyingSync) publishJamAfterAction('repeatOne', true);
     return;
   }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(true); seekPlayerTo(0); savePlayback(0); } return; }
+  else {
+    if (auto) {
+      pause(!isJamActive() || isJamHost());
+      seekPlayerTo(0);
+      savePlayback(0);
+    }
+    return;
+  }
   if (queue.length > 1) pendingCoverSlideDir = 1;
+  if (auto && isJamActive() && !isJamHost()) jamSkipNextPublish = true;
+  else if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   loadCurrent(0);
 }
 function prev() {
@@ -1954,19 +2018,23 @@ function prev() {
       seekPlayerTo(0);
       if (!wantPlay || userPaused) resume();
     } else {
+      if (!jamApplyingSync) jamSyncSuppressUntil = 0;
       loadCurrent(0);
     }
     savePlayback(0);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
     return;
   }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
   pendingCoverSlideDir = -1;
+  if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   pos--; loadCurrent(0);
 }
 /* Autoplay: am Ende der Queue ähnliche Songs nachladen */
 async function fillQueue() {
   if (!db.settings.autoplay || radioBusy || db.repeat !== 'off' || pos < queue.length - 2 || !cur()) return;
+  if (isJamActive() && !isJamHost()) return;
   radioBusy = true;
   const q = queue, seed = cur().id;
   try {
@@ -1979,10 +2047,14 @@ async function fillQueue() {
     }
     if (q === queue && tracks?.length) {
       const have = new Set(queue.map(t => t.id));
-      queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
-      renderQueue();
-      savePlayback();
-      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
+      const added = tracks.filter(t => !have.has(t.id)).slice(0, 15);
+      if (added.length) {
+        queue.push(...added);
+        renderQueue();
+        savePlayback();
+        if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
+        if (isJamActive() && isJamHost() && !jamApplyingSync) publishJamAfterAction('queueAdd', true);
+      }
     }
   } catch (_) {}
   radioBusy = false;
@@ -2013,6 +2085,9 @@ function onState(e) {
     }
     savePlayback();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
+      publishJamAfterAction('sync', false);
+    }
   }
   else if (e.data === YT.PlayerState.PAUSED) {
     if (IN_APP && Date.now() - lastLoadAt > 1500) {
@@ -2072,6 +2147,7 @@ function toggleShuffle() {
   }
   modes(); renderQueue();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('shuffle', true); }
 }
 function modes() {
   const shuf = uiShuffle(), rep = uiRepeat();
@@ -2081,9 +2157,11 @@ function modes() {
 }
 
 const lyrCache = new Map();
+const lyrTransCache = new Map();
 const nowArtistCache = new Map();
 const nowArtistFullCache = new Map();
 let curLyrics = null, lyrActiveIdx = -1, lyrScrollLock = 0, nowBioOpen = false, curNowArtistFull = null;
+let lyrTranslated = false, lyrTransLoading = false;
 
 function hqCover(url, size = 1200, square = true) {
   if (!url || String(url).startsWith('icon')) return 'icon.svg';
@@ -2629,28 +2707,80 @@ async function fetchLyricsFor(t) {
   return parsed;
 }
 
-function renderLyrics(curTime = 0) {
+function syncLyricsTranslateBtns() {
+  const hasLines = Boolean(curLyrics?.lines?.length);
+  for (const id of ['lyrCardTransBtn', 'lyrFullTransBtn']) {
+    const b = $(id);
+    if (!b) continue;
+    b.hidden = !hasLines;
+    b.classList.toggle('on', lyrTranslated && hasLines);
+    b.classList.toggle('busy', lyrTransLoading);
+    b.setAttribute('aria-pressed', String(lyrTranslated && hasLines));
+  }
+}
+
+async function toggleLyricsTranslate() {
+  const t = uiCur();
+  const tid = t?.id || '';
+  if (!tid || !curLyrics?.lines?.length || lyrTransLoading) return;
+  if (lyrTranslated) {
+    lyrTranslated = false;
+    syncLyricsTranslateBtns();
+    renderLyrics(uiCurTime(), true);
+    return;
+  }
+  if (lyrTransCache.has(tid)) {
+    lyrTranslated = true;
+    syncLyricsTranslateBtns();
+    renderLyrics(uiCurTime(), true);
+    return;
+  }
+  lyrTransLoading = true;
+  syncLyricsTranslateBtns();
+  try {
+    const r = await fetch(`${API}?mode=translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines: curLyrics.lines.map(l => l.text), target: 'de' })
+    });
+    const d = r.ok ? await r.json() : null;
+    if (!r.ok || !Array.isArray(d?.lines)) throw new Error(d?.error || 'translate failed');
+    lyrTransCache.set(tid, d.lines);
+    if (uiCur()?.id === tid) {
+      lyrTranslated = true;
+      renderLyrics(uiCurTime(), true);
+    }
+  } catch (_) {
+    toast('Songtext konnte nicht übersetzt werden');
+  } finally {
+    lyrTransLoading = false;
+    syncLyricsTranslateBtns();
+  }
+}
+
+function renderLyrics(curTime = 0, forceRebuild = false) {
   const prevBox = $('lyrPreview'), fullBox = $('lyrFullBody'), cardWrap = $('nowLyricsWrap');
   const tid = uiCur()?.id || '';
+  syncLyricsTranslateBtns();
   if (db.settings.lyricsCard === false) {
     cardWrap?.classList.add('is-empty');
-    prevBox.innerHTML = ''; prevBox.dataset.tid = '';
-    if (!curLyrics || !curLyrics.lines?.length) { fullBox.innerHTML = '<p class="lyrEmpty">Für diesen Song sind über LRCLIB keine Songtexte verfügbar.</p>'; fullBox.dataset.tid = ''; return; }
+    prevBox.innerHTML = ''; prevBox.dataset.tid = ''; prevBox.dataset.tr = '';
+    if (!curLyrics || !curLyrics.lines?.length) { fullBox.innerHTML = '<p class="lyrEmpty">Für diesen Song sind über LRCLIB keine Songtexte verfügbar.</p>'; fullBox.dataset.tid = ''; fullBox.dataset.tr = ''; return; }
   }
   if (!curLyrics) {
     if (db.settings.lyricsCard !== false) cardWrap?.classList.remove('is-empty');
     prevBox.innerHTML = '<p class="lyrEmpty">Songtexte werden geladen …</p>';
-    prevBox.dataset.tid = '';
+    prevBox.dataset.tid = ''; prevBox.dataset.tr = '';
     fullBox.innerHTML = '<p class="lyrEmpty">Songtexte werden geladen …</p>';
-    fullBox.dataset.tid = '';
+    fullBox.dataset.tid = ''; fullBox.dataset.tr = '';
     return;
   }
   if (!curLyrics.lines.length) {
     cardWrap?.classList.add('is-empty');
     prevBox.innerHTML = '';
-    prevBox.dataset.tid = '';
+    prevBox.dataset.tid = ''; prevBox.dataset.tr = '';
     fullBox.innerHTML = '<p class="lyrEmpty">Für diesen Song sind über LRCLIB keine Songtexte verfügbar.</p>';
-    fullBox.dataset.tid = '';
+    fullBox.dataset.tid = ''; fullBox.dataset.tr = '';
     return;
   }
   cardWrap?.classList.remove('is-empty');
@@ -2659,20 +2789,33 @@ function renderLyrics(curTime = 0) {
     for (let i = 0; i < curLyrics.lines.length; i++) if (curTime + .25 >= curLyrics.lines[i].t) idx = i; else break;
   }
 
+  const trArr = lyrTranslated ? lyrTransCache.get(tid) : null;
+  const trKey = trArr ? '1' : '0';
+
   let track = prevBox.querySelector('.lyrTrack');
-  const needPrevBuild = !track || prevBox.dataset.tid !== tid;
+  const needPrevBuild = forceRebuild || !track || prevBox.dataset.tid !== tid || prevBox.dataset.tr !== trKey;
   if (needPrevBuild) {
     prevBox.dataset.tid = tid;
-    prevBox.innerHTML = `<div class="lyrTrack">${curLyrics.lines.map(l => `<div class="lyrLine">${esc(l.text)}</div>`).join('')}</div>`;
+    prevBox.dataset.tr = trKey;
+    prevBox.innerHTML = `<div class="lyrTrack">${curLyrics.lines.map((l, k) => {
+      const txt = trArr?.[k] || l.text;
+      return `<div class="lyrLine">${esc(txt)}</div>`;
+    }).join('')}</div>`;
     track = prevBox.querySelector('.lyrTrack');
   }
 
-  const needFullBuild = !fullBox.childElementCount || fullBox.dataset.tid !== tid;
+  const needFullBuild = forceRebuild || !fullBox.childElementCount || fullBox.dataset.tid !== tid || fullBox.dataset.tr !== trKey;
   if (needFullBuild) {
     fullBox.dataset.tid = tid;
-    fullBox.innerHTML = curLyrics.lines.map((l, k) =>
-      `<button class="lyrFullLine${k === idx ? ' on' : k < idx ? ' past' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${esc(l.text)}</button>`
-    ).join('');
+    fullBox.dataset.tr = trKey;
+    fullBox.innerHTML = curLyrics.lines.map((l, k) => {
+      const tr = trArr?.[k];
+      const showOrig = Boolean(tr && tr.toLowerCase() !== l.text.trim().toLowerCase());
+      const content = tr
+        ? `<span>${esc(tr)}</span>${showOrig ? `<small class="lyrFullOrig">${esc(l.text)}</small>` : ''}`
+        : esc(l.text);
+      return `<button class="lyrFullLine${k === idx ? ' on' : k < idx ? ' past' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${content}</button>`;
+    }).join('');
   }
 
   if (!needPrevBuild && !needFullBuild && idx === lyrActiveIdx) return;
@@ -2747,7 +2890,9 @@ async function resolveArtistByName(name) {
 async function loadNowCards(t) {
   curLyrics = lyrCache.has(t.id) ? lyrCache.get(t.id) : null;
   lyrActiveIdx = -1; nowBioOpen = false; curNowArtistFull = null;
+  lyrTranslated = false; lyrTransLoading = false;
   $('lyrFullBody').dataset.tid = ''; $('lyrPreview').dataset.tid = '';
+  $('lyrFullBody').dataset.tr = ''; $('lyrPreview').dataset.tr = '';
   renderLyrics(uiCurTime());
   const tid = t.id;
   if (!curLyrics) fetchLyricsFor(t).then(res => { if (uiCur()?.id === tid) { curLyrics = res; renderLyrics(uiCurTime()); } });
@@ -3064,6 +3209,8 @@ function renderConnectSheetContent(refreshOnly = false) {
     `);
   }
 
+  const jamLive = isJamActive();
+  const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
   const html = `
     <div class="spConnHead">Connect</div>
     <button type="button" class="spConnAddCard" data-act="openConnectAdd">
@@ -3074,6 +3221,21 @@ function renderConnectSheetContent(refreshOnly = false) {
       </div>
       <span class="spConnAddCardChev">${ic('chev')}</span>
     </button>
+    ${jamLive ? `<button type="button" class="spConnAddCard" data-act="shareActiveJam">
+      <span class="spConnAddCardIc">${ic('jam')}</span>
+      <div class="meta">
+        <b>Youfy Jam aktiv (${jamCount} Live)</b>
+        <span>Einladungslink teilen</span>
+      </div>
+      <span class="spConnAddCardChev">${ic('share')}</span>
+    </button>` : `<button type="button" class="spConnAddCard" data-act="startJamLink">
+      <span class="spConnAddCardIc">${ic('jam')}</span>
+      <div class="meta">
+        <b>Jam per Link starten</b>
+        <span>Gemeinsam live hören &amp; Warteschlange teilen</span>
+      </div>
+      <span class="spConnAddCardChev">${ic('chev')}</span>
+    </button>`}
     <div class="spConnHero">
       <div class="spConnHeroTop">
         <div class="spConnHeroMeta">
@@ -3188,8 +3350,10 @@ function showTrack() {
   const slideDir = remote ? remoteSlideDir : pendingCoverSlideDir;
   if (remote) remoteSlideDir = 0; else pendingCoverSlideDir = 0;
 
+  const jamLive = isJamActive();
+  const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
   $('mini').classList.add('on');
-  $('mini').classList.toggle('remote', remote);
+  $('mini').classList.toggle('remote', remote || jamLive);
 
   const cachedCov = window.YoufyCache?.getCachedCoverSync?.(t.id) || '';
   if (cachedCov) {
@@ -3218,7 +3382,7 @@ function showTrack() {
 
   $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
   $('miniArtist').textContent = $('nowArtist').textContent = $('nowStickyArtist').textContent = $('lyrFullArtist').textContent = t.artist;
-  $('miniTitle').textContent = remote && t.artist ? `${t.title} • ${t.artist}` : t.title;
+  $('miniTitle').textContent = (remote || jamLive) && t.artist ? `${t.title} • ${t.artist}` : t.title;
 
   const devName = remote ? (connectState.activeDeviceLabel || 'Anderes Gerät') : '';
   const devKind = remote ? (connectState.activeDeviceKind || guessDeviceKind(devName)) : 'mobile';
@@ -3226,25 +3390,30 @@ function showTrack() {
 
   const miniDev = $('miniDevice'), miniDevIc = $('miniDeviceIc'), miniDevTxt = $('miniDeviceTxt');
   if (miniDev && miniDevIc && miniDevTxt) {
-    miniDev.hidden = !remote;
+    miniDev.hidden = !remote && !jamLive;
     if (remote) {
       miniDevIc.innerHTML = ic('speakerBadge');
       miniDevTxt.textContent = devName;
+    } else if (jamLive) {
+      miniDevIc.innerHTML = ic('jam');
+      miniDevTxt.textContent = `Youfy Jam · ${jamCount} Live`;
     }
   }
   const miniConn = $('miniConnectBtn');
   if (miniConn) {
-    miniConn.classList.toggle('on', remote);
-    miniConn.innerHTML = ic(remote ? devIconName : 'connect');
+    miniConn.classList.toggle('on', remote || jamLive);
+    miniConn.innerHTML = ic(remote ? devIconName : (jamLive ? 'jam' : 'connect'));
   }
   const nowConn = $('nowConnectBtn'), nowConnIc = $('nowConnectIc'), nowConnLbl = $('nowConnectLbl');
   if (nowConn && nowConnIc && nowConnLbl) {
-    nowConn.classList.toggle('remote', remote);
-    nowConnIc.innerHTML = ic(remote ? devIconName : 'connect');
-    nowConnLbl.hidden = !remote;
-    nowConnLbl.textContent = remote ? devName : '';
+    nowConn.classList.toggle('remote', remote || jamLive);
+    nowConnIc.innerHTML = ic(remote ? devIconName : (jamLive ? 'jam' : 'connect'));
+    nowConnLbl.hidden = !remote && !jamLive;
+    nowConnLbl.textContent = remote ? devName : (jamLive ? 'Jam · Live' : '');
   }
-  if (remote && !playSrc) {
+  if (jamLive) {
+    setNowFrom(activeJamData.hostDisplayName ? 'Jam mit ' + activeJamData.hostDisplayName : 'Youfy Jam', { type: 'jam', id: activeJamData.jamId });
+  } else if (remote && !playSrc) {
     if ($('nowFromLabel')) $('nowFromLabel').textContent = 'Wiedergabe über';
     if ($('nowFrom')) $('nowFrom').textContent = devName;
   } else if (!remote && !playSrc) {
@@ -3353,6 +3522,7 @@ for (const sId of ['seek', 'lyrSeek']) {
     seeking = false;
     savePlayback(target, d);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
   });
 }
 ($('nowScroll') || $('now')).addEventListener('scroll', () => $('now').classList.toggle('scrolled', ($('nowScroll') || $('now')).scrollTop > 320));
@@ -3505,7 +3675,9 @@ function openFriendSheet(fid, refreshOnly = false) {
     + (isSelf
       ? item('togglePrivateSelf', 'eyeOff', f.privateSession ? 'Private Session deaktivieren' : 'Private Session aktivieren')
         + item('inviteFriendFromSheet', 'userPlus', 'Freunde einladen')
-      : item('removeFriendConfirm', 'close', 'Freund entfernen', `data-fid="${esc(fid)}"`, 'danger'));
+        + item('startJamLink', 'jam', 'Jam per Link starten')
+      : item('requestJamFriend', 'jam', 'Jam anfragen', `data-fid="${esc(fid)}"`)
+        + item('removeFriendConfirm', 'close', 'Freund entfernen', `data-fid="${esc(fid)}"`, 'danger'));
   if (refreshOnly) {
     if ($('sheet').classList.contains('on') && openFriendId === fid) {
       $('sheet').innerHTML = '<div class="grab"></div>' + html;
@@ -3515,13 +3687,163 @@ function openFriendSheet(fid, refreshOnly = false) {
   }
 }
 
+function renderDrawerJams() {
+  const liveBox = $('drawerJamLive');
+  const secBox = $('drawerJamsSec');
+  const listBox = $('drawerJamsList');
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  if (liveBox) {
+    if (isJamActive()) {
+      const hostName = activeJamData.hostDisplayName || activeJamData.hostUsername || 'Youfy';
+      const parts = (Array.isArray(activeJamData.participants) ? activeJamData.participants : []).map(p => p.displayName || p.username).filter(Boolean);
+      const whoTxt = parts.length > 1 ? parts.join(', ') : (parts[0] || hostName);
+      const amHost = Boolean(myId && activeJamData.hostAccountId === myId);
+      liveBox.hidden = false;
+      liveBox.innerHTML = `<div class="drawerJamLiveTop">
+          <div class="drawerJamLiveTitle">${ic('jam')}<span>Youfy Jam · Live</span></div>
+          <span style="font-size:11px;font-weight:750;color:#b8f7cd">${parts.length || 1} Live</span>
+        </div>
+        <div class="drawerJamLiveSub">Mit ${esc(whoTxt)} · Alle können Songs zur Warteschlange hinzufügen</div>
+        <div class="drawerJamLiveBtns">
+          <button type="button" class="drawerJamBtn acc" data-act="shareActiveJam">${ic('share')}<span>Link teilen</span></button>
+          <button type="button" class="drawerJamBtn" data-act="leaveOrEndJam" data-jid="${esc(activeJamData.jamId)}">${amHost ? 'Jam beenden' : 'Verlassen'}</button>
+        </div>`;
+    } else {
+      liveBox.hidden = true;
+      liveBox.innerHTML = '';
+    }
+  }
+  if (!secBox || !listBox) return;
+  const visible = jamItemsList.filter(entry => !(isJamActive() && entry.jamId === activeJamData.jamId));
+  if (!visible.length && !window.YoufyFB?.getAccount?.()) {
+    secBox.hidden = true;
+    listBox.innerHTML = '';
+    return;
+  }
+  secBox.hidden = visible.length === 0;
+  listBox.innerHTML = visible.map(({ jamId, invite, jam }) => {
+    const amHost = (jam?.hostAccountId === myId) || (invite?.role === 'host');
+    const isLive = jam?.status === 'live';
+    const isGuestPending = invite?.role === 'guest' && invite?.status === 'pending';
+    const invited = Array.isArray(jam?.invitedAccountIds) ? jam.invitedAccountIds : [];
+    const accepted = Array.isArray(jam?.acceptedAccountIds) ? jam.acceptedAccountIds : [];
+    const allAccepted = amHost && !isLive && invited.length > 0 && invited.every(id => accepted.includes(id));
+    const title = amHost
+      ? `Jam mit ${invite?.toDisplayName || (jam?.participants || []).filter(p => p.accountId !== myId).map(p => p.displayName).join(', ') || 'Freunden'}`
+      : `Jam von ${jam?.hostDisplayName || invite?.fromDisplayName || 'Freund'}`;
+    let sub = 'Wartet auf Antwort …';
+    if (isLive) sub = 'Läuft gerade live';
+    else if (allAccepted) sub = 'Angenommen – bereit zum Starten!';
+    else if (isGuestPending) sub = 'Neue Jam-Anfrage';
+    else if (!amHost && invite?.status === 'accepted') sub = 'Wartet auf Host zum Starten …';
+    let btns = '';
+    if (amHost && !isLive) {
+      btns += `<button type="button" class="drawerJamBtn acc" data-act="startWaitingJam" data-jid="${esc(jamId)}">Starten</button>`;
+    } else if (isLive) {
+      btns += `<button type="button" class="drawerJamBtn acc" data-act="openJamLinkFromSheet" data-jid="${esc(jamId)}">Beitreten</button>`;
+    } else if (isGuestPending) {
+      btns += `<button type="button" class="drawerJamBtn acc" data-act="openJamLinkFromSheet" data-jid="${esc(jamId)}">Antworten</button>`;
+    }
+    btns += `<button type="button" class="drawerJamBtn icon" data-act="shareJam" data-jid="${esc(jamId)}" aria-label="Link teilen">${ic('share')}</button>`;
+    btns += `<button type="button" class="drawerJamBtn icon" data-act="leaveOrEndJam" data-jid="${esc(jamId)}" aria-label="Entfernen">${ic('close')}</button>`;
+    return `<div class="drawerJamCard${(allAccepted || isLive) ? ' ready' : ''}">
+      <div class="drawerJamInfo"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+      <div class="drawerJamActs">${btns}</div>
+    </div>`;
+  }).join('');
+}
+
+function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
+  if (!data || data.status !== 'live') return;
+  const prevJamId = activeJamData?.jamId || '';
+  activeJamData = data;
+  const isSelfEcho = Boolean(data.lastActorDeviceId && myUid && data.lastActorDeviceId === myUid && prevJamId === data.jamId && !forceInitial);
+  renderDrawerJams();
+
+  if (isSelfEcho) {
+    renderQueue();
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    return;
+  }
+
+  jamApplyingSync = true;
+  jamSyncSuppressUntil = Date.now() + 2600;
+  try {
+    connectOwner = true;
+    lastLocalClaimAt = Date.now();
+    const remoteQueue = Array.isArray(data.queue) && data.queue.length
+      ? data.queue.map(x => ({ id: x.id, title: x.title || 'Song', artist: x.artist || '', cover: x.cover || '' })).filter(x => x.id)
+      : (data.track?.id ? [{ id: data.track.id, title: data.track.title || 'Song', artist: data.track.artist || '', cover: data.track.cover || '' }] : []);
+    remoteQueue.forEach(reg);
+    const targetPos = remoteQueue.length ? Math.max(0, Math.min(remoteQueue.length - 1, Math.floor(Number(data.pos) || 0))) : 0;
+    const targetTrack = remoteQueue[targetPos] || data.track || null;
+    if (typeof data.shuffle === 'boolean') db.shuffle = data.shuffle;
+    if (['off', 'all', 'one'].includes(data.repeat)) db.repeat = data.repeat;
+    unshuffled = null;
+    queue = remoteQueue;
+    pos = targetPos;
+    playSrc = { type: 'jam', id: data.jamId };
+    setNowFrom(data.hostDisplayName ? 'Jam mit ' + data.hostDisplayName : 'Youfy Jam', playSrc);
+    modes();
+
+    const basePos = Math.max(0, Number(data.positionSec) || 0);
+    const elapsed = data.playing && data.updatedMs ? Math.max(0, (Date.now() - data.updatedMs) / 1000) : 0;
+    const dur = Math.max(0, Number(data.durationSec) || 0);
+    const targetSec = dur > 0 ? Math.min(Math.max(0, dur - 0.5), basePos + elapsed) : (basePos + elapsed);
+
+    if (!targetTrack?.id) {
+      pause(false);
+      showTrack();
+    } else if (loadedId !== targetTrack.id || cur()?.id !== targetTrack.id) {
+      pendingSeek = targetSec;
+      restoredDur = dur;
+      resumeSeek = targetSec;
+      if (data.playing) {
+        loadCurrent(targetSec);
+      } else {
+        loadedId = null;
+        wantPlay = false;
+        userPaused = true;
+        try { yt?.pauseVideo?.(); } catch (_) {}
+        try { localAudioEl?.pause?.(); } catch (_) {}
+        keep(false);
+        showTrack();
+        progress(targetSec, dur);
+      }
+    } else {
+      const curT = getCurTime();
+      if (Math.abs(curT - targetSec) > 2.8) {
+        seekPlayerTo(targetSec);
+        progress(targetSec, getCurDur() || dur);
+      }
+      if (data.playing && (!wantPlay || userPaused)) {
+        resume();
+      } else if (!data.playing && wantPlay && !userPaused) {
+        pause(true);
+      } else {
+        showTrack();
+      }
+    }
+    renderQueue();
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+  } finally {
+    jamApplyingSync = false;
+  }
+
+  if (data.lastActorAccountId && data.lastActorAccountId !== myAccId && prevJamId === data.jamId) {
+    const who = data.lastActorName || 'Freund';
+    if (data.lastAction === 'queueAdd') toast(`${who} hat die Jam-Warteschlange aktualisiert`);
+    else if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
+  }
+}
+
 function renderDrawerQueue() {
   const box = $('drawerQueue'), sub = $('drawerSub'), clr = $('drawerClear');
   if (!box) return;
   const q = uiQueue(), p = uiPos(), curT = uiCur();
   const total = q.length;
   if (sub) sub.textContent = total ? `${total} Titel in der Warteschlange` : 'Keine Titel aktiv';
-  if (clr) clr.hidden = !total || isConnectRemoteActive();
+  if (clr) clr.hidden = !total || isConnectRemoteActive() || isJamActive();
   if (!total || !curT) {
     box.innerHTML = '<p class="hint" style="padding:18px 4px">Die Warteschlange ist leer. Spiel einen Song ab, um hier Titel zu sehen.</p>';
     return;
@@ -3581,6 +3903,7 @@ function insert(t, next_) {
   if (!queue.length) return play([t]);
   if (next_) queue.splice(pos + 1, 0, t); else queue.push(t);
   renderQueue(); toast(next_ ? 'Kommt als Nächstes' : 'Zur Queue hinzugefügt');
+  if (isJamActive()) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueAdd', true); }
 }
 const fromName = name => name === 'detail' ? (detail?.data?.name || detail?.data?.title || $('detailBody').querySelector('h1')?.textContent || 'Playlist')
   : ({ search:'Suche', liked:'Lieblingssongs', recent:'Zuletzt gehört', homeMix: homeMixLabel || 'Für dich gemixt', likedArtist: detail?.data?.name ? `${detail.data.name} · Lieblingssongs` : 'Lieblingssongs' }[name] || 'Youfy');
@@ -3631,6 +3954,7 @@ const A = {
       }
       pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
       if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
+      if (!jamApplyingSync) jamSyncSuppressUntil = 0;
       pos = i; loadCurrent(0);
     }
     else if (n === 'search') play([lists[n][i]], 0, 'Suche');   // Suche: Song + ähnliche Titel
@@ -3798,7 +4122,10 @@ const A = {
       const d = await api({ mode:'playlist', id });
       if (!d.tracks?.length) return;
       if (!queue.length) play(d.tracks, 0, d.title || 'Playlist', { type:'playlist', id });
-      else { queue.push(...d.tracks); renderQueue(); toast(`${d.tracks.length} Songs zur Queue hinzugefügt`); }
+      else {
+        queue.push(...d.tracks); renderQueue(); toast(`${d.tracks.length} Songs zur Queue hinzugefügt`);
+        if (isJamActive()) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueAdd', true); }
+      }
     } catch (err) { toast(err.message); }
   },
   savePl: e => {
@@ -3827,12 +4154,14 @@ const A = {
     const l = lists[e.dataset.list]; if (!l?.length) return;
     if (!queue.length) return play(l, 0, fromName(e.dataset.list), srcOf(e.dataset.list));
     queue.push(...l); renderQueue(); toast(`${l.length} Songs zur Queue hinzugefügt`);
+    if (isJamActive()) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueAdd', true); }
   },
   playNextAll: e => {
     if (e.closest('#sheet')) goBack();
     const l = lists[e.dataset.list]; if (!l?.length) return;
     if (!queue.length) return play(l, 0, fromName(e.dataset.list), srcOf(e.dataset.list));
     queue.splice(pos + 1, 0, ...l); renderQueue(); toast('Kommt als Nächstes');
+    if (isJamActive()) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueAdd', true); }
   },
   dupPlaylist: e => {
     if (e.closest('#sheet')) goBack();
@@ -3902,6 +4231,7 @@ const A = {
     pushLayer(() => $('lyricsModal').classList.remove('on'));
     renderLyrics(uiCurTime());
   },
+  toggleLyricsTranslate: () => toggleLyricsTranslate(),
   seekLyr: e => {
     const target = +e.dataset.t;
     if (isConnectRemoteActive()) {
@@ -3910,15 +4240,17 @@ const A = {
       return;
     }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
-    else { pendingSeek = target; loadCurrent(target); }
+    else { pendingSeek = target; if (!jamApplyingSync) jamSyncSuppressUntil = 0; loadCurrent(target); }
     savePlayback(target);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
   },
   shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   shareNow: () => { const t = uiCur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   openNow: () => { if (Date.now() < miniSwipeBlockUntil || !uiCur()) return; const n = $('now'), sc = $('nowScroll') || n; sc.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(uiCur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
   openNowSource: async () => {
     const t = uiCur();
+    if (isJamActive()) { A.openDrawer(); return; }
     if (isConnectRemoteActive() && !playSrc) { A.openConnect(); return; }
     if (!playSrc && !t) return;
     const src = playSrc;
@@ -3959,6 +4291,7 @@ const A = {
   },
   openDrawer: () => {
     renderDrawerFriends();
+    renderDrawerJams();
     renderDrawerQueue();
     if (!document.body.classList.contains('drawer-open')) {
       document.body.classList.add('drawer-open');
@@ -3970,6 +4303,35 @@ const A = {
   inviteFriend: async () => {
     if (!window.YoufyFB?.getAccount?.()) { toast('Bitte melde dich zuerst mit einem Konto an'); return; }
     await window.YoufyFB?.createFriendInvite?.();
+  },
+  requestJamFriend: async e => {
+    const fid = e.dataset.fid;
+    const f = friendsList.find(x => x.accountId === fid);
+    if ($('sheet').classList.contains('on')) goBack();
+    if (f) await window.YoufyFB?.requestFriendJam?.(f);
+  },
+  startJamLink: async () => {
+    if ($('sheet').classList.contains('on')) goBack();
+    await window.YoufyFB?.createJamLink?.();
+  },
+  startWaitingJam: async e => {
+    const jid = e.dataset.jid;
+    if (jid) await window.YoufyFB?.startWaitingJam?.(jid);
+  },
+  shareJam: async e => {
+    const jid = e.dataset.jid;
+    if (jid) await window.YoufyFB?.shareJamLink?.(jid);
+  },
+  shareActiveJam: async () => {
+    if (activeJamData?.jamId) await window.YoufyFB?.shareJamLink?.(activeJamData.jamId);
+  },
+  leaveOrEndJam: async e => {
+    const jid = e.dataset.jid || activeJamData?.jamId;
+    if (jid) await window.YoufyFB?.cancelOrLeaveJam?.(jid);
+  },
+  openJamLinkFromSheet: async e => {
+    const jid = e.dataset.jid;
+    if (jid) await window.YoufyFB?.openJamInviteLink?.(jid);
   },
   playFriendTrack: e => {
     const f = friendsList.find(x => x.accountId === e.dataset.fid);
@@ -4039,6 +4401,7 @@ const A = {
     }
     pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
     if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
+    if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     pos = i; loadCurrent(0); renderDrawerQueue();
   },
   openSettings: () => closeAllOverlays(() => openSettingsScreen()),
@@ -4077,7 +4440,7 @@ const A = {
   cycleLibViewSet: e => { A.toggleLibView(); openSettingsGroup(e.dataset.group, true); renderSettings(); },
   cycleLibSortSet: e => { A.toggleLibSort(); openSettingsGroup(e.dataset.group, true); renderSettings(); },
   clearCacheSet: () => {
-    mem.clear(); lyrCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
+    mem.clear(); lyrCache.clear(); lyrTransCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
     window.YoufyCache?.clear?.().then(() => { if ($('mobCacheCard')) paintMobCacheCard(); });
     toast('Zwischenspeicher geleert');
   },
@@ -4097,7 +4460,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.connectPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.connectPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); sessionStorage.removeItem('youfy.pendingJamInvite'); sessionStorage.removeItem('youfy.activeJamId'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -4114,6 +4477,7 @@ const A = {
     }
     db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); updateAdjacentCovers();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('repeat', true); }
   }
 };
 
@@ -4740,21 +5104,29 @@ document.addEventListener('pointerdown', () => {
 }, { passive: true });
 
 try {
-  const bootFriend = new URLSearchParams(location.search).get('friend');
+  const bootSp = new URLSearchParams(location.search);
+  const bootFriend = bootSp.get('friend');
+  const bootJam = bootSp.get('jam');
   if (bootFriend) sessionStorage.setItem('youfy.pendingFriendInvite', bootFriend);
+  if (bootJam) sessionStorage.setItem('youfy.pendingJamInvite', bootJam);
 } catch (_) {}
 
 async function handleDeepLink() {
   const sp = new URLSearchParams(location.search);
-  let pendingFriend = '';
-  try { pendingFriend = sessionStorage.getItem('youfy.pendingFriendInvite') || ''; } catch (_) {}
+  let pendingFriend = '', pendingJam = '';
+  try {
+    pendingFriend = sessionStorage.getItem('youfy.pendingFriendInvite') || '';
+    pendingJam = sessionStorage.getItem('youfy.pendingJamInvite') || '';
+  } catch (_) {}
   const friendInv = sp.get('friend') || pendingFriend;
+  const jamInv = sp.get('jam') || pendingJam;
   const pl = sp.get('playlist'), ar = sp.get('artist'), ge = sp.get('genre'), mix = sp.get('mix'), songId = sp.get('song'), albumParam = sp.get('album');
-  if (!friendInv && !pl && !ar && !ge && !mix && !songId) return;
+  if (!friendInv && !jamInv && !pl && !ar && !ge && !mix && !songId) return;
   try { history.replaceState(null, '', location.pathname); } catch (_) {}
-  try { sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {}
+  try { sessionStorage.removeItem('youfy.pendingFriendInvite'); sessionStorage.removeItem('youfy.pendingJamInvite'); } catch (_) {}
 
   if (friendInv) { window.YoufyFB?.openFriendInvite?.(friendInv); return; }
+  if (jamInv) { window.YoufyFB?.openJamInviteLink?.(jamInv); return; }
 
   if (ar) return openDetail('artist', ar);
   if (pl) return openDetail('playlist', pl);
@@ -4943,6 +5315,8 @@ window.__youfyAppBridge = {
   },
   resetLocalState: () => {
     clearSleepTimer(false);
+    clearTimeout(jamPublishTimer);
+    activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false;
     connectState = null; connectDevices = []; connectOwner = false; connectMyUid = '';
     lastHandledCommandId = ''; connectFirstCommandSnap = true;
     remoteOptimisticPlaying = null; remoteOptimisticUntil = 0;
@@ -4954,6 +5328,7 @@ window.__youfyAppBridge = {
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
     if ($('connectPromoModal')) $('connectPromoModal').hidden = true;
+    renderDrawerJams();
     detail = null; detailStack = []; layers.length = 0;
     applyRuntimeSettings();
     modes();
@@ -4962,6 +5337,35 @@ window.__youfyAppBridge = {
   },
   toast,
   shareLinkUrl,
+  getJamSeedState: getJamSeedSnapshot,
+  setJamList: (list, activeId) => {
+    jamItemsList = Array.isArray(list) ? list : [];
+    if (activeId) {
+      const hit = jamItemsList.find(x => x.jamId === activeId)?.jam;
+      if (hit && hit.status === 'live') activeJamData = hit;
+    } else if (activeJamData && activeJamData.jamId !== activeId) {
+      activeJamData = null;
+    }
+    renderDrawerJams();
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+  },
+  onJamSync: (data, myAccId, myUid, forceInitial = false) => {
+    syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial);
+  },
+  onJamEnded: (jamId, data) => {
+    if (activeJamData?.jamId !== jamId && !activeJamData) return;
+    const endedHost = data?.lastActorName || activeJamData?.hostDisplayName || '';
+    activeJamData = null;
+    jamApplyingSync = false;
+    clearTimeout(jamPublishTimer);
+    if (playSrc?.type === 'jam') playSrc = null;
+    setNowFrom('Youfy', null);
+    renderDrawerJams();
+    showTrack();
+    renderQueue();
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    if (data?.status === 'ended' && endedHost) toast(`${endedHost} hat den Jam beendet`);
+  },
   setFriends: (list) => {
     friendsList = Array.isArray(list) ? list : [];
     renderDrawerFriends();
@@ -5004,7 +5408,7 @@ window.__youfyAppBridge = {
       ? data.updatedAt.toMillis()
       : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
     const fromOther = Boolean(data.activeDeviceId && connectMyUid && data.activeDeviceId !== connectMyUid);
-    if (fromOther && connectOwner) {
+    if (fromOther && connectOwner && !isJamActive()) {
       if (Date.now() - lastLocalClaimAt < 3500 && !data.playing) return;
       pauseLocalForRemote();
     }
@@ -5014,9 +5418,6 @@ window.__youfyAppBridge = {
       remoteOptimisticUntil = 0;
     }
     if (!isConnectRemoteActive()) {
-      if (!connectOwner && data.activeDeviceId === connectMyUid) {
-        // Local device owns this playback document after reload or restore
-      }
       showTrack();
       modes();
       setPlaying();
@@ -5053,10 +5454,12 @@ window.__youfyAppBridge = {
     if ($('homeBody')?.children.length && getTasteSignature() === lastHomeTasteSig) paintHomeRecent(true);
     else renderHome();
     renderDrawerFriends();
+    renderDrawerJams();
     renderQueue();
     const hasFriendInv = Boolean(new URLSearchParams(location.search).get('friend') || (() => { try { return sessionStorage.getItem('youfy.pendingFriendInvite'); } catch (_) { return ''; } })());
+    const hasJamInv = Boolean(new URLSearchParams(location.search).get('jam') || (() => { try { return sessionStorage.getItem('youfy.pendingJamInvite'); } catch (_) { return ''; } })());
     handleDeepLink();
-    if (!hasFriendInv) setTimeout(maybeShowConnectPromo, 320);
+    if (!hasFriendInv && !hasJamInv) setTimeout(maybeShowConnectPromo, 320);
   }
 };
 
@@ -5070,6 +5473,7 @@ function buildYoufyIntentUrl() {
   return {
     webUrl: cleanUrl.toString(),
     hasFriendInvite: cleanUrl.searchParams.has('friend'),
+    hasJamInvite: cleanUrl.searchParams.has('jam'),
     intentUrl: `intent://${hostAndPath}#Intent;scheme=https;package=${YOUFY_APP_PACKAGE};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(fallbackUrl.toString())};end`
   };
 }
@@ -5080,7 +5484,7 @@ function setupAppOnlyGate() {
   const isAndroid = /Android/i.test(navigator.userAgent || '');
   const curParams = new URLSearchParams(location.search);
   const failedFallback = curParams.get('app_fallback') === '1';
-  const { webUrl, hasFriendInvite, intentUrl } = buildYoufyIntentUrl();
+  const { webUrl, hasFriendInvite, hasJamInvite, intentUrl } = buildYoufyIntentUrl();
   const desc = $('appOnlyDesc');
   const hint = $('appOnlyHint');
   const openBtn = $('openAppBtn');
@@ -5094,7 +5498,9 @@ function setupAppOnlyGate() {
   }
 
   if (desc) {
-    desc.textContent = hasFriendInvite
+    desc.textContent = hasJamInvite
+      ? 'Öffne diesen Jam-Link direkt in der Youfy-App, um gemeinsam live Musik zu hören.'
+      : hasFriendInvite
       ? 'Öffne diesen Einladungslink direkt in der Youfy-App, um die Freundesanfrage anzunehmen und Musik zu hören.'
       : 'Youfy ist eine reine App. Wechsle zur Youfy-App, um Musik zu hören und Freunde zu sehen.';
   }

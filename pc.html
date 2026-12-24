@@ -134,7 +134,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 /* Track Rows */
 .pcTracks{display:flex;flex-direction:column;gap:2px}
-.pcTrackRow{display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto auto auto;align-items:center;gap:12px;padding:7px 10px;border-radius:8px;transition:background .12s;text-align:left}
+.pcTrackRow{display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto auto auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;transition:background .12s;text-align:left}
 .pcTrackRow:hover{background:rgba(255,255,255,.07)}
 .pcTrackRow.playing .pcTrTitle{color:var(--acc)}
 .pcTrNum{text-align:center;font-size:13px;font-weight:650;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -190,11 +190,18 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcNowMeta span{display:block;font-size:13px;color:var(--sub);margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcNowMeta span:hover{text-decoration:underline;color:#fff}
 .pcLyrCard{margin-top:14px;background:var(--lyr-c,#4b3b18);border-radius:12px;padding:14px}
-.pcLyrCard h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:rgba(255,255,255,.85);margin-bottom:10px}
+.pcLyrHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pcLyrHead h4,.pcLyrCard h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:rgba(255,255,255,.85);margin:0}
+.pcLyrTransBtn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.28);color:#fff;font-size:11.5px;font-weight:750;cursor:pointer;transition:background .15s,color .15s,opacity .15s}
+.pcLyrTransBtn:hover{background:rgba(0,0,0,.44)}
+.pcLyrTransBtn.on{background:#1ed760;color:#000}
+.pcLyrTransBtn.busy{opacity:.65}
+.pcLyrTransBtn svg{width:14px;height:14px}
 .pcLyrList{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto}
 .pcLyrLine{text-align:left;font-size:15px;font-weight:750;line-height:1.35;color:rgba(255,255,255,.58);cursor:pointer}
 .pcLyrLine:hover{color:#fff}
 .pcLyrLine.on{color:#fff;font-size:16px}
+.pcLyrOrig{display:block;font-size:11.5px;font-weight:500;color:rgba(255,255,255,.52);margin-top:2px}
 .pcRArtistCard{margin-top:14px;background:#1c1c23;border-radius:12px;overflow:hidden;cursor:pointer}
 .pcRArtistCardTop{position:relative;height:144px;overflow:hidden}
 .pcRArtistCardTop img{width:100%;height:100%;object-fit:cover;object-position:center center}
@@ -242,11 +249,15 @@ img{display:block;object-fit:cover;background:#1e1e24}
   .pcFullLyrPanel{width:min(460px,100%);max-height:24vh}
 }
 
-/* Right Panel: Friends */
-.pcFriendInviteBtn{width:100%;height:38px;border-radius:99px;background:#222229;color:#fff;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px}
+/* Right Panel: Friends & Youfy Jam */
+.pcFriendBtnRow{display:flex;gap:8px;margin-bottom:12px}
+.pcFriendInviteBtn{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:99px;background:#222229;color:#fff;font-size:12.5px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .pcFriendInviteBtn:hover{background:#2d2d36}
-.pcFriendRow{display:flex;align-items:center;gap:11px;padding:9px 8px;border-radius:10px;cursor:pointer;transition:background .14s}
+.pcFriendInviteBtn.jam{background:rgba(30,215,96,.16);color:var(--acc);border:1px solid rgba(30,215,96,.34)}
+.pcFriendInviteBtn.jam:hover{background:rgba(30,215,96,.24)}
+.pcFriendRow{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:10px;transition:background .14s}
 .pcFriendRow:hover{background:rgba(255,255,255,.07)}
+.pcFriendMain{flex:1;min-width:0;display:flex;align-items:center;gap:11px;cursor:pointer;text-align:left;padding:3px 2px}
 .pcFriendAv{position:relative;width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff}
 .pcFriendAv.playing{box-shadow:0 0 0 2px var(--acc)}
 .pcFriendDot{position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--panel)}
@@ -255,6 +266,33 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcFriendMeta b{display:block;font-size:13.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcFriendMeta span{display:block;font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcFriendRow.live .pcFriendMeta span{color:var(--acc);font-weight:600}
+.pcJamBtn{height:28px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.11);color:#fff;font-size:11.5px;font-weight:750;display:inline-flex;align-items:center;gap:4px;flex:none;transition:background .15s,color .15s}
+.pcJamBtn:hover{background:rgba(255,255,255,.19)}
+.pcJamBtn.acc{background:var(--acc);color:#000;font-weight:800}
+.pcJamBtn.acc:hover{filter:brightness(1.06)}
+.pcJamBtn.icon{width:28px;padding:0;justify-content:center}
+.pcJamBtn svg{width:14px;height:14px}
+.pcJamLiveCard{background:rgba(30,215,96,.12);border:1px solid rgba(30,215,96,.35);border-radius:10px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.pcJamLiveTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcJamLiveTitle{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:var(--acc);min-width:0}
+.pcJamLiveTitle svg{width:16px;height:16px;flex:none}
+.pcJamLiveSub{font-size:12px;color:#d6d6de;line-height:1.35}
+.pcJamLiveBtns{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pcWaitingJamsSec{margin:6px 0 12px}
+.pcWaitingJamsSec[hidden]{display:none!important}
+.pcWaitingJamsHead{font-size:11.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:var(--sub);margin:4px 2px 8px}
+.pcWaitingJamRow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:#1d1d24;border:1px solid rgba(255,255,255,.08);margin-bottom:6px}
+.pcWaitingJamRow.ready{border-color:rgba(30,215,96,.42);background:rgba(30,215,96,.09)}
+.pcWaitingJamMeta{flex:1;min-width:0}
+.pcWaitingJamMeta b{display:block;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcWaitingJamMeta span{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcWaitingJamRow.ready .pcWaitingJamMeta span{color:var(--acc);font-weight:650}
+.pcWaitingJamBtns{display:flex;align-items:center;gap:5px;flex:none}
+.pcConnJamCard{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:10px;background:#202027;border:1px solid rgba(255,255,255,.08);margin-bottom:12px;text-align:left;transition:background .14s}
+.pcConnJamCard:hover{background:#292933}
+.pcConnJamCard.live{border-color:rgba(30,215,96,.36);background:rgba(30,215,96,.12)}
+.pcConnJamIc{width:28px;height:28px;border-radius:8px;background:rgba(30,215,96,.16);color:var(--acc);display:grid;place-items:center;flex:none}
+.pcConnJamIc svg{width:17px;height:17px}
 
 /* Right Panel: Queue */
 .pcQSec{font-size:11.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:var(--sub);margin:10px 0 6px;display:flex;align-items:center;justify-content:space-between}
@@ -406,7 +444,8 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .authTopRow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .authBack{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
 
-#loginAlertModal,#friendReqModal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:24px}
+#loginAlertModal,#friendReqModal,#jamInviteModal,#jamHostReadyModal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:24px}
+#loginAlertModal[hidden],#friendReqModal[hidden],#jamInviteModal[hidden],#jamHostReadyModal[hidden]{display:none!important}
 .loginAlertCard{width:min(340px,100%);background:#fff;color:#121212;border-radius:16px;padding:26px 22px 18px;text-align:center}
 .loginAlertCard h2{font-size:19px;font-weight:800;color:#121212}
 .loginAlertCard p{font-size:13.5px;color:#535353;line-height:1.45;margin-top:8px}
@@ -415,6 +454,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .loginAlertClose{height:44px;min-width:200px;padding:0 28px;border-radius:99px;background:#1ed760;color:#000;font-size:15px;font-weight:800}
 .loginAlertIgnore{height:38px;padding:0 20px;border-radius:99px;color:#121212;font-size:14px;font-weight:750}
 .friendModalAv{width:60px;height:60px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:24px;font-weight:850;color:#fff}
+.friendModalAv.jamHost{background:#1ed760!important;color:#000}
 
 #toast{position:fixed;z-index:110;left:50%;bottom:98px;transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;
   padding:11px 18px;border-radius:8px;background:#ede8ee;color:#1d1b20;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:.2s}
@@ -562,7 +602,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
       <video id="pcFullCoverAnim" class="pcAnimVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
     </div>
     <div class="pcFullLyrPanel" id="pcFullLyrPanel" hidden>
-      <h4>Songtexte</h4>
+      <div class="pcLyrHead">
+        <h4>Songtexte</h4>
+        <button type="button" class="pcLyrTransBtn" id="pcFullTransBtn" data-act="toggleLyricsTranslate"></button>
+      </div>
       <div class="pcFullLyrList" id="pcFullLyrList"></div>
     </div>
   </div>
@@ -726,6 +769,30 @@ img{display:block;object-fit:cover;background:#1e1e24}
   </div>
 </div>
 
+<div id="jamInviteModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <div class="friendModalAv" id="jamInviteAv">J</div>
+    <h2 id="jamInviteTitle">Jam-Anfrage</h2>
+    <p id="jamInviteText">Ein Freund möchte gemeinsam mit dir live Musik hören.</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="jamInviteAcceptBtn">Beitreten</button>
+      <button type="button" class="loginAlertIgnore" id="jamInviteDeclineBtn">Ablehnen</button>
+    </div>
+  </div>
+</div>
+
+<div id="jamHostReadyModal" role="dialog" aria-modal="true" hidden>
+  <div class="loginAlertCard">
+    <div class="friendModalAv jamHost" id="jamHostReadyAv">J</div>
+    <h2>Alle sind bereit!</h2>
+    <p id="jamHostReadyText">Deine Freunde haben die Jam-Anfrage angenommen. Möchtest du jetzt starten?</p>
+    <div class="loginAlertBtns">
+      <button type="button" class="loginAlertClose" id="jamHostStartBtn">Jetzt starten</button>
+      <button type="button" class="loginAlertIgnore" id="jamHostLaterBtn">Später</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 <div id="ytWrap" aria-hidden="true"><div id="yt"></div></div>
 <audio id="localAudio" preload="auto"></audio>
@@ -772,7 +839,9 @@ const P = {
   connect:'<rect x="2.5" y="4" width="12.5" height="9" rx="1.7"/><path d="M2 16h12"/><rect x="16" y="8.5" width="5.8" height="11" rx="1.4"/><path d="M18.4 17.2h1"/>',
   laptop:'<rect x="3" y="4.5" width="18" height="11.5" rx="2"/><path d="M2 19.5h20"/>',
   smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
-  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>'
+  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>',
+  translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
+  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -887,6 +956,43 @@ let pcMuted = false;
 const cur = () => queue[pos] || null;
 const fmt = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
 
+/* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
+let activeJamData = null;
+let jamItemsList = [];
+let jamApplyingSync = false;
+let jamSyncSuppressUntil = 0;
+let jamSkipNextPublish = false;
+let jamPublishTimer = 0;
+
+const isJamActive = () => Boolean(activeJamData && activeJamData.status === 'live');
+const isJamHost = () => {
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  return Boolean(isJamActive() && myId && activeJamData.hostAccountId === myId);
+};
+function getJamSeedSnapshot() {
+  const t = cur();
+  return {
+    playing: Boolean(t && wantPlay && !userPaused),
+    track: t,
+    queue,
+    pos,
+    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    durationSec: getCurDur() || restoredDur || 0,
+    shuffle: db.shuffle,
+    repeat: db.repeat
+  };
+}
+function publishJamAfterAction(actionLabel = 'sync', immediate = true) {
+  if (jamApplyingSync || !isJamActive()) return;
+  clearTimeout(jamPublishTimer);
+  const run = () => {
+    if (!isJamActive()) return;
+    window.YoufyFB?.publishJamState?.(getJamSeedSnapshot(), actionLabel);
+  };
+  if (immediate) run();
+  else jamPublishTimer = setTimeout(run, 180);
+}
+
 /* Cross-Device Connect State */
 let connectState = null;
 let connectDevices = [];
@@ -911,6 +1017,7 @@ function isConnectSessionOnline(uid) {
   return Boolean(d && d.lastSeenMs && Date.now() - d.lastSeenMs < 4 * 60 * 1000);
 }
 function isConnectRemoteActive() {
+  if (isJamActive()) return false;
   if (!connectState?.track?.id || !connectState.activeDeviceId) return false;
   if (connectMyUid && connectState.activeDeviceId === connectMyUid) return false;
   const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : 0;
@@ -1064,6 +1171,9 @@ if (localAudioEl) {
     }
     setPlaying(); savePlayback();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
+      publishJamAfterAction('sync', false);
+    }
   });
   localAudioEl.addEventListener('pause', () => {
     if (activeEngine !== 'local' || localAudioEl.ended) return;
@@ -1150,6 +1260,9 @@ function loadYT() {
             wantPlay = true; userPaused = false; setPlaying();
             savePlayback();
             if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+            if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
+              publishJamAfterAction('sync', false);
+            }
           } else if (e.data === YT.PlayerState.PAUSED) {
             trackLoading = false;
             if (!wantPlay || userPaused) {
@@ -1200,6 +1313,7 @@ function toggleShuffle() {
   }
   paintModes(); renderRightPanel();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('shuffle', true); }
 }
 function paintModes() {
   const shuf = uiShuffle(), rep = uiRepeat();
@@ -1349,10 +1463,12 @@ function play(list, index = 0, _from = 'Youfy', src = null) {
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
   connectOwner = true;
   lastLocalClaimAt = Date.now();
-  queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
+  queue = list.slice(); unshuffled = null; pos = index; playSrc = isJamActive() ? { type: 'jam', id: activeJamData.jamId } : src;
   queue.forEach(reg);
   if (db.shuffle) shuffleQueue();
-  fails = 0; loadCurrent(0);
+  fails = 0;
+  if (!jamApplyingSync) jamSyncSuppressUntil = 0;
+  loadCurrent(0);
 }
 async function tryPlayLocalAudio(t, startAt, seq) {
   if (!localAudioEl) return false;
@@ -1426,6 +1542,9 @@ function loadCurrent(startAt = 0) {
   fillQueue();
   window.YoufyFB?.publishActivity?.();
   window.YoufyFB?.publishConnectPlayback?.(true);
+  const skipPub = jamSkipNextPublish;
+  jamSkipNextPublish = false;
+  if (isJamActive() && !jamApplyingSync && !skipPub) publishJamAfterAction('play', true);
 }
 function resume() {
   if (isConnectRemoteActive()) {
@@ -1441,7 +1560,11 @@ function resume() {
   cancelSleepFade(true);
   connectOwner = true;
   lastLocalClaimAt = Date.now();
-  if (loadedId !== t.id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  if (loadedId !== t.id) {
+    const s = pendingSeek; pendingSeek = 0;
+    if (!jamApplyingSync) jamSyncSuppressUntil = 0;
+    return loadCurrent(s);
+  }
   if (activeEngine === 'local' && localAudioEl?.src) {
     wantPlay = true; userPaused = false;
     trackLoading = localAudioEl.readyState < 3;
@@ -1450,6 +1573,7 @@ function resume() {
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
     window.YoufyFB?.publishActivity?.();
     window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('play', true); }
     return;
   }
   loadYT();
@@ -1461,6 +1585,7 @@ function resume() {
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
   window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('play', true); }
 }
 function pause(byUser = true) {
   if (isConnectRemoteActive()) {
@@ -1476,6 +1601,7 @@ function pause(byUser = true) {
   savePlayback();
   window.YoufyFB?.publishActivity?.();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (byUser && isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('pause', true); }
 }
 function toggle() {
   if (isConnectRemoteActive()) {
@@ -1489,7 +1615,11 @@ function toggle() {
     return;
   }
   if (!cur()) return;
-  if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
+  if (loadedId !== cur().id) {
+    const s = pendingSeek; pendingSeek = 0;
+    if (!jamApplyingSync) jamSyncSuppressUntil = 0;
+    return loadCurrent(s);
+  }
   if (wantPlay && !userPaused) pause(true); else resume();
 }
 function next(auto) {
@@ -1508,11 +1638,21 @@ function next(auto) {
     else yt?.playVideo?.();
     savePlayback(0);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && isJamHost() && !jamApplyingSync) publishJamAfterAction('repeatOne', true);
     return;
   }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(true); seekPlayerTo(0); savePlayback(0); } return; }
+  else {
+    if (auto) {
+      pause(!isJamActive() || isJamHost());
+      seekPlayerTo(0);
+      savePlayback(0);
+    }
+    return;
+  }
+  if (auto && isJamActive() && !isJamHost()) jamSkipNextPublish = true;
+  else if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   loadCurrent(0);
 }
 function prev() {
@@ -1526,16 +1666,19 @@ function prev() {
   if (curPos > 4 || pos === 0) {
     pendingSeek = 0; resumeSeek = 0;
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(0); if (!wantPlay || userPaused) resume(); }
-    else loadCurrent(0);
+    else { if (!jamApplyingSync) jamSyncSuppressUntil = 0; loadCurrent(0); }
     savePlayback(0);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
     return;
   }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   pos--; loadCurrent(0);
 }
 async function fillQueue() {
   if (!db.settings.autoplay || radioBusy || db.repeat !== 'off' || pos < queue.length - 2 || !cur()) return;
+  if (isJamActive() && !isJamHost()) return;
   radioBusy = true;
   const q = queue, seed = cur().id;
   try {
@@ -1548,18 +1691,22 @@ async function fillQueue() {
     }
     if (q === queue && tracks?.length) {
       const have = new Set(queue.map(t => t.id));
-      queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
-      renderRightPanel();
-      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
+      const added = tracks.filter(t => !have.has(t.id)).slice(0, 15);
+      if (added.length) {
+        queue.push(...added);
+        renderRightPanel();
+        if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
+        if (isJamActive() && isJamHost() && !jamApplyingSync) publishJamAfterAction('queueAdd', true);
+      }
     }
   } catch (_) {}
   radioBusy = false;
 }
 
 /* Lyrics & Artist info + Animierte Cover (Vollbild & Seitenleiste, NIE Miniplayer) */
-const lyrCache = new Map(), artistCache = new Map(), artistFullCache = new Map();
+const lyrCache = new Map(), lyrTransCache = new Map(), artistCache = new Map(), artistFullCache = new Map();
 const animCoverCache = new Map(), animCoverInflight = new Map(), trackAlbumCache = new Map();
-let curLyrics = null, lyrActiveIdx = -1, curRightArtist = null;
+let curLyrics = null, lyrActiveIdx = -1, lyrTranslated = false, lyrTransLoading = false, curRightArtist = null;
 let hlsLibPromise = null, pcAnimHls = null, pcAnimSeq = 0, pcAnimBoundId = '', pcAnimStreamUrl = '', pcAnimReady = false, pcAnimTargetId = '';
 const cleanSongTitle = s => String(s || '').replace(/\s*[\(\[](?:official|lyrics?|audio|video|slowed|reverb|feat\.?[^)\]]*|ft\.?[^)\]]*)[\)\]]/gi, '').replace(/\s*-\s*(?:slowed|remix|live|version).*$/i, '').trim();
 
@@ -1755,17 +1902,74 @@ async function fetchLyricsFor(t) {
   window.YoufyCache?.put?.(t.id, { track: t, lyrics: parsed });
   return parsed;
 }
+function paintPcLyrTransBtn(el) {
+  if (!el) return;
+  el.classList.toggle('on', lyrTranslated);
+  el.classList.toggle('busy', lyrTransLoading);
+  el.innerHTML = `${ic('translate')}<span>${lyrTransLoading ? 'Übersetze …' : lyrTranslated ? 'Original' : 'Übersetzen'}</span>`;
+}
+async function toggleLyricsTranslate() {
+  const t = uiCur();
+  const tid = t?.id || '';
+  if (!tid || !curLyrics?.lines?.length || lyrTransLoading) return;
+  if (lyrTranslated) {
+    lyrTranslated = false;
+    if (rightTab === 'now') renderRightPanel();
+    renderFullLyrics();
+    return;
+  }
+  if (lyrTransCache.has(tid)) {
+    lyrTranslated = true;
+    if (rightTab === 'now') renderRightPanel();
+    renderFullLyrics();
+    return;
+  }
+  lyrTransLoading = true;
+  paintPcLyrTransBtn($('pcFullTransBtn'));
+  paintPcLyrTransBtn($('pcSideTransBtn'));
+  try {
+    const r = await fetch(`${API}?mode=translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines: curLyrics.lines.map(l => l.text), target: 'de' })
+    });
+    const d = r.ok ? await r.json() : null;
+    if (!r.ok || !Array.isArray(d?.lines)) throw new Error(d?.error || 'translate failed');
+    lyrTransCache.set(tid, d.lines);
+    if (uiCur()?.id === tid) {
+      lyrTranslated = true;
+      if (rightTab === 'now') renderRightPanel();
+      renderFullLyrics();
+    }
+  } catch (_) {
+    toast('Songtext konnte nicht übersetzt werden');
+  } finally {
+    lyrTransLoading = false;
+    paintPcLyrTransBtn($('pcFullTransBtn'));
+    paintPcLyrTransBtn($('pcSideTransBtn'));
+  }
+}
 function renderFullLyrics() {
   const panel = $('pcFullLyrPanel'), list = $('pcFullLyrList');
   if (!panel || !list) return;
   if (db.settings.lyricsCard === false || !curLyrics?.lines?.length) { panel.hidden = true; list.innerHTML = ''; return; }
   panel.hidden = false;
-  list.innerHTML = curLyrics.lines.map((l, k) =>
-    `<button class="pcFullLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${esc(l.text)}</button>`).join('');
+  paintPcLyrTransBtn($('pcFullTransBtn'));
+  const tid = uiCur()?.id || '';
+  const trArr = lyrTranslated ? lyrTransCache.get(tid) : null;
+  list.innerHTML = curLyrics.lines.map((l, k) => {
+    const tr = trArr?.[k];
+    const showOrig = Boolean(tr && tr.toLowerCase() !== l.text.trim().toLowerCase());
+    const content = tr
+      ? `<span>${esc(tr)}</span>${showOrig ? `<span class="pcLyrOrig">${esc(l.text)}</span>` : ''}`
+      : esc(l.text);
+    return `<button class="pcFullLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${content}</button>`;
+  }).join('');
 }
 async function loadRightMeta(t) {
   curLyrics = lyrCache.has(t.id) ? lyrCache.get(t.id) : null;
   lyrActiveIdx = -1; curRightArtist = null;
+  lyrTranslated = false; lyrTransLoading = false;
   if (rightTab === 'now') renderRightPanel();
   renderFullLyrics();
   const tid = t.id;
@@ -1980,27 +2184,40 @@ function applyConnectCommand(cmd) {
 
 function paintConnectIndicators() {
   const remote = isConnectRemoteActive();
+  const jamLive = isJamActive();
+  const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
   const panelOpen = rightTab === 'connect' && !$('pcSideR')?.classList.contains('hidden');
   const devName = remote ? (connectState?.activeDeviceLabel || 'Anderes Gerät') : '';
   const devKind = remote ? (connectState?.activeDeviceKind || guessDeviceKind(devName)) : 'desktop';
   const connBtn = $('pcConnectBtn');
   if (connBtn) {
-    connBtn.classList.toggle('on', remote || panelOpen);
-    connBtn.innerHTML = ic(remote ? (devKind === 'mobile' ? 'smartphone' : 'laptop') : 'connect');
+    connBtn.classList.toggle('on', remote || jamLive || panelOpen);
+    connBtn.innerHTML = ic(remote ? (devKind === 'mobile' ? 'smartphone' : 'laptop') : (jamLive ? 'jam' : 'connect'));
   }
   const fullConnBtn = $('pcFullConnectBtn');
   if (fullConnBtn) {
-    fullConnBtn.classList.toggle('on', remote);
+    fullConnBtn.classList.toggle('on', remote || jamLive);
     fullConnBtn.innerHTML = remote
       ? `${ic(devKind === 'mobile' ? 'smartphone' : 'laptop')}<span>${esc(devName)}</span>`
+      : jamLive
+      ? `${ic('jam')}<span>Youfy Jam · ${jamCount} Live</span>`
       : `${ic('connect')}<span>Geräte</span>`;
   }
   const banner = $('pcConnectBanner'), bannerTxt = $('pcConnectBannerTxt');
   if (banner && bannerTxt) {
-    banner.hidden = !remote;
-    if (remote) bannerTxt.textContent = `Wiedergabe über ${devName}`;
+    banner.hidden = !remote && !jamLive;
+    const bannerIc = banner.querySelector('.pcConnBannerIc');
+    if (remote) {
+      if (bannerIc) bannerIc.innerHTML = ic('speakerBadge');
+      bannerTxt.textContent = `Wiedergabe über ${devName}`;
+    } else if (jamLive) {
+      if (bannerIc) bannerIc.innerHTML = ic('jam');
+      bannerTxt.textContent = `Youfy Jam · ${jamCount} Live`;
+    }
   }
-  if (remote && $('pcFullFrom')) $('pcFullFrom').textContent = `Wiedergabe über ${devName}`;
+  if (jamLive && $('pcFullFrom')) {
+    $('pcFullFrom').textContent = activeJamData.hostDisplayName ? `Jam mit ${activeJamData.hostDisplayName}` : 'Youfy Jam';
+  } else if (remote && $('pcFullFrom')) $('pcFullFrom').textContent = `Wiedergabe über ${devName}`;
   else if ($('pcFullFrom')) $('pcFullFrom').textContent = 'Aktuelle Wiedergabe';
 }
 
@@ -2141,6 +2358,7 @@ for (const sId of ['pcSeek', 'pcFullSeek']) {
     else pendingSeek = target;
     seeking = false; savePlayback(target, d);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
   });
 }
 
@@ -2381,6 +2599,7 @@ function renderTrackList(tracks, listKey, ownEditable = false) {
         <span class="pcTrSub">${esc(t.artist)}</span>
       </button>
       <button class="pcTrBtn${liked ? ' liked' : ''}" data-act="like" data-id="${esc(t.id)}" title="Gefällt mir">${ic(liked ? 'checkCircle' : 'plusCircle')}</button>
+      <button class="pcTrBtn" data-act="enqueueTrack" data-id="${esc(t.id)}" title="Zur Warteschlange hinzufügen">${ic('queue')}</button>
       <button class="pcTrBtn" data-act="pickPl" data-id="${esc(t.id)}" title="Zu Playlist hinzufügen">${ic('plus')}</button>
       ${ownEditable ? `<button class="pcTrBtn" data-act="rmOwnTrack" data-i="${i}" title="Entfernen">${ic('trash')}</button>` : `<button class="pcTrBtn" data-act="shareSong" data-id="${esc(t.id)}" title="Teilen">${ic('share')}</button>`}
     </div>`;
@@ -2750,11 +2969,158 @@ function getSelfFriendEntry() {
   };
 }
 function renderFriendsUI() {
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
   const liveCount = friendsList.filter(f => isActPlaying(f.activity)).length;
-  $('pcFriendsDot').hidden = liveCount === 0;
+  const waitingCount = jamItemsList.filter(entry => {
+    if (isJamActive() && entry.jamId === activeJamData.jamId) return false;
+    const amHost = (entry.jam?.hostAccountId === myId) || (entry.invite?.role === 'host');
+    const invited = Array.isArray(entry.jam?.invitedAccountIds) ? entry.jam.invitedAccountIds : [];
+    const accepted = Array.isArray(entry.jam?.acceptedAccountIds) ? entry.jam.acceptedAccountIds : [];
+    const ready = amHost && entry.jam?.status === 'waiting' && invited.length > 0 && invited.every(id => accepted.includes(id));
+    const pendingGuest = entry.invite?.role === 'guest' && entry.invite?.status === 'pending';
+    return ready || pendingGuest || entry.jam?.status === 'live';
+  }).length;
+  $('pcFriendsDot').hidden = (liveCount + waitingCount) === 0;
   if (rightTab === 'friends') renderRightPanel();
 }
 setInterval(() => { if (rightTab === 'friends') renderRightPanel(); }, 15000);
+
+function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
+  if (!data || data.status !== 'live') return;
+  const prevJamId = activeJamData?.jamId || '';
+  activeJamData = data;
+  const isSelfEcho = Boolean(data.lastActorDeviceId && myUid && data.lastActorDeviceId === myUid && prevJamId === data.jamId && !forceInitial);
+
+  if (isSelfEcho) {
+    renderRightPanel();
+    paintConnectIndicators();
+    return;
+  }
+
+  jamApplyingSync = true;
+  jamSyncSuppressUntil = Date.now() + 2600;
+  try {
+    connectOwner = true;
+    lastLocalClaimAt = Date.now();
+    const remoteQueue = Array.isArray(data.queue) && data.queue.length
+      ? data.queue.map(x => ({ id: x.id, title: x.title || 'Song', artist: x.artist || '', cover: x.cover || '' })).filter(x => x.id)
+      : (data.track?.id ? [{ id: data.track.id, title: data.track.title || 'Song', artist: data.track.artist || '', cover: data.track.cover || '' }] : []);
+    remoteQueue.forEach(reg);
+    const targetPos = remoteQueue.length ? Math.max(0, Math.min(remoteQueue.length - 1, Math.floor(Number(data.pos) || 0))) : 0;
+    const targetTrack = remoteQueue[targetPos] || data.track || null;
+    if (typeof data.shuffle === 'boolean') db.shuffle = data.shuffle;
+    if (['off', 'all', 'one'].includes(data.repeat)) db.repeat = data.repeat;
+    unshuffled = null;
+    queue = remoteQueue;
+    pos = targetPos;
+    playSrc = { type: 'jam', id: data.jamId };
+    paintModes();
+
+    const basePos = Math.max(0, Number(data.positionSec) || 0);
+    const elapsed = data.playing && data.updatedMs ? Math.max(0, (Date.now() - data.updatedMs) / 1000) : 0;
+    const dur = Math.max(0, Number(data.durationSec) || 0);
+    const targetSec = dur > 0 ? Math.min(Math.max(0, dur - 0.5), basePos + elapsed) : (basePos + elapsed);
+
+    if (!targetTrack?.id) {
+      pause(false);
+      showTrack();
+    } else if (loadedId !== targetTrack.id || cur()?.id !== targetTrack.id) {
+      pendingSeek = targetSec;
+      restoredDur = dur;
+      resumeSeek = targetSec;
+      if (data.playing) {
+        loadCurrent(targetSec);
+      } else {
+        loadedId = null;
+        wantPlay = false;
+        userPaused = true;
+        try { yt?.pauseVideo?.(); } catch (_) {}
+        try { localAudioEl?.pause?.(); } catch (_) {}
+        showTrack();
+        updateProgress(targetSec, dur);
+      }
+    } else {
+      const curT = getCurTime();
+      if (Math.abs(curT - targetSec) > 2.8) {
+        seekPlayerTo(targetSec);
+        updateProgress(targetSec, getCurDur() || dur);
+      }
+      if (data.playing && (!wantPlay || userPaused)) {
+        resume();
+      } else if (!data.playing && wantPlay && !userPaused) {
+        pause(true);
+      } else {
+        showTrack();
+      }
+    }
+  } finally {
+    jamApplyingSync = false;
+  }
+
+  renderRightPanel();
+  paintConnectIndicators();
+
+  if (data.lastActorAccountId && data.lastActorAccountId !== myAccId && prevJamId === data.jamId) {
+    const who = data.lastActorName || 'Freund';
+    if (data.lastAction === 'queueAdd') toast(`${who} hat die Jam-Warteschlange aktualisiert`);
+    else if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
+  }
+}
+
+function renderJamLiveCardHtml() {
+  if (!isJamActive()) return '';
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const hostName = activeJamData.hostDisplayName || activeJamData.hostUsername || 'Youfy';
+  const parts = (Array.isArray(activeJamData.participants) ? activeJamData.participants : []).map(p => p.displayName || p.username).filter(Boolean);
+  const whoTxt = parts.length > 1 ? parts.join(', ') : (parts[0] || hostName);
+  const amHost = Boolean(myId && activeJamData.hostAccountId === myId);
+  return `<div class="pcJamLiveCard">
+    <div class="pcJamLiveTop">
+      <div class="pcJamLiveTitle">${ic('jam')}<span>Youfy Jam · Live</span></div>
+      <span style="font-size:11.5px;font-weight:750;color:#b8f7cd">${parts.length || 1} Live</span>
+    </div>
+    <div class="pcJamLiveSub">Mit ${esc(whoTxt)} · Alle können Songs zur Warteschlange hinzufügen</div>
+    <div class="pcJamLiveBtns">
+      <button type="button" class="pcJamBtn acc" data-act="shareActiveJam">${ic('share')}<span>Link teilen</span></button>
+      <button type="button" class="pcJamBtn" data-act="leaveOrEndJam" data-jid="${esc(activeJamData.jamId)}">${amHost ? 'Jam beenden' : 'Verlassen'}</button>
+    </div>
+  </div>`;
+}
+
+function renderWaitingJamsHtml() {
+  const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const visible = jamItemsList.filter(entry => !(isJamActive() && entry.jamId === activeJamData.jamId));
+  if (!visible.length) return '';
+  return `<div class="pcWaitingJamsSec">
+    <div class="pcWaitingJamsHead">Wartende Jams</div>
+    ${visible.map(({ jamId, invite, jam }) => {
+      const amHost = (jam?.hostAccountId === myId) || (invite?.role === 'host');
+      const isLive = jam?.status === 'live';
+      const isGuestPending = invite?.role === 'guest' && invite?.status === 'pending';
+      const invited = Array.isArray(jam?.invitedAccountIds) ? jam.invitedAccountIds : [];
+      const accepted = Array.isArray(jam?.acceptedAccountIds) ? jam.acceptedAccountIds : [];
+      const allAccepted = amHost && !isLive && invited.length > 0 && invited.every(id => accepted.includes(id));
+      const title = amHost
+        ? `Jam mit ${invite?.toDisplayName || (jam?.participants || []).filter(p => p.accountId !== myId).map(p => p.displayName).join(', ') || 'Freunden'}`
+        : `Jam von ${jam?.hostDisplayName || invite?.fromDisplayName || 'Freund'}`;
+      let sub = 'Wartet auf Antwort …';
+      if (isLive) sub = 'Läuft gerade live';
+      else if (allAccepted) sub = 'Angenommen – bereit zum Starten!';
+      else if (isGuestPending) sub = 'Neue Jam-Anfrage';
+      else if (!amHost && invite?.status === 'accepted') sub = 'Wartet auf Host zum Starten …';
+      let btns = '';
+      if (amHost && !isLive) btns += `<button type="button" class="pcJamBtn acc" data-act="startWaitingJam" data-jid="${esc(jamId)}">Starten</button>`;
+      else if (isLive) btns += `<button type="button" class="pcJamBtn acc" data-act="openJamInvite" data-jid="${esc(jamId)}">Beitreten</button>`;
+      else if (isGuestPending) btns += `<button type="button" class="pcJamBtn acc" data-act="openJamInvite" data-jid="${esc(jamId)}">Antworten</button>`;
+      btns += `<button type="button" class="pcJamBtn icon" data-act="shareJam" data-jid="${esc(jamId)}" title="Link teilen" aria-label="Link teilen">${ic('share')}</button>`;
+      btns += `<button type="button" class="pcJamBtn icon" data-act="leaveOrEndJam" data-jid="${esc(jamId)}" title="Entfernen" aria-label="Entfernen">${ic('close')}</button>`;
+      return `<div class="pcWaitingJamRow${(allAccepted || isLive) ? ' ready' : ''}">
+        <div class="pcWaitingJamMeta"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+        <div class="pcWaitingJamBtns">${btns}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
 
 function renderRightPanel() {
   const rHead = document.querySelector('.pcRHead');
@@ -2766,6 +3132,8 @@ function renderRightPanel() {
     const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
     const selfLabel = window.YoufyFB?.getDeviceLabel?.() || 'Dieser Webbrowser';
     const remote = isConnectRemoteActive();
+    const jamLive = isJamActive();
+    const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
     const activeUid = remote ? connectState.activeDeviceId : selfUid;
     const activeLabel = remote ? (connectState.activeDeviceLabel || 'Anderes Gerät') : 'Dieser Webbrowser';
     const activeKind = remote ? (connectState.activeDeviceKind || guessDeviceKind(activeLabel)) : 'desktop';
@@ -2793,7 +3161,15 @@ function renderRightPanel() {
       </button>`);
     }
 
+    const jamCardHtml = jamLive
+      ? renderJamLiveCardHtml()
+      : `<button type="button" class="pcConnJamCard" data-act="startJamLink">
+          <span class="pcConnJamIc">${ic('jam')}</span>
+          <div class="pcLibMeta"><b>Jam per Link starten</b><span>Gemeinsam live hören &amp; Warteschlange teilen</span></div>
+        </button>`;
+
     box.innerHTML = `<div class="pcConnHeader"><h3>Connect</h3><button type="button" class="pcCircleBtn" data-act="closeRightConnect" title="Schließen" aria-label="Schließen">${ic('close')}</button></div>
+      ${jamCardHtml}
       <div class="pcConnActive">
         <div class="pcConnActiveTop">
           <span class="pcConnActiveIc">${ic(activeKind === 'mobile' ? 'smartphone' : 'laptop')}</span>
@@ -2813,10 +3189,17 @@ function renderRightPanel() {
   if (rightTab === 'now') {
     const t = uiCur();
     if (!t) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Wähle einen Song aus, um Cover, Songtext und Künstlerinfos zu sehen.</p>'; return; }
+    const trArr = lyrTranslated ? lyrTransCache.get(t.id) : null;
     const lyrHtml = db.settings.lyricsCard === false ? ''
-      : !curLyrics ? '<div class="pcLyrCard"><h4>Songtexte</h4><p style="font-size:13px;color:rgba(255,255,255,.78)">Werden geladen …</p></div>'
-      : curLyrics.lines?.length ? `<div class="pcLyrCard"><h4>Songtexte</h4><div class="pcLyrList">${curLyrics.lines.map((l, k) =>
-          `<button class="pcLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${esc(l.text)}</button>`).join('')}</div></div>`
+      : !curLyrics ? '<div class="pcLyrCard"><div class="pcLyrHead"><h4>Songtexte</h4></div><p style="font-size:13px;color:rgba(255,255,255,.78)">Werden geladen …</p></div>'
+      : curLyrics.lines?.length ? `<div class="pcLyrCard"><div class="pcLyrHead"><h4>Songtexte</h4><button type="button" class="pcLyrTransBtn${lyrTranslated ? ' on' : ''}${lyrTransLoading ? ' busy' : ''}" id="pcSideTransBtn" data-act="toggleLyricsTranslate">${ic('translate')}<span>${lyrTransLoading ? 'Übersetze …' : lyrTranslated ? 'Original' : 'Übersetzen'}</span></button></div><div class="pcLyrList">${curLyrics.lines.map((l, k) => {
+          const tr = trArr?.[k];
+          const showOrig = Boolean(tr && tr.toLowerCase() !== l.text.trim().toLowerCase());
+          const content = tr
+            ? `<span>${esc(tr)}</span>${showOrig ? `<span class="pcLyrOrig">${esc(l.text)}</span>` : ''}`
+            : esc(l.text);
+          return `<button class="pcLyrLine${k === lyrActiveIdx ? ' on' : ''}" ${curLyrics.synced ? `data-act="seekLyr" data-t="${l.t}"` : ''}>${content}</button>`;
+        }).join('')}</div></div>`
       : '';
     const ra = curRightArtist;
     const artistHtml = ra && db.settings.artistCard !== false ? `<div class="pcRArtistCard" data-act="openDetail" data-type="artist" data-id="${esc(ra.a.id)}">
@@ -2834,16 +3217,22 @@ function renderRightPanel() {
     refreshPcAnimatedCover();
   } else if (rightTab === 'queue') {
     const q = uiQueue(), p = uiPos(), curT = uiCur();
-    if (!q.length || !curT) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
+    const jamLiveCard = renderJamLiveCardHtml();
+    if (!q.length || !curT) { box.innerHTML = jamLiveCard + '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
     const row = (t, i, isCur) => `<button class="pcQRow${isCur ? ' playing' : ''}" data-act="playList" data-list="queue" data-i="${i}">
       ${imgTag(t.cover)}<div class="pcLibMeta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></button>`;
     lists.queue = q;
-    box.innerHTML = `<div class="pcQSec"><span>Läuft gerade</span>${isConnectRemoteActive() ? '' : '<button class="pcLink" data-act="clearQueue">Leeren</button>'}</div>${row(curT, p, true)}`
+    box.innerHTML = jamLiveCard + `<div class="pcQSec"><span>Läuft gerade</span>${(isConnectRemoteActive() || isJamActive()) ? '' : '<button class="pcLink" data-act="clearQueue">Leeren</button>'}</div>${row(curT, p, true)}`
       + (q.length > p + 1 ? `<div class="pcQSec" style="margin-top:14px"><span>Als Nächstes (${q.length - p - 1})</span></div>${q.slice(p + 1).map((t, i) => row(t, p + 1 + i, false)).join('')}` : '');
   } else {
     const self = getSelfFriendEntry();
     const others = friendsList.filter(f => !self.realAccountId || f.accountId !== self.realAccountId);
-    box.innerHTML = `<button class="pcFriendInviteBtn" data-act="inviteFriend">${ic('userPlus')}<span>Freunde einladen</span></button>`
+    box.innerHTML = `<div class="pcFriendBtnRow">
+        <button class="pcFriendInviteBtn" data-act="inviteFriend">${ic('userPlus')}<span>Freunde</span></button>
+        <button class="pcFriendInviteBtn jam" data-act="startJamLink">${ic('jam')}<span>Jam-Link</span></button>
+      </div>`
+      + renderJamLiveCardHtml()
+      + renderWaitingJamsHtml()
       + [self, ...others].map(f => {
         const act = f.activity;
         const rawName = act?.displayName || f.displayName || f.username || (f.isSelf ? 'Du' : 'Freund');
@@ -2854,13 +3243,16 @@ function renderRightPanel() {
         const ago = lastMs ? formatTimeAgo(lastMs) : '';
         const sub = f.isSelf && f.privateSession ? 'Private Session' : isLive ? `${t.title} · ${t.artist}` : t ? `${t.title}${ago ? ` · ${ago}` : ''}` : (ago ? `Zuletzt aktiv · ${ago}` : 'Gerade ruhig');
         if (t) reg(t);
-        return `<div class="pcFriendRow${isLive ? ' live' : ''}" role="button" tabindex="0" data-act="playFriend" data-fid="${esc(f.accountId)}">
-          <div class="pcFriendAv${isLive ? ' playing' : ''}" style="background:${friendColor(rawName)}">
-            <span>${esc((rawName.trim()[0] || '?').toUpperCase())}</span>
-            ${isLive ? '<span class="pcFriendDot"></span>' : ''}
-            ${t ? `<img class="pcFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer">` : ''}
+        return `<div class="pcFriendRow${isLive ? ' live' : ''}">
+          <div class="pcFriendMain" role="button" tabindex="0" data-act="playFriend" data-fid="${esc(f.accountId)}">
+            <div class="pcFriendAv${isLive ? ' playing' : ''}" style="background:${friendColor(rawName)}">
+              <span>${esc((rawName.trim()[0] || '?').toUpperCase())}</span>
+              ${isLive ? '<span class="pcFriendDot"></span>' : ''}
+              ${t ? `<img class="pcFriendCov" src="${esc(hqCover(t.cover, 128, true))}" alt="" referrerpolicy="no-referrer">` : ''}
+            </div>
+            <div class="pcFriendMeta"><b>${esc(label)}</b><span>${esc(sub)}</span></div>
           </div>
-          <div class="pcFriendMeta"><b>${esc(label)}</b><span>${esc(sub)}</span></div>
+          ${!f.isSelf ? `<button type="button" class="pcJamBtn" data-act="requestJamFriend" data-fid="${esc(f.accountId)}" title="Jam anfragen">${ic('jam')}<span>Jam</span></button>` : ''}
         </div>`;
       }).join('');
   }
@@ -2943,12 +3335,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' && uiCurDur()) {
     const tSec = Math.min(uiCurDur(), uiCurTime() + 5);
     if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
-    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); }
+    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); } }
   }
   else if (e.key === 'ArrowLeft' && uiCurDur()) {
     const tSec = Math.max(0, uiCurTime() - 5);
     if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
-    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); }
+    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); } }
   }
 });
 
@@ -3056,7 +3448,9 @@ const A = {
         sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
         return;
       }
-      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0);
+      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i;
+      if (!jamApplyingSync) jamSyncSuppressUntil = 0;
+      loadCurrent(0);
     }
     else if (n === 'search') play([lists.search[i]], 0, 'Suche');
     else play(lists[n], i, n === 'homeMix' ? pcHomeMixLabel : 'Youfy', srcForList(n));
@@ -3119,10 +3513,36 @@ const A = {
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
   },
-  clearQueue: () => { const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; showTrack(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
+  clearQueue: () => { if (isJamActive()) { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); return; } const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; showTrack(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
+  enqueueTrack: e => {
+    const t = items.get(e.dataset.id);
+    if (!t) return;
+    if (isConnectRemoteActive()) {
+      const q = uiQueue().slice();
+      const idx = uiPos();
+      q.splice(Math.min(q.length, idx + 1), 0, t);
+      connectState = { ...connectState, queue: q };
+      renderRightPanel();
+      sendRemoteCmd('playList', { queue: q, pos: idx, track: q[idx] || uiCur() });
+      toast('Zur Warteschlange hinzugefügt');
+      return;
+    }
+    if (!queue.length) {
+      play([t], 0, 'Youfy');
+    } else {
+      queue.splice(Math.min(queue.length, pos + 1), 0, t);
+      renderRightPanel();
+      savePlayback();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+      if (isJamActive()) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueAdd', true); }
+    }
+    toast(isJamActive() ? 'Zur Jam-Warteschlange hinzugefügt' : 'Zur Warteschlange hinzugefügt');
+  },
+  toggleLyricsTranslate: () => toggleLyricsTranslate(),
   clearCacheSet: () => {
-    cache.clear(); lyrCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
+    cache.clear(); lyrCache.clear(); lyrTransCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
     window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') paintPcCacheCard(); });
     toast('Zwischenspeicher geleert');
   },
@@ -3144,6 +3564,7 @@ const A = {
     }
     db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('repeat', true); }
   },
   toggleMute: () => {
     if (isConnectRemoteActive()) {
@@ -3172,6 +3593,17 @@ const A = {
     const t = f?.activity?.track;
     if (t) { reg(t); play([t], 0, f.displayName || 'Freunde'); }
   },
+  requestJamFriend: e => {
+    const fid = e.dataset.fid;
+    const f = friendsList.find(x => x.accountId === fid);
+    if (f) window.YoufyFB?.requestFriendJam?.(f);
+  },
+  startJamLink: () => window.YoufyFB?.createJamLink?.(),
+  startWaitingJam: e => { const jid = e.dataset.jid; if (jid) window.YoufyFB?.startWaitingJam?.(jid); },
+  shareJam: e => { const jid = e.dataset.jid; if (jid) window.YoufyFB?.shareJamLink?.(jid); },
+  shareActiveJam: () => { const jid = activeJamData?.jamId || window.YoufyFB?.getActiveJamId?.(); if (jid) window.YoufyFB?.shareJamLink?.(jid); },
+  leaveOrEndJam: e => { const jid = e.dataset.jid; if (jid) window.YoufyFB?.cancelOrLeaveJam?.(jid); },
+  openJamInvite: e => { const jid = e.dataset.jid; if (jid) window.YoufyFB?.openJamInviteLink?.(jid); },
   logout: () => window.YoufyFB?.logout?.()
 };
 
@@ -3193,20 +3625,27 @@ function buildShareUrl(type, id, data) {
   return base;
 }
 async function shareUrl(url) {
-  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
-  catch (_) { toast('Kopieren fehlgeschlagen'); }
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); return; }
+  catch (_) {}
+  try { if (navigator.share) { await navigator.share({ url }); return; } } catch (_) {}
+  toast('Kopieren fehlgeschlagen');
 }
 
 async function handleDeepLink() {
   const sp = new URLSearchParams(location.search);
-  let pendingFriend = '';
-  try { pendingFriend = sessionStorage.getItem('youfy.pendingFriendInvite') || ''; } catch (_) {}
+  let pendingFriend = '', pendingJam = '';
+  try {
+    pendingFriend = sessionStorage.getItem('youfy.pendingFriendInvite') || '';
+    pendingJam = sessionStorage.getItem('youfy.pendingJamInvite') || '';
+  } catch (_) {}
   const friendInv = sp.get('friend') || pendingFriend;
+  const jamInv = sp.get('jam') || pendingJam;
   const pl = sp.get('playlist'), ar = sp.get('artist'), ge = sp.get('genre'), songId = sp.get('song'), albumParam = sp.get('album');
-  if (!friendInv && !pl && !ar && !ge && !songId) return;
+  if (!friendInv && !jamInv && !pl && !ar && !ge && !songId) return;
   try { history.replaceState(null, '', location.pathname); } catch (_) {}
-  try { sessionStorage.removeItem('youfy.pendingFriendInvite'); } catch (_) {}
+  try { sessionStorage.removeItem('youfy.pendingFriendInvite'); sessionStorage.removeItem('youfy.pendingJamInvite'); } catch (_) {}
   if (friendInv) { window.YoufyFB?.openFriendInvite?.(friendInv); return; }
+  if (jamInv) { window.YoufyFB?.openJamInviteLink?.(jamInv); return; }
   if (ar) return pushNav({ view:'detail', type:'artist', id: ar });
   if (pl) return pushNav({ view:'detail', type:'playlist', id: pl });
   if (ge) return pushNav({ view:'detail', type:'genre', id: ge });
@@ -3227,8 +3666,11 @@ async function handleDeepLink() {
 }
 
 try {
-  const f = new URLSearchParams(location.search).get('friend');
+  const sp = new URLSearchParams(location.search);
+  const f = sp.get('friend');
+  const j = sp.get('jam');
   if (f) sessionStorage.setItem('youfy.pendingFriendInvite', f);
+  if (j) sessionStorage.setItem('youfy.pendingJamInvite', j);
 } catch (_) {}
 
 window.__youfyAppBridge = {
@@ -3251,6 +3693,43 @@ window.__youfyAppBridge = {
     db.recent = mergeById(db.recent, r.recent, 60);
     save(true); paintModes(); renderLibrary(); renderCurrentView(); renderFriendsUI();
     return { changedRemote: true };
+  },
+  shareLinkUrl: shareUrl,
+  getJamSeedState: getJamSeedSnapshot,
+  setJamList: (list, activeId) => {
+    jamItemsList = Array.isArray(list) ? list : [];
+    if (activeId) {
+      const hit = jamItemsList.find(x => x.jamId === activeId)?.jam;
+      if (hit && hit.status === 'live') activeJamData = hit;
+    } else if (activeJamData && activeJamData.jamId !== activeId) {
+      activeJamData = null;
+    }
+    renderFriendsUI();
+    if (rightTab === 'connect' || rightTab === 'queue') renderRightPanel();
+    paintConnectIndicators();
+  },
+  onJamSync: (data, myAccId, myUid, forceInitial = false) => {
+    syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial);
+  },
+  onJamEnded: (jamId, data) => {
+    if (activeJamData?.jamId !== jamId && !activeJamData) return;
+    const endedHost = data?.lastActorName || activeJamData?.hostDisplayName || '';
+    activeJamData = null;
+    jamApplyingSync = false;
+    clearTimeout(jamPublishTimer);
+    if (playSrc?.type === 'jam') playSrc = null;
+    showTrack();
+    renderFriendsUI();
+    if (rightTab === 'connect' || rightTab === 'queue') renderRightPanel();
+    if (data?.status === 'ended' && endedHost) toast(`${endedHost} hat den Jam beendet`);
+  },
+  resetJamState: () => {
+    clearTimeout(jamPublishTimer);
+    activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false;
+    if (playSrc?.type === 'jam') playSrc = null;
+    paintConnectIndicators();
+    renderFriendsUI();
+    if (rightTab === 'connect' || rightTab === 'queue') renderRightPanel();
   },
   setFriends: list => { friendsList = Array.isArray(list) ? list : []; renderFriendsUI(); },
   getActivityState: () => {
@@ -3285,7 +3764,7 @@ window.__youfyAppBridge = {
       ? data.updatedAt.toMillis()
       : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
     const fromOther = Boolean(data.activeDeviceId && connectMyUid && data.activeDeviceId !== connectMyUid);
-    if (fromOther && connectOwner) {
+    if (fromOther && connectOwner && !isJamActive()) {
       if (Date.now() - lastLocalClaimAt < 3500 && !data.playing) return;
       pauseLocalForRemote();
     }
@@ -3363,7 +3842,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, query, where, limit, onSnapshot, writeBatch,
+  collection, query, where, limit, onSnapshot, writeBatch, runTransaction,
   serverTimestamp, increment
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
@@ -3386,9 +3865,20 @@ let syncTimer = 0, activityTimer = 0, activityHeartbeatTimer = 0, lastActivitySi
 let cachedIdToken = '', lastSentOfflineAt = 0, uidMapKey = '';
 let unsubAccount = null, unsubRequests = null, unsubFriends = null;
 let unsubSessions = null, unsubConnectPlayback = null, unsubConnectCommand = null;
+let unsubJamInvites = null;
 let connectTimer = 0, connectHeartbeatTimer = 0, lastConnectSig = '', lastConnectAt = 0, sessionHeartbeatTimer = 0;
 const friendActivityUnsubs = new Map(), friendsDocMap = new Map(), friendActMap = new Map();
-let currentAlertReqId = null, pendingFriendReq = null;
+const jamInvitesMap = new Map(), jamDocUnsubs = new Map(), jamDocsMap = new Map();
+const dismissedJamInviteIds = new Set(), dismissedHostReadySigs = new Set(), manuallyLeftJams = new Set();
+let activeJamId = '';
+try { activeJamId = sessionStorage.getItem('youfy.activeJamId') || ''; } catch (_) {}
+let currentAlertReqId = null, pendingFriendReq = null, pendingJamInvite = null, pendingJamHost = null;
+
+async function ensureAnonUser() {
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
 
 onIdTokenChanged(auth, async (u) => {
   if (!u) { cachedIdToken = ''; return; }
@@ -3750,6 +4240,536 @@ async function refreshFriends() {
   pushFriendsToUI();
 }
 
+/* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
+function saveActiveJamId(id) {
+  activeJamId = id || '';
+  try {
+    if (activeJamId) sessionStorage.setItem('youfy.activeJamId', activeJamId);
+    else sessionStorage.removeItem('youfy.activeJamId');
+  } catch (_) {}
+}
+function getJamActorMeta(acc) {
+  return {
+    accountId: acc.accountId,
+    username: acc.username,
+    displayName: String((acc.displayName || '').trim() || acc.username).slice(0, 50)
+  };
+}
+function pushJamsToUI() {
+  const accId = currentAccount?.accountId || '';
+  const list = [];
+  const seen = new Set();
+  for (const [jamId, inv] of jamInvitesMap.entries()) {
+    const jDoc = jamDocsMap.get(jamId) || null;
+    if (jDoc?.status === 'ended') continue;
+    if (inv.role === 'guest' && inv.status === 'declined') continue;
+    seen.add(jamId);
+    list.push({ jamId, invite: inv, jam: jDoc });
+  }
+  if (activeJamId && !seen.has(activeJamId) && jamDocsMap.has(activeJamId)) {
+    const jDoc = jamDocsMap.get(activeJamId);
+    if (jDoc && jDoc.status !== 'ended') {
+      list.push({
+        jamId: activeJamId,
+        invite: {
+          jamId: activeJamId,
+          role: jDoc.hostAccountId === accId ? 'host' : 'guest',
+          status: jDoc.status,
+          fromAccountId: jDoc.hostAccountId,
+          fromDisplayName: jDoc.hostDisplayName,
+          toAccountId: accId,
+          toDisplayName: currentAccount?.displayName || ''
+        },
+        jam: jDoc
+      });
+    }
+  }
+  list.sort((a, b) => {
+    const al = (a.jam?.status === 'live' || a.jamId === activeJamId) ? 1 : 0;
+    const bl = (b.jam?.status === 'live' || b.jamId === activeJamId) ? 1 : 0;
+    if (al !== bl) return bl - al;
+    return actUpdatedMs(b.jam || b.invite) - actUpdatedMs(a.jam || a.invite);
+  });
+  window.__youfyAppBridge?.setJamList?.(list, activeJamId);
+}
+function showJamInviteModal(payload) {
+  pendingJamInvite = payload;
+  const name = payload.hostDisplayName || payload.hostUsername || 'Freund';
+  const av = $('jamInviteAv');
+  if (av) {
+    av.textContent = (name.trim()[0] || 'J').toUpperCase();
+    const colors = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#7048e8'];
+    let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    av.style.background = colors[h % colors.length];
+  }
+  if ($('jamInviteTitle')) $('jamInviteTitle').textContent = payload.isLink ? 'Youfy Jam per Link' : 'Jam-Anfrage';
+  if ($('jamInviteText')) {
+    $('jamInviteText').textContent = payload.isLive
+      ? `${name} hört gerade live in einem Youfy Jam. Möchtest du beitreten und gemeinsam steuern?`
+      : `${name} hat dich zu einer gemeinsamen Jam-Session angefragt. Möchtest du beitreten?`;
+  }
+  if ($('jamInviteAcceptBtn')) $('jamInviteAcceptBtn').disabled = false;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = false;
+}
+function maybeShowJamHostReadyModal(jamId, data) {
+  if (!currentAccount?.accountId || !data || data.status !== 'waiting') return;
+  if (data.hostAccountId !== currentAccount.accountId) return;
+  const invited = Array.isArray(data.invitedAccountIds) ? data.invitedAccountIds : [];
+  const accepted = Array.isArray(data.acceptedAccountIds) ? data.acceptedAccountIds : [];
+  if (!invited.length || !invited.every(id => accepted.includes(id))) return;
+  const sig = `${jamId}:${accepted.slice().sort().join(',')}`;
+  if (dismissedHostReadySigs.has(sig)) return;
+  if (!$('jamHostReadyModal').hidden && pendingJamHost?.sig === sig) return;
+  const names = (Array.isArray(data.participants) ? data.participants : [])
+    .filter(p => p?.accountId && p.accountId !== currentAccount.accountId)
+    .map(p => p.displayName || p.username || 'Dein Freund');
+  const nameTxt = names.length ? names.join(', ') : (jamInvitesMap.get(jamId)?.toDisplayName || 'Dein Freund');
+  pendingJamHost = { jamId, sig };
+  if ($('jamHostReadyAv')) $('jamHostReadyAv').textContent = (nameTxt.trim()[0] || 'J').toUpperCase();
+  if ($('jamHostReadyText')) {
+    $('jamHostReadyText').textContent = names.length > 1
+      ? `${nameTxt} haben deine Jam-Anfrage angenommen. Möchtest du jetzt starten?`
+      : `${nameTxt} hat deine Jam-Anfrage angenommen. Möchtest du den Jam jetzt starten?`;
+  }
+  if ($('jamHostStartBtn')) $('jamHostStartBtn').disabled = false;
+  if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = false;
+}
+function subscribeJamDoc(jamId) {
+  if (!jamId || jamDocUnsubs.has(jamId) || !auth.currentUser || !currentAccount?.accountId) return;
+  const unsub = onSnapshot(doc(fsDb, 'jams', jamId), (snap) => {
+    const accId = currentAccount?.accountId || '';
+    const uid = auth.currentUser?.uid || '';
+    if (!snap.exists()) {
+      jamDocsMap.delete(jamId);
+      if (activeJamId === jamId) {
+        saveActiveJamId('');
+        window.__youfyAppBridge?.onJamEnded?.(jamId);
+      }
+      if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+      if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+      pushJamsToUI();
+      return;
+    }
+    const raw = snap.data();
+    const updatedMs = raw.updatedAt?.toMillis
+      ? raw.updatedAt.toMillis()
+      : (typeof raw.updatedAt?.seconds === 'number' ? raw.updatedAt.seconds * 1000 : Date.now());
+    const data = { ...raw, updatedMs };
+    jamDocsMap.set(jamId, data);
+
+    if (data.status === 'ended') {
+      if (activeJamId === jamId) {
+        saveActiveJamId('');
+        window.__youfyAppBridge?.onJamEnded?.(jamId, data);
+      }
+      if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+      if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+      if (jamInvitesMap.has(jamId) && accId) {
+        deleteDoc(doc(fsDb, 'accounts', accId, 'jamInvites', jamId)).catch(() => {});
+      }
+      pushJamsToUI();
+      return;
+    }
+
+    if (data.status === 'waiting') maybeShowJamHostReadyModal(jamId, data);
+
+    const isParticipant = Array.isArray(data.participantIds) && data.participantIds.includes(accId);
+    if (data.status === 'live' && isParticipant) {
+      const inv = jamInvitesMap.get(jamId);
+      const canAutoEnter = activeJamId === jamId
+        || (!manuallyLeftJams.has(jamId) && (inv?.status === 'accepted' || (inv?.role === 'host' && data.hostAccountId === accId)));
+      if (canAutoEnter) {
+        if (activeJamId !== jamId) {
+          saveActiveJamId(jamId);
+          if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
+          if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
+        }
+        window.__youfyAppBridge?.onJamSync?.(data, accId, uid);
+      }
+    } else if (activeJamId === jamId && !isParticipant) {
+      saveActiveJamId('');
+      window.__youfyAppBridge?.onJamEnded?.(jamId, data);
+    }
+    pushJamsToUI();
+  }, () => {});
+  jamDocUnsubs.set(jamId, unsub);
+}
+function buildJamBaseFields(acc, seed, status, extra = {}) {
+  const uid = auth.currentUser?.uid || '';
+  const me = getJamActorMeta(acc);
+  const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+  const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+  const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
+  const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0));
+  return {
+    hostAccountId: acc.accountId,
+    hostUsername: acc.username,
+    hostDisplayName: me.displayName,
+    status,
+    inviteOpen: true,
+    invitedAccountIds: [],
+    acceptedAccountIds: [],
+    declinedAccountIds: [],
+    participantIds: [acc.accountId],
+    participants: [me],
+    playing: Boolean(status === 'live' && seed?.playing && track),
+    track,
+    queue: sliced.queue,
+    pos: sliced.pos,
+    positionSec: Math.round(posSec * 10) / 10,
+    durationSec: Math.round(dur * 10) / 10,
+    shuffle: !!seed?.shuffle,
+    repeat: ['off', 'all', 'one'].includes(seed?.repeat) ? seed.repeat : 'off',
+    lastActorAccountId: acc.accountId,
+    lastActorDeviceId: uid,
+    lastActorName: me.displayName.slice(0, 60),
+    lastAction: String(extra.lastAction || (status === 'live' ? 'start' : 'invite')).slice(0, 80),
+    ...extra
+  };
+}
+async function requestFriendJam(friend) {
+  if (!currentAccount?.accountId || !friend?.accountId) return toast('Bitte zuerst anmelden');
+  if (friend.accountId === currentAccount.accountId) return;
+  try {
+    await ensureAnonUser();
+    const okMap = await ensureUidMap(currentAccount.accountId);
+    if (!okMap) throw new Error('uidMap failed');
+    const acc = currentAccount;
+    const me = getJamActorMeta(acc);
+    const jamId = 'jam_' + randomHex(8);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const targetName = String(friend.displayName || friend.username || 'Freund').slice(0, 50);
+    const jamPayload = buildJamBaseFields(acc, seed, 'waiting', {
+      jamId,
+      invitedAccountIds: [friend.accountId],
+      acceptedAccountIds: [],
+      declinedAccountIds: [],
+      playing: false,
+      lastAction: 'invite'
+    });
+    const batch = writeBatch(fsDb);
+    batch.set(doc(fsDb, 'jams', jamId), { ...jamPayload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId), {
+      jamId, role: 'host', status: 'waiting',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: friend.accountId, toDisplayName: targetName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    batch.set(doc(fsDb, 'accounts', friend.accountId, 'jamInvites', jamId), {
+      jamId, role: 'guest', status: 'pending',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: friend.accountId, toDisplayName: targetName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    manuallyLeftJams.delete(jamId);
+    toast(`Jam-Anfrage an ${targetName} gesendet`);
+  } catch (_) {
+    toast('Jam-Anfrage konnte nicht gesendet werden');
+  }
+}
+async function createJamLink() {
+  if (!currentAccount?.accountId) return toast('Bitte zuerst anmelden');
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(currentAccount.accountId);
+    const acc = currentAccount;
+    const me = getJamActorMeta(acc);
+    const jamId = 'jam_' + randomHex(8);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const jamPayload = buildJamBaseFields(acc, seed, 'live', {
+      jamId,
+      invitedAccountIds: [],
+      acceptedAccountIds: [acc.accountId],
+      declinedAccountIds: [],
+      lastAction: 'startLink'
+    });
+    const batch = writeBatch(fsDb);
+    batch.set(doc(fsDb, 'jams', jamId), { ...jamPayload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId), {
+      jamId, role: 'host', status: 'live',
+      fromAccountId: acc.accountId, fromUsername: acc.username, fromDisplayName: me.displayName,
+      toAccountId: acc.accountId, toDisplayName: me.displayName,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    manuallyLeftJams.delete(jamId);
+    saveActiveJamId(jamId);
+    subscribeJamDoc(jamId);
+    const url = `${location.origin}/?jam=${encodeURIComponent(jamId)}`;
+    await window.__youfyAppBridge?.shareLinkUrl?.(url);
+  } catch (_) {
+    toast('Jam-Link konnte nicht erstellt werden');
+  }
+}
+async function shareJamLink(jamId) {
+  if (!jamId) return;
+  const url = `${location.origin}/?jam=${encodeURIComponent(jamId)}`;
+  await window.__youfyAppBridge?.shareLinkUrl?.(url);
+}
+async function openJamInviteLink(jamId) {
+  if (!jamId) return;
+  if (!currentAccount?.accountId) {
+    try { sessionStorage.setItem('youfy.pendingJamInvite', jamId); } catch (_) {}
+    return;
+  }
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(currentAccount.accountId);
+    const snap = await getDoc(doc(fsDb, 'jams', jamId));
+    if (!snap.exists() || snap.data().status === 'ended') {
+      toast('Dieser Jam wurde bereits beendet');
+      return;
+    }
+    const j = snap.data();
+    const accId = currentAccount.accountId;
+    if (j.hostAccountId === accId || (Array.isArray(j.participantIds) && j.participantIds.includes(accId))) {
+      manuallyLeftJams.delete(jamId);
+      subscribeJamDoc(jamId);
+      if (j.status === 'live') {
+        saveActiveJamId(jamId);
+        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, auth.currentUser?.uid || '', true);
+        toast('Du bist wieder im Jam');
+      } else {
+        toast('Dieser Jam wartet bereits unter „Wartende Jams“');
+      }
+      return;
+    }
+    showJamInviteModal({
+      jamId,
+      hostDisplayName: j.hostDisplayName || j.hostUsername || 'Freund',
+      hostUsername: j.hostUsername || '',
+      fromAccountId: j.hostAccountId,
+      isLive: j.status === 'live',
+      isLink: true
+    });
+  } catch (_) {
+    toast('Jam konnte nicht geladen werden');
+  }
+}
+async function respondJamInvite(jamId, accept) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    let finalJam = null;
+    await runTransaction(fsDb, async (tx) => {
+      const jRef = doc(fsDb, 'jams', jamId);
+      const jSnap = await tx.get(jRef);
+      if (!jSnap.exists() || jSnap.data().status === 'ended') throw new Error('ended');
+      const d = jSnap.data();
+      const accepted = new Set(Array.isArray(d.acceptedAccountIds) ? d.acceptedAccountIds : []);
+      const declined = new Set(Array.isArray(d.declinedAccountIds) ? d.declinedAccountIds : []);
+      const partIds = new Set(Array.isArray(d.participantIds) ? d.participantIds : []);
+      let parts = Array.isArray(d.participants) ? d.participants.filter(p => p?.accountId !== acc.accountId) : [];
+      if (accept) {
+        accepted.add(acc.accountId);
+        declined.delete(acc.accountId);
+        partIds.add(acc.accountId);
+        parts.push(me);
+      } else {
+        accepted.delete(acc.accountId);
+        declined.add(acc.accountId);
+        partIds.delete(acc.accountId);
+      }
+      const nextPatch = {
+        acceptedAccountIds: [...accepted].slice(0, 20),
+        declinedAccountIds: [...declined].slice(0, 20),
+        participantIds: [...partIds].slice(0, 20),
+        participants: parts.slice(0, 20),
+        lastActorAccountId: acc.accountId,
+        lastActorDeviceId: auth.currentUser?.uid || '',
+        lastActorName: me.displayName.slice(0, 60),
+        lastAction: accept ? 'join' : 'decline',
+        updatedAt: serverTimestamp()
+      };
+      tx.update(jRef, nextPatch);
+      finalJam = { ...d, ...nextPatch };
+    });
+
+    const invRef = doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId);
+    const invSnap = await getDoc(invRef);
+    const targetStatus = accept ? (finalJam?.status === 'live' ? 'live' : 'accepted') : 'declined';
+    if (invSnap.exists()) {
+      await updateDoc(invRef, { status: targetStatus, updatedAt: serverTimestamp() });
+    } else if (finalJam) {
+      await setDoc(invRef, {
+        jamId,
+        role: finalJam.hostAccountId === acc.accountId ? 'host' : 'guest',
+        status: targetStatus,
+        fromAccountId: finalJam.hostAccountId,
+        fromUsername: finalJam.hostUsername,
+        fromDisplayName: finalJam.hostDisplayName,
+        toAccountId: acc.accountId,
+        toDisplayName: me.displayName,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    if (accept && finalJam) {
+      manuallyLeftJams.delete(jamId);
+      subscribeJamDoc(jamId);
+      if (finalJam.status === 'live') {
+        saveActiveJamId(jamId);
+        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, auth.currentUser?.uid || '');
+        toast(`Du hörst jetzt mit ${finalJam.hostDisplayName}`);
+      } else {
+        toast('Beigetreten – zu finden unter „Wartende Jams“');
+      }
+    } else {
+      toast('Jam-Anfrage abgelehnt');
+    }
+  } catch (err) {
+    if (err?.message === 'ended') {
+      toast('Dieser Jam wurde bereits beendet');
+      try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId)); } catch (_) {}
+    } else {
+      toast('Jam-Antwort fehlgeschlagen');
+    }
+  }
+}
+async function startWaitingJam(jamId) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser?.uid || '';
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    const seed = window.__youfyAppBridge?.getJamSeedState?.() || {};
+    const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+    const seedTrack = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+    let startedDoc = null;
+    await runTransaction(fsDb, async (tx) => {
+      const jRef = doc(fsDb, 'jams', jamId);
+      const jSnap = await tx.get(jRef);
+      if (!jSnap.exists() || jSnap.data().status === 'ended') throw new Error('ended');
+      const d = jSnap.data();
+      const useSeed = Boolean(seedTrack && (seed?.playing || !d.track));
+      const track = useSeed ? seedTrack : (d.track || null);
+      const q = useSeed ? sliced.queue : (d.queue || []);
+      const p = useSeed ? sliced.pos : (d.pos || 0);
+      const dur = useSeed ? Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0)) : (d.durationSec || 0);
+      const posSec = useSeed ? Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0)) : (d.positionSec || 0);
+      const patch = {
+        status: 'live',
+        playing: Boolean(track),
+        track,
+        queue: q,
+        pos: p,
+        positionSec: Math.round(posSec * 10) / 10,
+        durationSec: Math.round(dur * 10) / 10,
+        shuffle: Boolean(useSeed ? seed?.shuffle : d.shuffle),
+        repeat: ['off', 'all', 'one'].includes(useSeed ? seed?.repeat : d.repeat) ? (useSeed ? seed.repeat : d.repeat) : 'off',
+        lastActorAccountId: acc.accountId,
+        lastActorDeviceId: uid,
+        lastActorName: me.displayName.slice(0, 60),
+        lastAction: 'start',
+        updatedAt: serverTimestamp()
+      };
+      tx.update(jRef, patch);
+      startedDoc = { ...d, ...patch };
+    });
+    const invRef = doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId);
+    updateDoc(invRef, { status: 'live', updatedAt: serverTimestamp() }).catch(() => {});
+    if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
+    pendingJamHost = null;
+    manuallyLeftJams.delete(jamId);
+    saveActiveJamId(jamId);
+    subscribeJamDoc(jamId);
+    if (startedDoc) {
+      window.__youfyAppBridge?.onJamSync?.({ ...startedDoc, updatedMs: Date.now() }, acc.accountId, uid);
+    }
+    toast('Youfy Jam gestartet!');
+  } catch (_) {
+    toast('Jam konnte nicht gestartet werden');
+  }
+}
+async function cancelOrLeaveJam(jamId) {
+  if (!jamId || !currentAccount?.accountId) return;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser?.uid || '';
+  manuallyLeftJams.add(jamId);
+  if (activeJamId === jamId) {
+    saveActiveJamId('');
+    window.__youfyAppBridge?.onJamEnded?.(jamId);
+  }
+  const jDoc = jamDocsMap.get(jamId);
+  const invDoc = jamInvitesMap.get(jamId);
+  const isHost = (jDoc?.hostAccountId === acc.accountId) || (invDoc?.role === 'host');
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    if (isHost) {
+      try {
+        await updateDoc(doc(fsDb, 'jams', jamId), {
+          status: 'ended', playing: false,
+          lastActorAccountId: acc.accountId, lastActorDeviceId: uid,
+          lastActorName: me.displayName.slice(0, 60), lastAction: 'end',
+          updatedAt: serverTimestamp()
+        });
+      } catch (_) {}
+      if (invDoc?.toAccountId && invDoc.toAccountId !== acc.accountId) {
+        try { await deleteDoc(doc(fsDb, 'accounts', invDoc.toAccountId, 'jamInvites', jamId)); } catch (_) {}
+      }
+      toast('Jam beendet');
+    } else {
+      try {
+        await runTransaction(fsDb, async (tx) => {
+          const jRef = doc(fsDb, 'jams', jamId);
+          const s = await tx.get(jRef);
+          if (!s.exists()) return;
+          const d = s.data();
+          tx.update(jRef, {
+            acceptedAccountIds: (d.acceptedAccountIds || []).filter(x => x !== acc.accountId),
+            participantIds: (d.participantIds || []).filter(x => x !== acc.accountId),
+            participants: (d.participants || []).filter(p => p?.accountId !== acc.accountId),
+            lastActorAccountId: acc.accountId, lastActorDeviceId: uid,
+            lastActorName: me.displayName.slice(0, 60), lastAction: 'leave',
+            updatedAt: serverTimestamp()
+          });
+        });
+      } catch (_) {}
+      toast('Jam verlassen');
+    }
+    try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'jamInvites', jamId)); } catch (_) {}
+  } catch (_) {}
+  pushJamsToUI();
+}
+async function publishJamState(seed, actionLabel = 'sync') {
+  if (!activeJamId || !currentAccount?.accountId || !auth.currentUser) return false;
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  const me = getJamActorMeta(acc);
+  const uid = auth.currentUser.uid;
+  const sliced = windowSliceQueue(seed?.queue, seed?.pos);
+  const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
+  const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
+  const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(seed?.positionSec) || 0));
+  try {
+    await updateDoc(doc(fsDb, 'jams', jamId), {
+      playing: Boolean(seed?.playing && track),
+      track,
+      queue: sliced.queue,
+      pos: sliced.pos,
+      positionSec: Math.round(posSec * 10) / 10,
+      durationSec: Math.round(dur * 10) / 10,
+      shuffle: !!seed?.shuffle,
+      repeat: ['off', 'all', 'one'].includes(seed?.repeat) ? seed.repeat : 'off',
+      lastActorAccountId: acc.accountId,
+      lastActorDeviceId: uid,
+      lastActorName: me.displayName.slice(0, 60),
+      lastAction: String(actionLabel || 'sync').slice(0, 80),
+      updatedAt: serverTimestamp()
+    });
+    return true;
+  } catch (_) { return false; }
+}
+
 function stopListeners() {
   if (unsubAccount) { unsubAccount(); unsubAccount = null; }
   if (unsubRequests) { unsubRequests(); unsubRequests = null; }
@@ -3757,10 +4777,13 @@ function stopListeners() {
   if (unsubSessions) { unsubSessions(); unsubSessions = null; }
   if (unsubConnectPlayback) { unsubConnectPlayback(); unsubConnectPlayback = null; }
   if (unsubConnectCommand) { unsubConnectCommand(); unsubConnectCommand = null; }
+  if (unsubJamInvites) { unsubJamInvites(); unsubJamInvites = null; }
   clearInterval(sessionHeartbeatTimer); sessionHeartbeatTimer = 0;
   clearTimeout(connectTimer); clearTimeout(connectHeartbeatTimer);
   for (const u of friendActivityUnsubs.values()) try { u(); } catch (_) {}
   friendActivityUnsubs.clear(); friendsDocMap.clear(); friendActMap.clear();
+  for (const u of jamDocUnsubs.values()) try { u(); } catch (_) {}
+  jamDocUnsubs.clear(); jamInvitesMap.clear(); jamDocsMap.clear();
 }
 
 async function attachAccountListeners(acc) {
@@ -3813,6 +4836,44 @@ async function attachAccountListeners(acc) {
     const myUid = auth.currentUser?.uid || '';
     window.__youfyAppBridge.onConnectCommand?.(snap.exists() ? snap.data() : null, myUid);
   }, () => {});
+  unsubJamInvites = onSnapshot(collection(fsDb, 'accounts', acc.accountId, 'jamInvites'), snap => {
+    const nextIds = new Set();
+    let pendingGuest = null;
+    for (const d of snap.docs) {
+      const inv = d.data() || {};
+      nextIds.add(d.id);
+      jamInvitesMap.set(d.id, inv);
+      subscribeJamDoc(d.id);
+      if (inv.role === 'guest' && inv.status === 'pending' && !dismissedJamInviteIds.has(d.id) && !pendingGuest) {
+        pendingGuest = inv;
+      }
+    }
+    for (const oldId of Array.from(jamInvitesMap.keys())) {
+      if (!nextIds.has(oldId)) {
+        jamInvitesMap.delete(oldId);
+        if (activeJamId !== oldId) {
+          try { jamDocUnsubs.get(oldId)?.(); } catch (_) {}
+          jamDocUnsubs.delete(oldId);
+          jamDocsMap.delete(oldId);
+        }
+      }
+    }
+    if (pendingGuest && $('jamInviteModal')?.hidden) {
+      const j = jamDocsMap.get(pendingGuest.jamId);
+      if (!j || j.status !== 'ended') {
+        showJamInviteModal({
+          jamId: pendingGuest.jamId,
+          hostDisplayName: pendingGuest.fromDisplayName,
+          hostUsername: pendingGuest.fromUsername,
+          fromAccountId: pendingGuest.fromAccountId,
+          isLive: j?.status === 'live',
+          isLink: false
+        });
+      }
+    }
+    pushJamsToUI();
+  }, () => {});
+  if (activeJamId) subscribeJamDoc(activeJamId);
 
   publishActivity(true);
   const connSt = window.__youfyAppBridge.getConnectState?.();
@@ -3876,10 +4937,29 @@ window.YoufyFB = {
       $('friendReqModal').hidden = false;
     } catch (_) {}
   },
+  requestFriendJam,
+  createJamLink,
+  openJamInviteLink,
+  respondJamInvite,
+  startWaitingJam,
+  cancelOrLeaveJam,
+  shareJamLink,
+  publishJamState,
+  getActiveJamId: () => activeJamId,
   logout: async () => {
     const acc = currentAccount;
     stopListeners();
-    saveLocalAccount(null); appEntered = false;
+    saveLocalAccount(null);
+    saveActiveJamId('');
+    pendingJamInvite = null;
+    pendingJamHost = null;
+    dismissedJamInviteIds.clear();
+    dismissedHostReadySigs.clear();
+    manuallyLeftJams.clear();
+    if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+    if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
+    window.__youfyAppBridge?.resetJamState?.();
+    appEntered = false;
     if (acc && auth.currentUser) {
       try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'sessions', auth.currentUser.uid)); } catch (_) {}
     }
@@ -3898,6 +4978,39 @@ $('friendReqAcceptBtn').onclick = async () => {
   toast(`${inv.fromDisplayName} als Freund hinzugefügt!`);
 };
 $('friendReqDeclineBtn').onclick = () => { $('friendReqModal').hidden = true; pendingFriendReq = null; };
+$('jamInviteDeclineBtn')?.addEventListener('click', async () => {
+  const inv = pendingJamInvite;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+  pendingJamInvite = null;
+  if (!inv?.jamId) return;
+  dismissedJamInviteIds.add(inv.jamId);
+  await respondJamInvite(inv.jamId, false);
+});
+$('jamInviteAcceptBtn')?.addEventListener('click', async () => {
+  const inv = pendingJamInvite;
+  if (!inv?.jamId) return;
+  const btn = $('jamInviteAcceptBtn');
+  if (btn) btn.disabled = true;
+  if ($('jamInviteModal')) $('jamInviteModal').hidden = true;
+  pendingJamInvite = null;
+  dismissedJamInviteIds.add(inv.jamId);
+  await respondJamInvite(inv.jamId, true);
+  if (btn) btn.disabled = false;
+});
+$('jamHostLaterBtn')?.addEventListener('click', () => {
+  if (pendingJamHost?.sig) dismissedHostReadySigs.add(pendingJamHost.sig);
+  if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
+  pendingJamHost = null;
+  toast('Jam unter „Wartende Jams“ in Freunde gespeichert');
+});
+$('jamHostStartBtn')?.addEventListener('click', async () => {
+  const info = pendingJamHost;
+  if (!info?.jamId) return;
+  const btn = $('jamHostStartBtn');
+  if (btn) btn.disabled = true;
+  await startWaitingJam(info.jamId);
+  if (btn) btn.disabled = false;
+});
 
 $('toLoginBtn').onclick = () => showAuthView('authLoginUserView');
 $('toRegBtn').onclick = () => showAuthView('authRegisterView');
