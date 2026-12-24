@@ -249,6 +249,96 @@ img{display:block;object-fit:cover;background:#1e1e24}
   .pcFullLyrPanel{width:min(460px,100%);max-height:24vh}
 }
 
+/* Jam Fullscreen Chat Dock (PC) */
+.pcFullStage{position:relative}
+#pcFull.jam-live .pcFullStage{padding-bottom:84px}
+#pcFull.jam-live .pcFullMediaWrap{width:min(45vh,410px)}
+#pcFull.jam-live .pcFullLyrPanel{max-height:min(45vh,410px)}
+.pcJamChatDock{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:28px 0 8px;pointer-events:none}
+.pcJamChatDock[hidden]{display:none!important}
+.pcJamChatDock::before{content:"";position:absolute;left:-36px;right:-36px;bottom:-6px;height:152px;
+  background:linear-gradient(to top,rgba(10,10,14,.92) 0%,rgba(10,10,14,.7) 44%,rgba(10,10,14,.28) 76%,transparent 100%);
+  pointer-events:none;z-index:0;transition:height .38s cubic-bezier(.22,1,.36,1),opacity .28s ease}
+.pcJamChatDock.has-feed::before{height:218px}
+.pcJamChatDock.expanded::before{height:370px}
+.pcJamChatInner{position:relative;z-index:1;max-width:560px;margin:0 auto;display:flex;flex-direction:column;pointer-events:none}
+
+.pcJamChatMsgsWrap{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(10px);margin-bottom:0;pointer-events:none;
+  transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),opacity .26s ease,transform .36s cubic-bezier(.22,1,.36,1),margin-bottom .36s cubic-bezier(.22,1,.36,1)}
+.pcJamChatDock.has-feed .pcJamChatMsgsWrap{grid-template-rows:1fr;opacity:1;transform:none;margin-bottom:8px;pointer-events:auto}
+.pcJamChatMsgsClip{min-height:0;overflow:hidden}
+.pcJamChatFeedBox{background:linear-gradient(to top,rgba(20,20,27,.84) 0%,rgba(20,20,27,.62) 78%,rgba(20,20,27,.34) 100%);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.11);border-radius:16px;overflow:hidden;
+  box-shadow:0 12px 34px rgba(0,0,0,.44);transition:background .28s ease,border-color .28s ease}
+.pcJamChatDock.expanded .pcJamChatFeedBox{background:rgba(16,16,22,.92);border-color:rgba(255,255,255,.16)}
+
+.pcJamChatHistoryWrap{display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .34s cubic-bezier(.22,1,.36,1),opacity .24s ease}
+.pcJamChatDock.expanded.has-msgs .pcJamChatHistoryWrap{grid-template-rows:1fr;opacity:1}
+.pcJamChatHistoryClip{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.pcJamChatHistoryHead{display:flex;align-items:center;justify-content:space-between;padding:10px 15px 7px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
+.pcJamChatHistoryHead span:first-child{font-size:12px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:var(--acc)}
+.pcJamChatHeadHint{font-size:11.5px;font-weight:650;color:rgba(255,255,255,.6)}
+.pcJamChatHistoryList{max-height:min(250px,34vh);overflow-y:auto;padding:8px 14px 6px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 95%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 95%,transparent 100%)}
+
+.pcJamChatLatestWrap{display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .32s cubic-bezier(.22,1,.36,1),opacity .22s ease}
+.pcJamChatDock.has-msgs:not(.expanded) .pcJamChatLatestWrap{grid-template-rows:1fr;opacity:1}
+.pcJamChatLatestClip{min-height:0;overflow:hidden}
+.pcJamChatLatestRow{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;text-align:left;cursor:pointer;transition:background .15s}
+.pcJamChatLatestRow:hover{background:rgba(255,255,255,.06)}
+.pcJamChatLatestMain{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcJamChatLatestHint{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.48);flex:none}
+
+.jamChatMsg{display:flex;align-items:baseline;gap:7px;font-size:13.5px;line-height:1.4;word-break:break-word;animation:pcJamMsgIn .24s cubic-bezier(.22,1,.36,1)}
+@keyframes pcJamMsgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.jamChatUser{font-weight:800;color:var(--acc);flex:none}
+.jamChatUser.self{color:#fff}
+.jamChatText{color:rgba(255,255,255,.92);min-width:0}
+.pcJamChatLatestMain .jamChatText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jamChatSoundTag{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:99px;background:rgba(30,215,96,.16);border:1px solid rgba(30,215,96,.34);color:#d7ffe5;font-size:12px;font-weight:750}
+
+.pcJamChatTypingWrap{display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .26s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.pcJamChatDock.has-typing .pcJamChatTypingWrap{grid-template-rows:1fr;opacity:1}
+.pcJamChatTypingClip{min-height:0;overflow:hidden}
+.pcJamChatTypingRow{display:flex;align-items:center;gap:8px;padding:6px 14px 8px;font-size:12px;font-weight:650;color:rgba(255,255,255,.74)}
+.jamTypingDots{display:inline-flex;align-items:center;gap:3px}
+.jamTypingDots i{width:4px;height:4px;border-radius:50%;background:var(--acc);display:block;animation:pcJamTypBounce 1.1s infinite ease-in-out}
+.jamTypingDots i:nth-child(2){animation-delay:.16s}
+.jamTypingDots i:nth-child(3){animation-delay:.32s}
+@keyframes pcJamTypBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
+
+.pcJamChatSoundsWrap{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(6px);margin-bottom:0;pointer-events:none;
+  transition:grid-template-rows .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1),margin-bottom .28s cubic-bezier(.22,1,.36,1)}
+.pcJamChatDock.sounds-open .pcJamChatSoundsWrap{grid-template-rows:1fr;opacity:1;transform:none;margin-bottom:8px;pointer-events:auto}
+.pcJamChatSoundsClip{min-height:0;overflow:hidden}
+.pcJamChatSoundsRow{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:2px 0}
+.jamSoundBtn{display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 12px;border-radius:99px;
+  background:rgba(26,26,34,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.12);color:#fff;font-size:12.5px;font-weight:750;
+  transition:transform .14s,background .15s,border-color .15s}
+.jamSoundBtn:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24)}
+.jamSoundBtn:active,.jamSoundBtn.pop{transform:scale(.93);background:rgba(30,215,96,.24);border-color:rgba(30,215,96,.55)}
+
+.pcJamChatInputRow{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 8px;border-radius:99px;
+  background:rgba(24,24,32,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:auto;
+  transition:border-color .2s,background .2s}
+.pcJamChatInputRow:focus-within{border-color:rgba(30,215,96,.58);background:rgba(24,24,32,.92)}
+.pcJamChatInputRow input{flex:1;min-width:0;height:100%;font-size:14px;color:#fff}
+.pcJamChatInputRow input::placeholder{color:rgba(255,255,255,.52)}
+.pcJamChatSoundToggle,.pcJamChatSendBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;transition:transform .14s,background .15s,color .15s}
+.pcJamChatSoundToggle{color:rgba(255,255,255,.78)}
+.pcJamChatSoundToggle:hover{background:rgba(255,255,255,.1);color:#fff}
+.pcJamChatDock.sounds-open .pcJamChatSoundToggle{background:rgba(30,215,96,.18);color:var(--acc)}
+.pcJamChatSoundToggle svg,.pcJamChatSendBtn svg{width:17px;height:17px}
+.pcJamChatSendBtn{background:var(--acc);color:#000}
+.pcJamChatSendBtn:hover{filter:brightness(1.06)}
+.pcJamChatSendBtn[hidden]{display:none!important}
+
 /* Right Panel: Friends & Youfy Jam */
 .pcFriendBtnRow{display:flex;gap:8px;margin-bottom:12px}
 .pcFriendInviteBtn{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:99px;background:#222229;color:#fff;font-size:12.5px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
@@ -608,6 +698,51 @@ img{display:block;object-fit:cover;background:#1e1e24}
       </div>
       <div class="pcFullLyrList" id="pcFullLyrList"></div>
     </div>
+    <div id="pcJamChat" class="pcJamChatDock" hidden>
+      <div class="pcJamChatInner">
+        <div class="pcJamChatMsgsWrap" id="pcJamChatMsgsWrap">
+          <div class="pcJamChatMsgsClip">
+            <div class="pcJamChatFeedBox" id="pcJamChatFeedBox">
+              <div class="pcJamChatHistoryWrap" id="pcJamChatHistoryWrap">
+                <div class="pcJamChatHistoryClip">
+                  <div class="pcJamChatHistoryHead" id="pcJamChatCollapseBtn" role="button" tabindex="0">
+                    <span>Jam-Chat</span>
+                    <span class="pcJamChatHeadHint">Einklappen</span>
+                  </div>
+                  <div class="pcJamChatHistoryList" id="pcJamChatHistoryList"></div>
+                </div>
+              </div>
+              <div class="pcJamChatLatestWrap" id="pcJamChatLatestWrap">
+                <div class="pcJamChatLatestClip">
+                  <button type="button" class="pcJamChatLatestRow" id="pcJamChatLatestRow" aria-label="Ganzen Chat anzeigen"></button>
+                </div>
+              </div>
+              <div class="pcJamChatTypingWrap" id="pcJamChatTypingWrap">
+                <div class="pcJamChatTypingClip">
+                  <div class="pcJamChatTypingRow" id="pcJamChatTypingRow"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pcJamChatSoundsWrap" id="pcJamChatSoundsWrap">
+          <div class="pcJamChatSoundsClip">
+            <div class="pcJamChatSoundsRow" id="pcJamChatSoundsRow">
+              <button type="button" class="jamSoundBtn" data-pc-jam-sound="boo"><span>👎</span><span>Buhhh</span></button>
+              <button type="button" class="jamSoundBtn" data-pc-jam-sound="like"><span>❤️</span><span>Like</span></button>
+              <button type="button" class="jamSoundBtn" data-pc-jam-sound="clap"><span>👏</span><span>Applaus</span></button>
+              <button type="button" class="jamSoundBtn" data-pc-jam-sound="fire"><span>🔥</span><span>Feuer</span></button>
+              <button type="button" class="jamSoundBtn" data-pc-jam-sound="laugh"><span>😂</span><span>Haha</span></button>
+            </div>
+          </div>
+        </div>
+        <form class="pcJamChatInputRow" id="pcJamChatForm" autocomplete="off">
+          <button type="button" class="pcJamChatSoundToggle" id="pcJamChatSoundToggle" aria-label="Sounds ein-/ausblenden" title="Sounds"></button>
+          <input id="pcJamChatInput" type="text" maxlength="300" placeholder="Schreib was..." aria-label="Nachricht im Jam-Chat schreiben">
+          <button type="submit" class="pcJamChatSendBtn" id="pcJamChatSendBtn" aria-label="Nachricht senden" hidden></button>
+        </form>
+      </div>
+    </div>
   </div>
   <div class="pcFullDock">
     <div class="pcFullMetaRow">
@@ -841,7 +976,9 @@ const P = {
   smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
   speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>',
   translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
-  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>'
+  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>',
+  speaker:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
+  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -940,7 +1077,7 @@ async function api(params) {
 /* Playback & Queue */
 let queue = [], unshuffled = null, pos = 0, playSrc = null;
 let wantPlay = false, userPaused = false, loadedId = null, yt = null, ytStarted = false;
-let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seeking = false, fails = 0, triedAlt = false, radioBusy = false;
+let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seekHoldSec = 0, seekHoldUntil = 0, lastExplicitZeroSeekAt = 0, seeking = false, fails = 0, triedAlt = false, radioBusy = false;
 let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
 const localAudioEl = $('localAudio');
 let pcVol = (() => {
@@ -969,6 +1106,43 @@ const isJamHost = () => {
   const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
   return Boolean(isJamActive() && myId && activeJamData.hostAccountId === myId);
 };
+function markSeekHold(sec, ms = 2600) {
+  const s = Math.max(0, Number(sec) || 0);
+  if (s > 0) {
+    seekHoldSec = s;
+    seekHoldUntil = Date.now() + ms;
+  } else {
+    seekHoldSec = 0;
+    seekHoldUntil = 0;
+  }
+}
+function getAuthoritativePositionSec() {
+  const t = cur();
+  if (!t) return 0;
+  if (loadedId !== t.id) return Math.max(0, pendingSeek || 0);
+  const raw = Math.max(0, Number(getCurTime()) || 0);
+  if (resumeSeek > 0 && (raw < 0.8 || trackLoading || Math.abs(raw - resumeSeek) > 1.8)) {
+    return resumeSeek;
+  }
+  if (pendingSeek > 0 && (!wantPlay || userPaused) && (raw < 0.8 || Math.abs(raw - pendingSeek) > 1.8)) {
+    return pendingSeek;
+  }
+  if (seekHoldUntil > Date.now() && seekHoldSec > 0 && (raw < 0.8 || Math.abs(raw - seekHoldSec) > 1.8)) {
+    return seekHoldSec;
+  }
+  if (raw < 0.5 && isJamActive() && activeJamData?.track?.id === t.id && Date.now() - lastExplicitZeroSeekAt > 3000) {
+    const ytSt = activeEngine === 'yt' ? yt?.getPlayerState?.() : null;
+    const notStarted = activeEngine === 'yt' ? (!yt || ytSt === -1 || ytSt === 5 || ytSt === 3) : (!localAudioEl?.src || localAudioEl.readyState < 2);
+    if (notStarted) {
+      const base = Math.max(0, Number(activeJamData.positionSec) || 0);
+      const elapsed = activeJamData.playing && activeJamData.updatedMs ? Math.max(0, (Date.now() - activeJamData.updatedMs) / 1000) : 0;
+      const dur = Math.max(0, Number(activeJamData.durationSec) || getCurDur() || 0);
+      const est = dur > 0 ? Math.min(Math.max(0, dur - 0.5), base + elapsed) : (base + elapsed);
+      if (est > 0.5) return est;
+    }
+  }
+  return raw;
+}
 function getJamSeedSnapshot() {
   const t = cur();
   return {
@@ -976,7 +1150,7 @@ function getJamSeedSnapshot() {
     track: t,
     queue,
     pos,
-    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    positionSec: getAuthoritativePositionSec(),
     durationSec: getCurDur() || restoredDur || 0,
     shuffle: db.shuffle,
     repeat: db.repeat
@@ -1052,7 +1226,7 @@ function uiCurDur() {
   return getCurDur() || restoredDur || 0;
 }
 function uiCurTime() {
-  if (!isConnectRemoteActive()) return loadedId === cur()?.id ? getCurTime() : (pendingSeek || 0);
+  if (!isConnectRemoteActive()) return getAuthoritativePositionSec();
   if (Date.now() < remoteOptimisticPosUntil && remoteOptimisticPos !== null) return remoteOptimisticPos;
   const base = Math.max(0, Number(connectState?.positionSec) || 0);
   const playingNow = Boolean(connectState?.playing);
@@ -1078,7 +1252,7 @@ function getConnectSnapshotPayload() {
     track: t,
     queue,
     pos,
-    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    positionSec: getAuthoritativePositionSec(),
     durationSec: getCurDur() || restoredDur || 0,
     volume: pcMuted ? 0 : pcVol,
     shuffle: db.shuffle,
@@ -1163,15 +1337,22 @@ if (localAudioEl) {
   localAudioEl.addEventListener('playing', () => {
     if (activeEngine !== 'local') return;
     fails = 0; trackLoading = false; wantPlay = true; userPaused = false;
+    let hadResumeSeek = false;
     if (resumeSeek > 0) {
+      hadResumeSeek = true;
       const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
-      try { if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) localAudioEl.currentTime = s; } catch (_) {}
+      try {
+        if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) {
+          markSeekHold(s);
+          localAudioEl.currentTime = s;
+        }
+      } catch (_) {}
     } else {
       restoredDur = 0;
     }
     setPlaying(); savePlayback();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
-    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
+    if (isJamActive() && isJamHost() && !jamApplyingSync && !hadResumeSeek && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
       publishJamAfterAction('sync', false);
     }
   });
@@ -1204,7 +1385,7 @@ if (localAudioEl) {
 function savePlayback(posOverride, durOverride) {
   if (!queue.length || !cur()) return;
   try {
-    const p = posOverride ?? (loadedId === cur()?.id ? getCurTime() : pendingSeek);
+    const p = posOverride ?? (loadedId === cur()?.id ? getAuthoritativePositionSec() : pendingSeek);
     const d = durOverride ?? (getCurDur() || restoredDur || 0);
     localStorage.setItem(PLAY_KEY, JSON.stringify({
       queue: queue.slice(0, 40), unshuffled: unshuffled ? unshuffled.slice(0, 40) : null,
@@ -1234,7 +1415,15 @@ function loadYT() {
       events: {
         onReady: () => {
           try { yt.setVolume(pcMuted ? 0 : pcVol); if (pcMuted) yt.mute(); } catch (_) {}
-          if (wantPlay && cur() && activeEngine === 'yt' && !isConnectRemoteActive()) loadCurrent(pendingSeek);
+          if (wantPlay && cur() && activeEngine === 'yt' && !isConnectRemoteActive()) {
+            const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+            pendingSeek = 0;
+            if (!(s > 0)) restoredDur = 0;
+            if (isJamActive() && loadedId === cur()?.id && activeJamData?.track?.id === cur()?.id) {
+              jamSkipNextPublish = true;
+            }
+            loadCurrent(s);
+          }
         },
         onStateChange: e => {
           if (activeEngine !== 'yt') return;
@@ -1256,11 +1445,23 @@ function loadYT() {
           }
           if (e.data === YT.PlayerState.PLAYING) {
             fails = 0; trackLoading = false;
-            if (resumeSeek > 0) { const s = resumeSeek; resumeSeek = 0; yt.seekTo(s, true); }
+            let hadResumeSeek = false;
+            if (resumeSeek > 0) {
+              hadResumeSeek = true;
+              const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
+              try {
+                if (Math.abs((yt.getCurrentTime?.() || 0) - s) > 1.8) {
+                  markSeekHold(s);
+                  yt.seekTo(s, true);
+                }
+              } catch (_) {}
+            } else {
+              restoredDur = 0;
+            }
             wantPlay = true; userPaused = false; setPlaying();
             savePlayback();
             if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
-            if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
+            if (isJamActive() && isJamHost() && !jamApplyingSync && !hadResumeSeek && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
               publishJamAfterAction('sync', false);
             }
           } else if (e.data === YT.PlayerState.PAUSED) {
@@ -1460,7 +1661,7 @@ function play(list, index = 0, _from = 'Youfy', src = null) {
     sendRemoteCmd('playList', { queue: cleanQ, pos: targetIdx, track: targetTrack });
     return;
   }
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   connectOwner = true;
   lastLocalClaimAt = Date.now();
   queue = list.slice(); unshuffled = null; pos = index; playSrc = isJamActive() ? { type: 'jam', id: activeJamData.jamId } : src;
@@ -1506,6 +1707,7 @@ function loadCurrent(startAt = 0) {
   try { localAudioEl?.pause?.(); } catch (_) {}
   trackLoading = true; wantPlay = true; userPaused = false; loadedId = t.id;
   resumeSeek = startAt > 0 ? startAt : 0;
+  markSeekHold(resumeSeek);
   const isOffline = Boolean(window.YoufyNet?.isOffline?.());
   if (isOffline) {
     activeEngine = 'local';
@@ -1538,6 +1740,7 @@ function loadCurrent(startAt = 0) {
     if (navCur()?.view === 'home') renderHome(true);
   }
   showTrack();
+  if (startAt > 0) updateProgress(startAt, restoredDur || 0);
   savePlayback(startAt, restoredDur || 0);
   fillQueue();
   window.YoufyFB?.publishActivity?.();
@@ -1561,14 +1764,24 @@ function resume() {
   connectOwner = true;
   lastLocalClaimAt = Date.now();
   if (loadedId !== t.id) {
-    const s = pendingSeek; pendingSeek = 0;
+    const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+    pendingSeek = 0;
     if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
   if (activeEngine === 'local' && localAudioEl?.src) {
     wantPlay = true; userPaused = false;
     trackLoading = localAudioEl.readyState < 3;
-    if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { localAudioEl.currentTime = s; } catch (_) {} }
+    if (pendingSeek > 0) {
+      const s = pendingSeek; pendingSeek = 0; resumeSeek = s; markSeekHold(s);
+      try { localAudioEl.currentTime = s; } catch (_) {}
+    } else {
+      const curPos = Number(localAudioEl.currentTime || 0) || 0;
+      if (curPos > 1.8 && localAudioEl.paused) {
+        if (!(resumeSeek > 0)) resumeSeek = curPos;
+        markSeekHold(resumeSeek);
+      }
+    }
     setPlaying();
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
     window.YoufyFB?.publishActivity?.();
@@ -1581,7 +1794,23 @@ function resume() {
   wantPlay = true; userPaused = false;
   const ytSt = yt.getPlayerState?.();
   trackLoading = ytSt === YT.PlayerState.BUFFERING || ytSt === YT.PlayerState.UNSTARTED || ytSt === YT.PlayerState.CUED;
-  if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { yt.seekTo(s, true); } catch (_) {} }
+  if (pendingSeek > 0) {
+    const s = pendingSeek; pendingSeek = 0; resumeSeek = s; markSeekHold(s);
+    try { yt.seekTo(s, true); } catch (_) {}
+  } else {
+    const curPos = Number(yt.getCurrentTime?.() || 0) || 0;
+    if (curPos < 0.5 && isJamActive() && activeJamData?.track?.id === t.id && (activeJamData.positionSec || 0) > 1.8 && (ytSt === -1 || ytSt === 5)) {
+      const base = Math.max(0, Number(activeJamData.positionSec) || 0);
+      const elapsed = activeJamData.playing && activeJamData.updatedMs ? Math.max(0, (Date.now() - activeJamData.updatedMs) / 1000) : 0;
+      const dur = Math.max(0, Number(activeJamData.durationSec) || getCurDur() || 0);
+      const s = dur > 0 ? Math.min(Math.max(0, dur - 0.5), base + elapsed) : (base + elapsed);
+      resumeSeek = s; markSeekHold(s);
+      try { yt.seekTo(s, true); } catch (_) {}
+    } else if (curPos > 1.8 && ytSt !== YT.PlayerState.PLAYING) {
+      if (!(resumeSeek > 0)) resumeSeek = curPos;
+      markSeekHold(resumeSeek);
+    }
+  }
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
   window.YoufyFB?.publishConnectPlayback?.(true);
@@ -1593,12 +1822,18 @@ function pause(byUser = true) {
     sendRemoteCmd('pause');
     return;
   }
+  const curPosBeforePause = getAuthoritativePositionSec();
   if (byUser) userPaused = true;
   trackLoading = false; wantPlay = false;
+  if (loadedId === cur()?.id && curPosBeforePause > 0.5 && getCurTime() < 0.5) {
+    pendingSeek = curPosBeforePause;
+    resumeSeek = curPosBeforePause;
+    markSeekHold(curPosBeforePause);
+  }
   try { yt?.pauseVideo?.(); } catch (_) {}
   try { localAudioEl?.pause?.(); } catch (_) {}
   setPlaying();
-  savePlayback();
+  savePlayback(curPosBeforePause);
   window.YoufyFB?.publishActivity?.();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   if (byUser && isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('pause', true); }
@@ -1616,7 +1851,8 @@ function toggle() {
   }
   if (!cur()) return;
   if (loadedId !== cur().id) {
-    const s = pendingSeek; pendingSeek = 0;
+    const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+    pendingSeek = 0;
     if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
@@ -1630,7 +1866,7 @@ function next(auto) {
     return;
   }
   if (!queue.length) return;
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   if (auto && db.repeat === 'one') {
     wantPlay = true; userPaused = false;
     seekPlayerTo(0);
@@ -1662,9 +1898,9 @@ function prev() {
     return;
   }
   if (!queue.length) return;
-  const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
+  const curPos = loadedId === cur()?.id ? getAuthoritativePositionSec() : pendingSeek;
   if (curPos > 4 || pos === 0) {
-    pendingSeek = 0; resumeSeek = 0;
+    pendingSeek = 0; resumeSeek = 0; markSeekHold(0); lastExplicitZeroSeekAt = Date.now();
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(0); if (!wantPlay || userPaused) resume(); }
     else { if (!jamApplyingSync) jamSyncSuppressUntil = 0; loadCurrent(0); }
     savePlayback(0);
@@ -1672,7 +1908,7 @@ function prev() {
     if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
     return;
   }
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   pos--; loadCurrent(0);
 }
@@ -2129,8 +2365,9 @@ function applyConnectCommand(cmd) {
   if (type === 'prev') { prev(); return; }
   if (type === 'seek') {
     const target = Math.max(0, Number(cmd.seekSec) || 0);
+    if (target <= 0.5) lastExplicitZeroSeekAt = Date.now();
+    pendingSeek = target; resumeSeek = target; markSeekHold(target);
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
-    else pendingSeek = target;
     updateProgress(target, getCurDur() || restoredDur || 0);
     savePlayback(target, getCurDur() || restoredDur || 0);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
@@ -2219,6 +2456,7 @@ function paintConnectIndicators() {
     $('pcFullFrom').textContent = activeJamData.hostDisplayName ? `Jam mit ${activeJamData.hostDisplayName}` : 'Youfy Jam';
   } else if (remote && $('pcFullFrom')) $('pcFullFrom').textContent = `Wiedergabe über ${devName}`;
   else if ($('pcFullFrom')) $('pcFullFrom').textContent = 'Aktuelle Wiedergabe';
+  renderPcJamChatUI();
 }
 
 function showTrack() {
@@ -2354,8 +2592,9 @@ for (const sId of ['pcSeek', 'pcFullSeek']) {
       sendRemoteCmd('seek', { seekSec: target });
       return;
     }
+    if (target <= 0.5) lastExplicitZeroSeekAt = Date.now();
+    pendingSeek = target; resumeSeek = target; markSeekHold(target);
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
-    else pendingSeek = target;
     seeking = false; savePlayback(target, d);
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
@@ -2997,6 +3236,23 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
     return;
   }
 
+  const metaOnlyAction = data.lastAction === 'join' || data.lastAction === 'decline' || data.lastAction === 'leave';
+  const incomingTrackId = (Array.isArray(data.queue) && data.queue.length
+    ? data.queue[Math.max(0, Math.min(data.queue.length - 1, Math.floor(Number(data.pos) || 0)))]?.id
+    : null) || data.track?.id || '';
+  if (metaOnlyAction && prevJamId === data.jamId && !forceInitial && cur()?.id && incomingTrackId && cur().id === incomingTrackId && loadedId === incomingTrackId) {
+    renderRightPanel();
+    paintConnectIndicators();
+    if (data.lastAction === 'join' && isJamHost()) {
+      publishJamAfterAction('sync', false);
+    }
+    if (data.lastActorAccountId && data.lastActorAccountId !== myAccId) {
+      const who = data.lastActorName || 'Freund';
+      if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
+    }
+    return;
+  }
+
   jamApplyingSync = true;
   jamSyncSuppressUntil = Date.now() + 2600;
   try {
@@ -3022,12 +3278,14 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
     const targetSec = dur > 0 ? Math.min(Math.max(0, dur - 0.5), basePos + elapsed) : (basePos + elapsed);
 
     if (!targetTrack?.id) {
+      pendingSeek = 0; resumeSeek = 0; markSeekHold(0);
       pause(false);
       showTrack();
     } else if (loadedId !== targetTrack.id || cur()?.id !== targetTrack.id) {
       pendingSeek = targetSec;
       restoredDur = dur;
       resumeSeek = targetSec;
+      markSeekHold(targetSec);
       if (data.playing) {
         loadCurrent(targetSec);
       } else {
@@ -3041,16 +3299,40 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
       }
     } else {
       const curT = getCurTime();
-      if (Math.abs(curT - targetSec) > 2.8) {
-        seekPlayerTo(targetSec);
-        updateProgress(targetSec, getCurDur() || dur);
-      }
-      if (data.playing && (!wantPlay || userPaused)) {
-        resume();
-      } else if (!data.playing && wantPlay && !userPaused) {
-        pause(true);
+      const needsSeek = Math.abs(curT - targetSec) > 2.8 || (curT < 0.5 && targetSec > 1.5);
+      if (data.playing) {
+        if (needsSeek) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+          seekPlayerTo(targetSec);
+          updateProgress(targetSec, getCurDur() || dur);
+        } else if ((!wantPlay || userPaused) && targetSec > 1.8) {
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+        }
+        if (!wantPlay || userPaused) {
+          resume();
+        } else {
+          showTrack();
+        }
       } else {
-        showTrack();
+        if (needsSeek) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+          seekPlayerTo(targetSec);
+          updateProgress(targetSec, getCurDur() || dur);
+        } else if (targetSec > 1.5 && curT < 0.5) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+        }
+        if (wantPlay && !userPaused) {
+          pause(true);
+        } else {
+          showTrack();
+        }
       }
     }
   } finally {
@@ -3066,6 +3348,382 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
     else if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
   }
 }
+
+/* ---------- PC Jam Fullscreen Chat & Sound-Reaktionen ---------- */
+const JAM_SOUNDS = {
+  boo: { emoji: '👎', label: 'Buhhh' },
+  like: { emoji: '❤️', label: 'Like' },
+  clap: { emoji: '👏', label: 'Applaus' },
+  fire: { emoji: '🔥', label: 'Feuer' },
+  laugh: { emoji: '😂', label: 'Haha' }
+};
+let jamAudioCtx = null;
+function getJamAudioCtx() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!jamAudioCtx) jamAudioCtx = new Ctx();
+  if (jamAudioCtx.state === 'suspended') {
+    try { jamAudioCtx.resume(); } catch (_) {}
+  }
+  return jamAudioCtx;
+}
+function playJamReactionSound(soundId) {
+  const ctx = getJamAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.015;
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.22, now);
+  master.connect(ctx.destination);
+
+  if (soundId === 'boo') {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(640, now);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 0.68);
+    filter.connect(master);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.85, now + 0.06);
+    g.gain.setValueAtTime(0.78, now + 0.36);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    g.connect(filter);
+    for (const [f0, f1, type] of [[205, 132, 'sawtooth'], [198, 126, 'triangle']]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f1, now + 0.7);
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + 0.74);
+    }
+    return;
+  }
+  if (soundId === 'like') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const t = now + i * 0.065;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.6, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      g.connect(master);
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.connect(g);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
+    return;
+  }
+  if (soundId === 'clap') {
+    const bufLen = Math.floor(ctx.sampleRate * 0.08);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+    [0, 0.085, 0.165, 0.25, 0.34].forEach((offset, idx) => {
+      const t = now + offset;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1150 + idx * 90, t);
+      bp.Q.setValueAtTime(1.4, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.95, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(master);
+      src.start(t);
+      src.stop(t + 0.08);
+    });
+    return;
+  }
+  if (soundId === 'fire') {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.7, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    g.connect(master);
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+    osc.connect(g);
+    osc.start(now);
+    osc.stop(now + 0.44);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.001, now + 0.18);
+    g2.gain.linearRampToValueAtTime(0.55, now + 0.21);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+    g2.connect(master);
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(1174.66, now + 0.18);
+    osc2.connect(g2);
+    osc2.start(now + 0.18);
+    osc2.stop(now + 0.56);
+    return;
+  }
+  if (soundId === 'laugh') {
+    [523.25, 440, 587.33, 493.88, 659.25].forEach((freq, i) => {
+      const t = now + i * 0.075;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.6, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      g.connect(master);
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.06);
+      osc.connect(g);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    });
+  }
+}
+
+let jamChatMessages = [];
+let jamChatTypingList = [];
+let jamChatExpanded = false;
+let jamChatSoundsOpen = false;
+let jamChatCurJamId = '';
+let jamChatInitJamIds = new Set();
+let jamChatPlayedSoundIds = new Set();
+let jamChatTypingSweepTimer = 0;
+
+function formatPcJamMsgRowHtml(m, isLatest = false) {
+  const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const isSelf = Boolean(myAccId && m.accountId === myAccId);
+  const uname = esc(m.username || m.displayName || 'User');
+  let body = '';
+  if (m.type === 'sound') {
+    const snd = JAM_SOUNDS[m.soundId] || { emoji: '🔊', label: m.text || m.soundId || 'Sound' };
+    body = `<span class="jamChatSoundTag"><span>${snd.emoji}</span><span>${esc(snd.label)}</span></span>`;
+  } else {
+    body = `<span class="jamChatText">${esc(m.text)}</span>`;
+  }
+  if (isLatest) {
+    return `<div class="pcJamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>
+      <span class="pcJamChatLatestHint">Chat</span>`;
+  }
+  return `<div class="jamChatMsg"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+}
+function getActivePcJamTypers() {
+  const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
+  const now = Date.now();
+  const seen = new Set();
+  const out = [];
+  for (const t of jamChatTypingList) {
+    if (!t?.isTyping) continue;
+    if (now - (t.updatedMs || now) > 6500) continue;
+    if (myDevId && t.deviceId === myDevId) continue;
+    const label = t.username || t.displayName || 'Jemand';
+    const key = t.accountId || label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
+}
+function renderPcJamChatUI() {
+  const dock = $('pcJamChat');
+  const fullEl = $('pcFull');
+  const live = isJamActive() && Boolean(uiCur());
+  if (fullEl) fullEl.classList.toggle('jam-live', live);
+  if (!dock) return;
+  dock.hidden = !live;
+  if (!live) {
+    jamChatExpanded = false;
+    jamChatSoundsOpen = false;
+    dock.classList.remove('expanded', 'sounds-open', 'has-msgs', 'has-typing', 'has-feed');
+    return;
+  }
+  const msgs = jamChatMessages;
+  const typers = getActivePcJamTypers();
+  const hasMsgs = msgs.length > 0;
+  const hasTyping = typers.length > 0;
+
+  dock.classList.toggle('has-msgs', hasMsgs);
+  dock.classList.toggle('has-typing', hasTyping);
+  dock.classList.toggle('has-feed', hasMsgs || hasTyping);
+  dock.classList.toggle('expanded', jamChatExpanded && hasMsgs);
+  dock.classList.toggle('sounds-open', jamChatSoundsOpen);
+
+  const histList = $('pcJamChatHistoryList');
+  if (histList) {
+    const atBottom = (histList.scrollHeight - histList.scrollTop - histList.clientHeight) < 40;
+    histList.innerHTML = msgs.map(m => formatPcJamMsgRowHtml(m, false)).join('');
+    if (jamChatExpanded && (atBottom || histList.dataset.forceBottom === '1')) {
+      delete histList.dataset.forceBottom;
+      requestAnimationFrame(() => { histList.scrollTop = histList.scrollHeight; });
+    }
+  }
+  const latestRow = $('pcJamChatLatestRow');
+  if (latestRow) {
+    latestRow.innerHTML = hasMsgs ? formatPcJamMsgRowHtml(msgs[msgs.length - 1], true) : '';
+  }
+  const typRow = $('pcJamChatTypingRow');
+  if (typRow) {
+    if (hasTyping) {
+      let txt = '';
+      if (typers.length === 1) txt = `@${typers[0]} tippt`;
+      else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
+      else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
+      typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
+    } else {
+      typRow.innerHTML = '';
+    }
+  }
+  const inp = $('pcJamChatInput');
+  const sendBtn = $('pcJamChatSendBtn');
+  if (sendBtn && inp) {
+    if (!sendBtn.innerHTML) sendBtn.innerHTML = ic('send');
+    sendBtn.hidden = !inp.value.trim();
+  }
+  const sndToggle = $('pcJamChatSoundToggle');
+  if (sndToggle && !sndToggle.innerHTML) sndToggle.innerHTML = ic('speaker');
+}
+function handlePcJamChatMessages(list, jamId) {
+  if (!jamId) {
+    jamChatMessages = [];
+    jamChatCurJamId = '';
+    jamChatInitJamIds.clear();
+    jamChatPlayedSoundIds.clear();
+    renderPcJamChatUI();
+    return;
+  }
+  if (jamChatCurJamId !== jamId) {
+    jamChatCurJamId = jamId;
+    jamChatMessages = [];
+  }
+  const arr = Array.isArray(list) ? list : [];
+  const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
+  if (!jamChatInitJamIds.has(jamId)) {
+    jamChatInitJamIds.add(jamId);
+    for (const m of arr) if (m?.msgId) jamChatPlayedSoundIds.add(m.msgId);
+  } else {
+    for (const m of arr) {
+      if (!m?.msgId || jamChatPlayedSoundIds.has(m.msgId)) continue;
+      jamChatPlayedSoundIds.add(m.msgId);
+      if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
+        if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
+          playJamReactionSound(m.soundId);
+        }
+      }
+    }
+  }
+  jamChatMessages = arr;
+  if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
+  renderPcJamChatUI();
+}
+function handlePcJamTypingList(list) {
+  jamChatTypingList = Array.isArray(list) ? list : [];
+  clearInterval(jamChatTypingSweepTimer);
+  jamChatTypingSweepTimer = 0;
+  if (jamChatTypingList.length) {
+    jamChatTypingSweepTimer = setInterval(() => {
+      if (!getActivePcJamTypers().length) {
+        clearInterval(jamChatTypingSweepTimer);
+        jamChatTypingSweepTimer = 0;
+      }
+      renderPcJamChatUI();
+    }, 1000);
+  }
+  renderPcJamChatUI();
+}
+(function initPcJamChatHandlers() {
+  const dock = $('pcJamChat');
+  const form = $('pcJamChatForm');
+  const inp = $('pcJamChatInput');
+  const latestRow = $('pcJamChatLatestRow');
+  const collapseBtn = $('pcJamChatCollapseBtn');
+  const sndToggle = $('pcJamChatSoundToggle');
+  if (!dock || !form || !inp) return;
+
+  if (sndToggle) sndToggle.innerHTML = ic('speaker');
+  if ($('pcJamChatSendBtn')) $('pcJamChatSendBtn').innerHTML = ic('send');
+
+  inp.addEventListener('focus', () => {
+    jamChatSoundsOpen = true;
+    renderPcJamChatUI();
+  });
+  inp.addEventListener('click', () => {
+    if (!jamChatSoundsOpen) {
+      jamChatSoundsOpen = true;
+      renderPcJamChatUI();
+    }
+  });
+  inp.addEventListener('input', () => {
+    const hasTxt = Boolean(inp.value.trim());
+    if ($('pcJamChatSendBtn')) $('pcJamChatSendBtn').hidden = !hasTxt;
+    window.YoufyFB?.setJamTyping?.(hasTxt);
+  });
+  inp.addEventListener('blur', () => {
+    window.YoufyFB?.setJamTyping?.(false, true);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    if ($('pcJamChatSendBtn')) $('pcJamChatSendBtn').hidden = true;
+    if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
+    window.YoufyFB?.setJamTyping?.(false, true);
+    await window.YoufyFB?.sendJamChatMessage?.({ type: 'text', text: txt });
+  });
+
+  sndToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamChatSoundsOpen = !jamChatSoundsOpen;
+    renderPcJamChatUI();
+  });
+
+  latestRow?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!jamChatMessages.length) return;
+    jamChatExpanded = true;
+    if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
+    renderPcJamChatUI();
+  });
+
+  collapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamChatExpanded = false;
+    renderPcJamChatUI();
+  });
+
+  dock.querySelectorAll('[data-pc-jam-sound]').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+    });
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const soundId = btn.dataset.pcJamSound;
+      const snd = JAM_SOUNDS[soundId];
+      if (!soundId || !snd) return;
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+      setTimeout(() => btn.classList.remove('pop'), 240);
+      playJamReactionSound(soundId);
+      if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
+      await window.YoufyFB?.sendJamChatMessage?.({ type: 'sound', soundId, text: snd.label });
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dock.hidden && !e.target.closest('#pcJamChat')) {
+      if (jamChatExpanded || jamChatSoundsOpen) {
+        jamChatExpanded = false;
+        jamChatSoundsOpen = false;
+        renderPcJamChatUI();
+      }
+    }
+  });
+})();
 
 function renderJamLiveCardHtml() {
   if (!isJamActive()) return '';
@@ -3324,6 +3982,12 @@ document.addEventListener('keydown', e => {
     if (!$('pcSleepModal').hidden) { $('pcSleepModal').hidden = true; return; }
     if (!$('pcCreateModal').hidden) { $('pcCreateModal').hidden = true; createCb = null; return; }
     if (!$('pcPickModal').hidden) { $('pcPickModal').hidden = true; pickTrack = null; return; }
+    if ($('pcFull').classList.contains('on') && (jamChatExpanded || jamChatSoundsOpen)) {
+      jamChatExpanded = false; jamChatSoundsOpen = false;
+      if (document.activeElement === $('pcJamChatInput')) $('pcJamChatInput').blur();
+      renderPcJamChatUI();
+      return;
+    }
     if ($('pcFull').classList.contains('on')) { A.closeFull(); return; }
   }
   const inInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
@@ -3335,12 +3999,23 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' && uiCurDur()) {
     const tSec = Math.min(uiCurDur(), uiCurTime() + 5);
     if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
-    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); } }
+    else {
+      pendingSeek = tSec; resumeSeek = tSec; markSeekHold(tSec);
+      seekPlayerTo(tSec); updateProgress(tSec, uiCurDur());
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+      if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
+    }
   }
   else if (e.key === 'ArrowLeft' && uiCurDur()) {
     const tSec = Math.max(0, uiCurTime() - 5);
     if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
-    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); } }
+    else {
+      if (tSec <= 0.5) lastExplicitZeroSeekAt = Date.now();
+      pendingSeek = tSec; resumeSeek = tSec; markSeekHold(tSec);
+      seekPlayerTo(tSec); updateProgress(tSec, uiCurDur());
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+      if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
+    }
   }
 });
 
@@ -3448,7 +4123,7 @@ const A = {
         sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
         return;
       }
-      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i;
+      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0); pos = i;
       if (!jamApplyingSync) jamSyncSuppressUntil = 0;
       loadCurrent(0);
     }
@@ -3510,12 +4185,14 @@ const A = {
       sendRemoteCmd('seek', { seekSec: target });
       return;
     }
+    if (target <= 0.5) lastExplicitZeroSeekAt = Date.now();
+    pendingSeek = target; resumeSeek = target; markSeekHold(target);
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
-    else { pendingSeek = target; loadCurrent(target); }
+    else { loadCurrent(target); }
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
   },
-  clearQueue: () => { if (isJamActive()) { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); return; } const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; showTrack(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
+  clearQueue: () => { if (isJamActive()) { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); return; } const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0); queue = []; pos = 0; loadedId = null; showTrack(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
   enqueueTrack: e => {
     const t = items.get(e.dataset.id);
     if (!t) return;
@@ -3717,7 +4394,10 @@ window.__youfyAppBridge = {
     activeJamData = null;
     jamApplyingSync = false;
     clearTimeout(jamPublishTimer);
+    jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
+    jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
     if (playSrc?.type === 'jam') playSrc = null;
+    renderPcJamChatUI();
     showTrack();
     renderFriendsUI();
     if (rightTab === 'connect' || rightTab === 'queue') renderRightPanel();
@@ -3726,10 +4406,19 @@ window.__youfyAppBridge = {
   resetJamState: () => {
     clearTimeout(jamPublishTimer);
     activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false;
+    jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
+    jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
     if (playSrc?.type === 'jam') playSrc = null;
+    renderPcJamChatUI();
     paintConnectIndicators();
     renderFriendsUI();
     if (rightTab === 'connect' || rightTab === 'queue') renderRightPanel();
+  },
+  onJamChatMessages: (list, jamId) => {
+    handlePcJamChatMessages(list, jamId);
+  },
+  onJamTyping: (list) => {
+    handlePcJamTypingList(list);
   },
   setFriends: list => { friendsList = Array.isArray(list) ? list : []; renderFriendsUI(); },
   getActivityState: () => {
@@ -3842,7 +4531,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, query, where, limit, onSnapshot, writeBatch, runTransaction,
+  collection, query, where, orderBy, limit, onSnapshot, writeBatch, runTransaction,
   serverTimestamp, increment
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
@@ -3871,6 +4560,8 @@ const friendActivityUnsubs = new Map(), friendsDocMap = new Map(), friendActMap 
 const jamInvitesMap = new Map(), jamDocUnsubs = new Map(), jamDocsMap = new Map();
 const dismissedJamInviteIds = new Set(), dismissedHostReadySigs = new Set(), manuallyLeftJams = new Set();
 let activeJamId = '';
+let jamChatSubId = '', unsubJamChat = null, unsubJamTyping = null;
+let jamTypingSentAt = 0, jamTypingSentState = false, jamTypingClearTimer = 0;
 try { activeJamId = sessionStorage.getItem('youfy.activeJamId') || ''; } catch (_) {}
 let currentAlertReqId = null, pendingFriendReq = null, pendingJamInvite = null, pendingJamHost = null;
 
@@ -4242,11 +4933,165 @@ async function refreshFriends() {
 
 /* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
 function saveActiveJamId(id) {
+  const prev = activeJamId;
   activeJamId = id || '';
   try {
     if (activeJamId) sessionStorage.setItem('youfy.activeJamId', activeJamId);
     else sessionStorage.removeItem('youfy.activeJamId');
   } catch (_) {}
+  if (!activeJamId && prev) {
+    stopJamChatListeners(true);
+  }
+}
+function stopJamChatListeners(notifyUI = true) {
+  clearTimeout(jamTypingClearTimer);
+  jamTypingClearTimer = 0;
+  jamTypingSentAt = 0;
+  jamTypingSentState = false;
+  if (unsubJamChat) { try { unsubJamChat(); } catch (_) {} unsubJamChat = null; }
+  if (unsubJamTyping) { try { unsubJamTyping(); } catch (_) {} unsubJamTyping = null; }
+  jamChatSubId = '';
+  if (notifyUI) {
+    window.__youfyAppBridge?.onJamChatMessages?.([], '');
+    window.__youfyAppBridge?.onJamTyping?.([], '');
+  }
+}
+function ensureJamChatSubscriptions(jamId) {
+  if (!jamId || !auth.currentUser || !currentAccount?.accountId) {
+    stopJamChatListeners(true);
+    return;
+  }
+  if (jamChatSubId === jamId && unsubJamChat && unsubJamTyping) return;
+  stopJamChatListeners(true);
+  jamChatSubId = jamId;
+
+  const chatQuery = query(
+    collection(fsDb, 'jams', jamId, 'chat'),
+    orderBy('createdAt', 'desc'),
+    limit(60)
+  );
+  unsubJamChat = onSnapshot(chatQuery, (snap) => {
+    if (jamChatSubId !== jamId) return;
+    const msgs = snap.docs.map(d => {
+      const data = d.data() || {};
+      const createdMs = data.createdAt?.toMillis
+        ? data.createdAt.toMillis()
+        : (typeof data.createdAt?.seconds === 'number'
+          ? data.createdAt.seconds * 1000
+          : (d.metadata?.hasPendingWrites ? Date.now() : 0));
+      return {
+        msgId: data.msgId || d.id,
+        accountId: data.accountId || '',
+        username: data.username || '',
+        displayName: data.displayName || data.username || '',
+        deviceId: data.deviceId || '',
+        type: data.type === 'sound' ? 'sound' : 'text',
+        text: data.text || '',
+        soundId: data.soundId || '',
+        createdMs,
+        pending: Boolean(d.metadata?.hasPendingWrites)
+      };
+    });
+    msgs.sort((a, b) => (a.createdMs || 0) - (b.createdMs || 0));
+    window.__youfyAppBridge?.onJamChatMessages?.(msgs, jamId);
+  }, (err) => {
+    console.error('Jam Chat error:', err);
+  });
+
+  const typingQuery = query(
+    collection(fsDb, 'jams', jamId, 'typing'),
+    limit(20)
+  );
+  unsubJamTyping = onSnapshot(typingQuery, (snap) => {
+    if (jamChatSubId !== jamId) return;
+    const list = snap.docs.map(d => {
+      const data = d.data() || {};
+      const updatedMs = data.updatedAt?.toMillis
+        ? data.updatedAt.toMillis()
+        : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
+      return {
+        accountId: data.accountId || d.id,
+        username: data.username || '',
+        displayName: data.displayName || data.username || '',
+        deviceId: data.deviceId || '',
+        isTyping: Boolean(data.isTyping),
+        updatedMs
+      };
+    }).filter(x => x.isTyping);
+    window.__youfyAppBridge?.onJamTyping?.(list, jamId);
+  }, (err) => {
+    console.error('Jam Typing error:', err);
+  });
+}
+async function setJamTyping(isTyping, force = false) {
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  if (!jamId || !acc?.accountId || !auth.currentUser) return false;
+  const next = Boolean(isTyping);
+  if (next) {
+    clearTimeout(jamTypingClearTimer);
+    jamTypingClearTimer = setTimeout(() => { setJamTyping(false, true); }, 3800);
+    if (!force && jamTypingSentState && (Date.now() - jamTypingSentAt) < 2400) return true;
+  } else {
+    clearTimeout(jamTypingClearTimer);
+    jamTypingClearTimer = 0;
+    if (!force && !jamTypingSentState) return true;
+  }
+  jamTypingSentState = next;
+  jamTypingSentAt = Date.now();
+  try {
+    const me = getJamActorMeta(acc);
+    await setDoc(doc(fsDb, 'jams', jamId, 'typing', acc.accountId), {
+      accountId: acc.accountId,
+      username: acc.username,
+      displayName: me.displayName,
+      deviceId: getJamDeviceId(),
+      isTyping: next,
+      updatedAt: serverTimestamp()
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+async function sendJamChatMessage(opts = {}) {
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  if (!jamId || !acc?.accountId) return null;
+  const type = opts?.type === 'sound' ? 'sound' : 'text';
+  const soundId = type === 'sound' ? String(opts?.soundId || '').trim() : '';
+  const cleanText = String(opts?.text || '').trim().slice(0, 300);
+  if (type === 'text' && !cleanText) return null;
+  if (type === 'sound' && !['boo', 'like', 'clap', 'fire', 'laugh'].includes(soundId)) return null;
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    const me = getJamActorMeta(acc);
+    const msgId = 'msg_' + randomHex(10);
+    const deviceId = getJamDeviceId();
+    setJamTyping(false, true);
+    await setDoc(doc(fsDb, 'jams', jamId, 'chat', msgId), {
+      msgId,
+      accountId: acc.accountId,
+      username: acc.username,
+      displayName: me.displayName,
+      deviceId,
+      type,
+      text: cleanText,
+      soundId,
+      createdAt: serverTimestamp()
+    });
+    return { msgId, deviceId };
+  } catch (err) {
+    console.error('sendJamChatMessage error:', err);
+    window.__youfyAppBridge?.toast?.('Nachricht konnte nicht gesendet werden');
+    return null;
+  }
+}
+const JAM_TAB_ID = 'tab_' + randomHex(8);
+function getJamDeviceId() {
+  const uid = auth.currentUser?.uid || '';
+  return (uid ? `${uid}:${JAM_TAB_ID}` : JAM_TAB_ID).slice(0, 128);
 }
 function getJamActorMeta(acc) {
   return {
@@ -4384,7 +5229,8 @@ function subscribeJamDoc(jamId) {
           if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
           if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
         }
-        window.__youfyAppBridge?.onJamSync?.(data, accId, uid);
+        ensureJamChatSubscriptions(jamId);
+        window.__youfyAppBridge?.onJamSync?.(data, accId, getJamDeviceId());
       }
     } else if (activeJamId === jamId && !isParticipant) {
       saveActiveJamId('');
@@ -4395,7 +5241,7 @@ function subscribeJamDoc(jamId) {
   jamDocUnsubs.set(jamId, unsub);
 }
 function buildJamBaseFields(acc, seed, status, extra = {}) {
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   const me = getJamActorMeta(acc);
   const sliced = windowSliceQueue(seed?.queue, seed?.pos);
   const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
@@ -4528,7 +5374,7 @@ async function openJamInviteLink(jamId) {
       subscribeJamDoc(jamId);
       if (j.status === 'live') {
         saveActiveJamId(jamId);
-        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, auth.currentUser?.uid || '', true);
+        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, getJamDeviceId(), true);
         toast('Du bist wieder im Jam');
       } else {
         toast('Dieser Jam wartet bereits unter „Wartende Jams“');
@@ -4580,7 +5426,7 @@ async function respondJamInvite(jamId, accept) {
         participantIds: [...partIds].slice(0, 20),
         participants: parts.slice(0, 20),
         lastActorAccountId: acc.accountId,
-        lastActorDeviceId: auth.currentUser?.uid || '',
+        lastActorDeviceId: getJamDeviceId(),
         lastActorName: me.displayName.slice(0, 60),
         lastAction: accept ? 'join' : 'decline',
         updatedAt: serverTimestamp()
@@ -4614,7 +5460,7 @@ async function respondJamInvite(jamId, accept) {
       subscribeJamDoc(jamId);
       if (finalJam.status === 'live') {
         saveActiveJamId(jamId);
-        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, auth.currentUser?.uid || '');
+        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, getJamDeviceId());
         toast(`Du hörst jetzt mit ${finalJam.hostDisplayName}`);
       } else {
         toast('Beigetreten – zu finden unter „Wartende Jams“');
@@ -4635,7 +5481,7 @@ async function startWaitingJam(jamId) {
   if (!jamId || !currentAccount?.accountId) return;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   try {
     await ensureAnonUser();
     await ensureUidMap(acc.accountId);
@@ -4692,7 +5538,7 @@ async function cancelOrLeaveJam(jamId) {
   if (!jamId || !currentAccount?.accountId) return;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   manuallyLeftJams.add(jamId);
   if (activeJamId === jamId) {
     saveActiveJamId('');
@@ -4745,7 +5591,7 @@ async function publishJamState(seed, actionLabel = 'sync') {
   const jamId = activeJamId;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser.uid;
+  const uid = getJamDeviceId();
   const sliced = windowSliceQueue(seed?.queue, seed?.pos);
   const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
   const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
@@ -4784,6 +5630,7 @@ function stopListeners() {
   friendActivityUnsubs.clear(); friendsDocMap.clear(); friendActMap.clear();
   for (const u of jamDocUnsubs.values()) try { u(); } catch (_) {}
   jamDocUnsubs.clear(); jamInvitesMap.clear(); jamDocsMap.clear();
+  stopJamChatListeners(true);
 }
 
 async function attachAccountListeners(acc) {
@@ -4945,7 +5792,10 @@ window.YoufyFB = {
   cancelOrLeaveJam,
   shareJamLink,
   publishJamState,
+  sendJamChatMessage,
+  setJamTyping,
   getActiveJamId: () => activeJamId,
+  getJamDeviceId,
   logout: async () => {
     const acc = currentAccount;
     stopListeners();

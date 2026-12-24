@@ -215,6 +215,51 @@
     </div>
   </div>
   </div>
+  <div id="jamChat" class="jamChatDock" hidden>
+    <div class="jamChatInner">
+      <div class="jamChatMsgsWrap" id="jamChatMsgsWrap">
+        <div class="jamChatMsgsClip">
+          <div class="jamChatFeedBox" id="jamChatFeedBox">
+            <div class="jamChatHistoryWrap" id="jamChatHistoryWrap">
+              <div class="jamChatHistoryClip">
+                <div class="jamChatHistoryHead" id="jamChatCollapseBtn" role="button" tabindex="0">
+                  <span>Jam-Chat</span>
+                  <span class="jamChatHeadHint">Einklappen</span>
+                </div>
+                <div class="jamChatHistoryList" id="jamChatHistoryList"></div>
+              </div>
+            </div>
+            <div class="jamChatLatestWrap" id="jamChatLatestWrap">
+              <div class="jamChatLatestClip">
+                <button type="button" class="jamChatLatestRow" id="jamChatLatestRow" aria-label="Ganzen Chat anzeigen"></button>
+              </div>
+            </div>
+            <div class="jamChatTypingWrap" id="jamChatTypingWrap">
+              <div class="jamChatTypingClip">
+                <div class="jamChatTypingRow" id="jamChatTypingRow"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="jamChatSoundsWrap" id="jamChatSoundsWrap">
+        <div class="jamChatSoundsClip">
+          <div class="jamChatSoundsRow" id="jamChatSoundsRow">
+            <button type="button" class="jamSoundBtn" data-jam-sound="boo"><span>👎</span><span>Buhhh</span></button>
+            <button type="button" class="jamSoundBtn" data-jam-sound="like"><span>❤️</span><span>Like</span></button>
+            <button type="button" class="jamSoundBtn" data-jam-sound="clap"><span>👏</span><span>Applaus</span></button>
+            <button type="button" class="jamSoundBtn" data-jam-sound="fire"><span>🔥</span><span>Feuer</span></button>
+            <button type="button" class="jamSoundBtn" data-jam-sound="laugh"><span>😂</span><span>Haha</span></button>
+          </div>
+        </div>
+      </div>
+      <form class="jamChatInputRow" id="jamChatForm" autocomplete="off">
+        <button type="button" class="jamChatSoundToggle" id="jamChatSoundToggle" aria-label="Sounds ein-/ausblenden" title="Sounds"></button>
+        <input id="jamChatInput" type="text" maxlength="300" placeholder="Schreib was..." enterkeyhint="send" aria-label="Nachricht im Jam-Chat schreiben">
+        <button type="submit" class="jamChatSendBtn" id="jamChatSendBtn" aria-label="Nachricht senden" hidden></button>
+      </form>
+    </div>
+  </div>
 </section>
 
 <section id="lyricsModal" aria-label="Songtexte">

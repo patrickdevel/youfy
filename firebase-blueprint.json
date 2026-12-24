@@ -337,6 +337,40 @@
         "jamId", "role", "status", "fromAccountId", "fromUsername", "fromDisplayName",
         "toAccountId", "toDisplayName", "createdAt", "updatedAt"
       ]
+    },
+    "JamChatMessage": {
+      "title": "JamChatMessage",
+      "description": "Chat message or sound reaction inside a live Youfy Jam session.",
+      "type": "object",
+      "properties": {
+        "msgId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "accountId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["text", "sound"] },
+        "text": { "type": "string", "maxLength": 300 },
+        "soundId": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "msgId", "accountId", "username", "displayName", "deviceId",
+        "type", "text", "soundId", "createdAt"
+      ]
+    },
+    "JamTyping": {
+      "title": "JamTyping",
+      "description": "Ephemeral typing indicator state for a Jam participant.",
+      "type": "object",
+      "properties": {
+        "accountId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isTyping": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountId", "username", "displayName", "deviceId", "isTyping", "updatedAt"]
     }
   },
   "firestore": {
@@ -358,6 +392,14 @@
     "/jams/{jamId}": {
       "schema": { "$ref": "#/entities/Jam" },
       "description": "Synchronized Youfy Jam session state and shared live queue."
+    },
+    "/jams/{jamId}/chat/{msgId}": {
+      "schema": { "$ref": "#/entities/JamChatMessage" },
+      "description": "Real-time text messages and sound reactions for a Jam session."
+    },
+    "/jams/{jamId}/typing/{typingAccountId}": {
+      "schema": { "$ref": "#/entities/JamTyping" },
+      "description": "Real-time typing indicator status per participant in a Jam session."
     },
     "/accounts/{accountId}": {
       "schema": { "$ref": "#/entities/Account" },

@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged, onIdTokenChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc,
-  collection, query, where, limit, onSnapshot, writeBatch, runTransaction,
+  collection, query, where, orderBy, limit, onSnapshot, writeBatch, runTransaction,
   serverTimestamp, increment
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
@@ -180,6 +180,12 @@ const manuallyLeftJams = new Set();
 let activeJamId = '';
 let pendingJamInvite = null;
 let pendingJamHost = null;
+let jamChatSubId = '';
+let unsubJamChat = null;
+let unsubJamTyping = null;
+let jamTypingSentAt = 0;
+let jamTypingSentState = false;
+let jamTypingClearTimer = 0;
 try { activeJamId = sessionStorage.getItem('youfy.activeJamId') || ''; } catch (_) {}
 const friendActivityUnsubs = new Map();
 const friendActivityRetryTimers = new Map();
@@ -305,6 +311,7 @@ function stopListeners(clearFriendModal = false) {
   if (unsubJamInvites) { unsubJamInvites(); unsubJamInvites = null; }
   for (const unsub of jamDocUnsubs.values()) { try { unsub(); } catch (_) {} }
   jamDocUnsubs.clear();
+  stopJamChatListeners(true);
   jamInvitesMap.clear();
   jamDocsMap.clear();
   pendingJamInvite = null;
@@ -876,11 +883,170 @@ async function removeFriend(friendAccountId) {
 
 /* ---------- Youfy Jam (Gemeinsam live hören) ---------- */
 function saveActiveJamId(id) {
+  const prev = activeJamId;
   activeJamId = id || '';
   try {
     if (activeJamId) sessionStorage.setItem('youfy.activeJamId', activeJamId);
     else sessionStorage.removeItem('youfy.activeJamId');
   } catch (_) {}
+  if (!activeJamId && prev) {
+    stopJamChatListeners(true);
+  }
+}
+
+function stopJamChatListeners(notifyUI = true) {
+  clearTimeout(jamTypingClearTimer);
+  jamTypingClearTimer = 0;
+  jamTypingSentAt = 0;
+  jamTypingSentState = false;
+  if (unsubJamChat) { try { unsubJamChat(); } catch (_) {} unsubJamChat = null; }
+  if (unsubJamTyping) { try { unsubJamTyping(); } catch (_) {} unsubJamTyping = null; }
+  jamChatSubId = '';
+  if (notifyUI) {
+    window.__youfyAppBridge?.onJamChatMessages?.([], '');
+    window.__youfyAppBridge?.onJamTyping?.([], '');
+  }
+}
+
+function ensureJamChatSubscriptions(jamId) {
+  if (!jamId || !auth.currentUser || !currentAccount?.accountId) {
+    stopJamChatListeners(true);
+    return;
+  }
+  if (jamChatSubId === jamId && unsubJamChat && unsubJamTyping) return;
+  stopJamChatListeners(true);
+  jamChatSubId = jamId;
+
+  const chatQuery = query(
+    collection(fsDb, 'jams', jamId, 'chat'),
+    orderBy('createdAt', 'desc'),
+    limit(60)
+  );
+  unsubJamChat = onSnapshot(chatQuery, (snap) => {
+    if (jamChatSubId !== jamId) return;
+    const msgs = snap.docs.map(d => {
+      const data = d.data() || {};
+      const createdMs = data.createdAt?.toMillis
+        ? data.createdAt.toMillis()
+        : (typeof data.createdAt?.seconds === 'number'
+          ? data.createdAt.seconds * 1000
+          : (d.metadata?.hasPendingWrites ? Date.now() : 0));
+      return {
+        msgId: data.msgId || d.id,
+        accountId: data.accountId || '',
+        username: data.username || '',
+        displayName: data.displayName || data.username || '',
+        deviceId: data.deviceId || '',
+        type: data.type === 'sound' ? 'sound' : 'text',
+        text: data.text || '',
+        soundId: data.soundId || '',
+        createdMs,
+        pending: Boolean(d.metadata?.hasPendingWrites)
+      };
+    });
+    msgs.sort((a, b) => (a.createdMs || 0) - (b.createdMs || 0));
+    window.__youfyAppBridge?.onJamChatMessages?.(msgs, jamId);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.LIST, `jams/${jamId}/chat`);
+  });
+
+  const typingQuery = query(
+    collection(fsDb, 'jams', jamId, 'typing'),
+    limit(20)
+  );
+  unsubJamTyping = onSnapshot(typingQuery, (snap) => {
+    if (jamChatSubId !== jamId) return;
+    const list = snap.docs.map(d => {
+      const data = d.data() || {};
+      const updatedMs = data.updatedAt?.toMillis
+        ? data.updatedAt.toMillis()
+        : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
+      return {
+        accountId: data.accountId || d.id,
+        username: data.username || '',
+        displayName: data.displayName || data.username || '',
+        deviceId: data.deviceId || '',
+        isTyping: Boolean(data.isTyping),
+        updatedMs
+      };
+    }).filter(x => x.isTyping);
+    window.__youfyAppBridge?.onJamTyping?.(list, jamId);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.LIST, `jams/${jamId}/typing`);
+  });
+}
+
+async function setJamTyping(isTyping, force = false) {
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  if (!jamId || !acc?.accountId || !auth.currentUser) return false;
+  const next = Boolean(isTyping);
+  if (next) {
+    clearTimeout(jamTypingClearTimer);
+    jamTypingClearTimer = setTimeout(() => { setJamTyping(false, true); }, 3800);
+    if (!force && jamTypingSentState && (Date.now() - jamTypingSentAt) < 2400) return true;
+  } else {
+    clearTimeout(jamTypingClearTimer);
+    jamTypingClearTimer = 0;
+    if (!force && !jamTypingSentState) return true;
+  }
+  jamTypingSentState = next;
+  jamTypingSentAt = Date.now();
+  try {
+    const me = getJamActorMeta(acc);
+    await setDoc(doc(fsDb, 'jams', jamId, 'typing', acc.accountId), {
+      accountId: acc.accountId,
+      username: acc.username,
+      displayName: me.displayName,
+      deviceId: getJamDeviceId(),
+      isTyping: next,
+      updatedAt: serverTimestamp()
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function sendJamChatMessage(opts = {}) {
+  const jamId = activeJamId;
+  const acc = currentAccount;
+  if (!jamId || !acc?.accountId) return null;
+  const type = opts?.type === 'sound' ? 'sound' : 'text';
+  const soundId = type === 'sound' ? String(opts?.soundId || '').trim() : '';
+  const cleanText = String(opts?.text || '').trim().slice(0, 300);
+  if (type === 'text' && !cleanText) return null;
+  if (type === 'sound' && !['boo', 'like', 'clap', 'fire', 'laugh'].includes(soundId)) return null;
+  try {
+    await ensureAnonUser();
+    await ensureUidMap(acc.accountId);
+    const me = getJamActorMeta(acc);
+    const msgId = 'msg_' + randomHex(10);
+    const deviceId = getJamDeviceId();
+    setJamTyping(false, true);
+    await setDoc(doc(fsDb, 'jams', jamId, 'chat', msgId), {
+      msgId,
+      accountId: acc.accountId,
+      username: acc.username,
+      displayName: me.displayName,
+      deviceId,
+      type,
+      text: cleanText,
+      soundId,
+      createdAt: serverTimestamp()
+    });
+    return { msgId, deviceId };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `jams/${jamId}/chat`);
+    window.__youfyAppBridge?.toast?.('Nachricht konnte nicht gesendet werden');
+    return null;
+  }
+}
+
+const JAM_TAB_ID = 'tab_' + randomHex(8);
+function getJamDeviceId() {
+  const uid = auth.currentUser?.uid || '';
+  return (uid ? `${uid}:${JAM_TAB_ID}` : JAM_TAB_ID).slice(0, 128);
 }
 
 function getJamActorMeta(acc) {
@@ -1027,7 +1193,8 @@ function subscribeJamDoc(jamId) {
           if (pendingJamHost?.jamId === jamId) { $('jamHostReadyModal').hidden = true; pendingJamHost = null; }
           if (pendingJamInvite?.jamId === jamId) { $('jamInviteModal').hidden = true; pendingJamInvite = null; }
         }
-        window.__youfyAppBridge?.onJamSync?.(data, accId, uid);
+        ensureJamChatSubscriptions(jamId);
+        window.__youfyAppBridge?.onJamSync?.(data, accId, getJamDeviceId());
       }
     } else if (activeJamId === jamId && !isParticipant) {
       saveActiveJamId('');
@@ -1039,7 +1206,7 @@ function subscribeJamDoc(jamId) {
 }
 
 function buildJamBaseFields(acc, seed, status, extra = {}) {
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   const me = getJamActorMeta(acc);
   const sliced = windowSliceQueue(seed?.queue, seed?.pos);
   const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
@@ -1178,7 +1345,7 @@ async function openJamInviteLink(jamId) {
       subscribeJamDoc(jamId);
       if (j.status === 'live') {
         saveActiveJamId(jamId);
-        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, auth.currentUser?.uid || '', true);
+        window.__youfyAppBridge?.onJamSync?.({ ...j, updatedMs: Date.now() }, accId, getJamDeviceId(), true);
         window.__youfyAppBridge?.toast?.('Du bist wieder im Jam');
       } else {
         window.__youfyAppBridge?.toast?.('Dieser Jam wartet bereits unter „Wartende Jams“');
@@ -1232,7 +1399,7 @@ async function respondJamInvite(jamId, accept) {
         participantIds: [...partIds].slice(0, 20),
         participants: parts.slice(0, 20),
         lastActorAccountId: acc.accountId,
-        lastActorDeviceId: auth.currentUser?.uid || '',
+        lastActorDeviceId: getJamDeviceId(),
         lastActorName: me.displayName.slice(0, 60),
         lastAction: accept ? 'join' : 'decline',
         updatedAt: serverTimestamp()
@@ -1266,7 +1433,7 @@ async function respondJamInvite(jamId, accept) {
       subscribeJamDoc(jamId);
       if (finalJam.status === 'live') {
         saveActiveJamId(jamId);
-        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, auth.currentUser?.uid || '');
+        window.__youfyAppBridge?.onJamSync?.({ ...finalJam, updatedMs: Date.now() }, acc.accountId, getJamDeviceId());
         window.__youfyAppBridge?.toast?.(`Du hörst jetzt mit ${finalJam.hostDisplayName}`);
       } else {
         window.__youfyAppBridge?.toast?.('Beigetreten – zu finden unter „Wartende Jams“');
@@ -1289,7 +1456,7 @@ async function startWaitingJam(jamId) {
   if (!jamId || !currentAccount?.accountId) return;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   try {
     await ensureAnonUser();
     await ensureUidMap(acc.accountId);
@@ -1348,7 +1515,7 @@ async function cancelOrLeaveJam(jamId) {
   if (!jamId || !currentAccount?.accountId) return;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser?.uid || '';
+  const uid = getJamDeviceId();
   manuallyLeftJams.add(jamId);
   if (activeJamId === jamId) {
     saveActiveJamId('');
@@ -1409,7 +1576,7 @@ async function publishJamState(seed, actionLabel = 'sync') {
   const jamId = activeJamId;
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
-  const uid = auth.currentUser.uid;
+  const uid = getJamDeviceId();
   const sliced = windowSliceQueue(seed?.queue, seed?.pos);
   const track = sanitizeConnectTrack(seed?.track) || sliced.queue[sliced.pos] || null;
   const dur = Math.max(0, Math.min(86400, Number(seed?.durationSec) || 0));
@@ -1793,7 +1960,10 @@ window.YoufyFB = {
   cancelOrLeaveJam,
   shareJamLink,
   publishJamState,
-  getActiveJamId: () => activeJamId
+  sendJamChatMessage,
+  setJamTyping,
+  getActiveJamId: () => activeJamId,
+  getJamDeviceId
 };
 
 /* ---------- UI Event Handlers ---------- */

@@ -78,7 +78,8 @@ const P = {
   smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
   speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>',
   translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
-  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>'
+  jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>',
+  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -1213,7 +1214,7 @@ $('createForm').onsubmit = e => {
 
 /* ---------- Player ---------- */
 let queue = [], pos = 0, unshuffled = null, yt = null, wantPlay = false, userPaused = false, seeking = false, triedAlt = false, loadedId = null, fails = 0, radioBusy = false, bgTimers = [], lastBgKick = 0, playSrc = null;
-let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, lastPlaybackSaveAt = 0;
+let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, seekHoldSec = 0, seekHoldUntil = 0, lastExplicitZeroSeekAt = 0, lastPlaybackSaveAt = 0;
 let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
 const localAudioEl = $('localAudio');
 const cur = () => queue[pos];
@@ -1255,6 +1256,43 @@ const isJamHost = () => {
   const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
   return Boolean(isJamActive() && myId && activeJamData.hostAccountId === myId);
 };
+function markSeekHold(sec, ms = 2600) {
+  const s = Math.max(0, Number(sec) || 0);
+  if (s > 0) {
+    seekHoldSec = s;
+    seekHoldUntil = Date.now() + ms;
+  } else {
+    seekHoldSec = 0;
+    seekHoldUntil = 0;
+  }
+}
+function getAuthoritativePositionSec() {
+  const t = cur();
+  if (!t) return 0;
+  if (loadedId !== t.id) return Math.max(0, pendingSeek || 0);
+  const raw = Math.max(0, Number(getCurTime()) || 0);
+  if (resumeSeek > 0 && (raw < 0.8 || trackLoading || Math.abs(raw - resumeSeek) > 1.8)) {
+    return resumeSeek;
+  }
+  if (pendingSeek > 0 && (!wantPlay || userPaused) && (raw < 0.8 || Math.abs(raw - pendingSeek) > 1.8)) {
+    return pendingSeek;
+  }
+  if (seekHoldUntil > Date.now() && seekHoldSec > 0 && (raw < 0.8 || Math.abs(raw - seekHoldSec) > 1.8)) {
+    return seekHoldSec;
+  }
+  if (raw < 0.5 && isJamActive() && activeJamData?.track?.id === t.id && Date.now() - lastExplicitZeroSeekAt > 3000) {
+    const ytSt = activeEngine === 'yt' ? yt?.getPlayerState?.() : null;
+    const notStarted = activeEngine === 'yt' ? (!yt || ytSt === -1 || ytSt === 5 || ytSt === 3) : (!localAudioEl?.src || localAudioEl.readyState < 2);
+    if (notStarted) {
+      const base = Math.max(0, Number(activeJamData.positionSec) || 0);
+      const elapsed = activeJamData.playing && activeJamData.updatedMs ? Math.max(0, (Date.now() - activeJamData.updatedMs) / 1000) : 0;
+      const dur = Math.max(0, Number(activeJamData.durationSec) || getCurDur() || 0);
+      const est = dur > 0 ? Math.min(Math.max(0, dur - 0.5), base + elapsed) : (base + elapsed);
+      if (est > 0.5) return est;
+    }
+  }
+  return raw;
+}
 function getJamSeedSnapshot() {
   const t = cur();
   return {
@@ -1262,7 +1300,7 @@ function getJamSeedSnapshot() {
     track: t,
     queue,
     pos,
-    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    positionSec: getAuthoritativePositionSec(),
     durationSec: getCurDur() || restoredDur || 0,
     shuffle: db.shuffle,
     repeat: db.repeat
@@ -1321,7 +1359,7 @@ function uiCurDur() {
   return getCurDur() || restoredDur || 0;
 }
 function uiCurTime() {
-  if (!isConnectRemoteActive()) return loadedId === cur()?.id ? getCurTime() : (pendingSeek || 0);
+  if (!isConnectRemoteActive()) return getAuthoritativePositionSec();
   if (Date.now() < remoteOptimisticPosUntil && remoteOptimisticPos !== null) return remoteOptimisticPos;
   const base = Math.max(0, Number(connectState?.positionSec) || 0);
   const playingNow = Boolean(connectState?.playing);
@@ -1347,7 +1385,7 @@ function getConnectSnapshotPayload() {
     track: t,
     queue,
     pos,
-    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    positionSec: getAuthoritativePositionSec(),
     durationSec: getCurDur() || restoredDur || 0,
     volume: appVol,
     shuffle: db.shuffle,
@@ -1445,15 +1483,22 @@ if (localAudioEl) {
   localAudioEl.addEventListener('playing', () => {
     if (activeEngine !== 'local') return;
     trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true);
+    let hadResumeSeek = false;
     if (resumeSeek > 0) {
+      hadResumeSeek = true;
       const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
-      try { if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) localAudioEl.currentTime = s; } catch (_) {}
+      try {
+        if (Math.abs((localAudioEl.currentTime || 0) - s) > 1.8) {
+          markSeekHold(s);
+          localAudioEl.currentTime = s;
+        }
+      } catch (_) {}
     } else {
       restoredDur = 0;
     }
     setPlaying();
     savePlayback();
-    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
+    if (isJamActive() && isJamHost() && !jamApplyingSync && !hadResumeSeek && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (localAudioEl.duration || 0) > 0) {
       publishJamAfterAction('sync', false);
     }
   });
@@ -1659,9 +1704,13 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         yt = p; hardenIframe(p); setPlayerVol(appVol);
-        if (wantPlay && cur()) {
-          const s = pendingSeek;
-          pendingSeek = 0; restoredDur = 0;
+        if (wantPlay && cur() && activeEngine === 'yt' && !isConnectRemoteActive()) {
+          const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+          pendingSeek = 0;
+          if (!(s > 0)) restoredDur = 0;
+          if (isJamActive() && loadedId === cur()?.id && activeJamData?.track?.id === cur()?.id) {
+            jamSkipNextPublish = true;
+          }
           loadCurrent(s);
         }
       },
@@ -1794,7 +1843,7 @@ function play(list, index = 0, from = 'Youfy', src = null) {
     if (tab === 'library') renderLibrary();
     return;
   }
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   connectOwner = true;
   lastLocalClaimAt = Date.now();
   queue = list.slice(); unshuffled = null; pos = index;
@@ -1845,6 +1894,7 @@ function loadCurrent(startAt = 0) {
   try { localAudioEl?.pause?.(); } catch (_) {}
   trackLoading = true; wantPlay = true; userPaused = false; triedAlt = false; loadedId = t.id;
   resumeSeek = startAt > 0 ? startAt : 0;
+  markSeekHold(resumeSeek);
   keep(true);
   lastLoadAt = Date.now();
   const isOffline = Boolean(window.YoufyNet?.isOffline?.());
@@ -1897,7 +1947,8 @@ function toggle() {
   }
   if (!cur()) return;
   if (loadedId !== cur().id) {
-    const s = pendingSeek; pendingSeek = 0;
+    const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+    pendingSeek = 0;
     if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
@@ -1918,7 +1969,8 @@ function resume() {
   connectOwner = true;
   lastLocalClaimAt = Date.now();
   if (loadedId !== t.id) {
-    const s = pendingSeek; pendingSeek = 0;
+    const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : 0);
+    pendingSeek = 0;
     if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     return loadCurrent(s);
   }
@@ -1926,8 +1978,14 @@ function resume() {
     wantPlay = true; userPaused = false; keep(true);
     trackLoading = localAudioEl.readyState < 3;
     if (pendingSeek > 0) {
-      const s = pendingSeek; pendingSeek = 0; resumeSeek = s;
+      const s = pendingSeek; pendingSeek = 0; resumeSeek = s; markSeekHold(s);
       try { localAudioEl.currentTime = s; } catch (_) {}
+    } else {
+      const curPos = Number(localAudioEl.currentTime || 0) || 0;
+      if (curPos > 1.8 && localAudioEl.paused) {
+        if (!(resumeSeek > 0)) resumeSeek = curPos;
+        markSeekHold(resumeSeek);
+      }
     }
     setPlaying();
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
@@ -1941,8 +1999,21 @@ function resume() {
   const ytSt = yt.getPlayerState?.();
   trackLoading = ytSt === YT.PlayerState.BUFFERING || ytSt === YT.PlayerState.UNSTARTED || ytSt === YT.PlayerState.CUED;
   if (pendingSeek > 0) {
-    const s = pendingSeek; pendingSeek = 0; resumeSeek = s;
+    const s = pendingSeek; pendingSeek = 0; resumeSeek = s; markSeekHold(s);
     try { yt.seekTo(s, true); } catch (_) {}
+  } else {
+    const curPos = Number(yt.getCurrentTime?.() || 0) || 0;
+    if (curPos < 0.5 && isJamActive() && activeJamData?.track?.id === t.id && (activeJamData.positionSec || 0) > 1.8 && (ytSt === -1 || ytSt === 5)) {
+      const base = Math.max(0, Number(activeJamData.positionSec) || 0);
+      const elapsed = activeJamData.playing && activeJamData.updatedMs ? Math.max(0, (Date.now() - activeJamData.updatedMs) / 1000) : 0;
+      const dur = Math.max(0, Number(activeJamData.durationSec) || getCurDur() || 0);
+      const s = dur > 0 ? Math.min(Math.max(0, dur - 0.5), base + elapsed) : (base + elapsed);
+      resumeSeek = s; markSeekHold(s);
+      try { yt.seekTo(s, true); } catch (_) {}
+    } else if (curPos > 1.8 && ytSt !== YT.PlayerState.PLAYING) {
+      if (!(resumeSeek > 0)) resumeSeek = curPos;
+      markSeekHold(resumeSeek);
+    }
   }
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
@@ -1955,12 +2026,18 @@ function pause(byUser = true) {
     sendRemoteCmd('pause');
     return;
   }
+  const curPosBeforePause = getAuthoritativePositionSec();
   if (byUser) userPaused = true;
   trackLoading = false; wantPlay = false;
+  if (loadedId === cur()?.id && curPosBeforePause > 0.5 && getCurTime() < 0.5) {
+    pendingSeek = curPosBeforePause;
+    resumeSeek = curPosBeforePause;
+    markSeekHold(curPosBeforePause);
+  }
   try { yt?.pauseVideo?.(); } catch (_) {}
   try { localAudioEl?.pause?.(); } catch (_) {}
   keep(false); setPlaying();
-  savePlayback();
+  savePlayback(curPosBeforePause);
   window.YoufyFB?.publishActivity?.();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   if (byUser && isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('pause', true); }
@@ -1974,7 +2051,7 @@ function next(auto) {
     return;
   }
   if (!queue.length) return;
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   if (auto && db.repeat === 'one') {
     wantPlay = true; userPaused = false;
     seekPlayerTo(0);
@@ -2011,9 +2088,9 @@ function prev() {
     return;
   }
   if (!queue.length) return;
-  const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
+  const curPos = loadedId === cur()?.id ? getAuthoritativePositionSec() : pendingSeek;
   if (curPos > 4 || pos === 0) {
-    pendingSeek = 0; resumeSeek = 0;
+    pendingSeek = 0; resumeSeek = 0; markSeekHold(0); lastExplicitZeroSeekAt = Date.now();
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) {
       seekPlayerTo(0);
       if (!wantPlay || userPaused) resume();
@@ -2026,7 +2103,7 @@ function prev() {
     if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
     return;
   }
-  pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
   pendingCoverSlideDir = -1;
   if (!jamApplyingSync) jamSyncSuppressUntil = 0;
   pos--; loadCurrent(0);
@@ -2077,15 +2154,22 @@ function onState(e) {
   }
   else if (e.data === YT.PlayerState.PLAYING) {
     trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
+    let hadResumeSeek = false;
     if (resumeSeek > 0) {
+      hadResumeSeek = true;
       const s = resumeSeek; resumeSeek = 0; restoredDur = 0;
-      try { if (Math.abs((yt.getCurrentTime?.() || 0) - s) > 1.8) yt.seekTo(s, true); } catch (_) {}
+      try {
+        if (Math.abs((yt.getCurrentTime?.() || 0) - s) > 1.8) {
+          markSeekHold(s);
+          yt.seekTo(s, true);
+        }
+      } catch (_) {}
     } else {
       restoredDur = 0;
     }
     savePlayback();
     if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
-    if (isJamActive() && !jamApplyingSync && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
+    if (isJamActive() && isJamHost() && !jamApplyingSync && !hadResumeSeek && Date.now() >= jamSyncSuppressUntil && !(activeJamData?.durationSec > 0) && (yt.getDuration?.() || 0) > 0) {
       publishJamAfterAction('sync', false);
     }
   }
@@ -3354,6 +3438,7 @@ function showTrack() {
   const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
   $('mini').classList.add('on');
   $('mini').classList.toggle('remote', remote || jamLive);
+  renderJamChatUI();
 
   const cachedCov = window.YoufyCache?.getCachedCoverSync?.(t.id) || '';
   if (cachedCov) {
@@ -3517,6 +3602,14 @@ for (const sId of ['seek', 'lyrSeek']) {
       sendRemoteCmd('seek', { seekSec: target });
       return;
     }
+    if (target < 1) {
+      lastExplicitZeroSeekAt = Date.now();
+      pendingSeek = 0; resumeSeek = 0; markSeekHold(0);
+    } else {
+      markSeekHold(target);
+      if (loadedId !== cur()?.id || !wantPlay || userPaused) { pendingSeek = target; resumeSeek = target; }
+      else { pendingSeek = 0; resumeSeek = 0; }
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.getDuration?.())) seekPlayerTo(target);
     else pendingSeek = target;
     seeking = false;
@@ -3529,12 +3622,20 @@ for (const sId of ['seek', 'lyrSeek']) {
 $('lyrFullBody').addEventListener('scroll', () => { lyrScrollLock = Date.now(); });
 
 if ('mediaSession' in navigator) {
+  const applyMediaSeek = sec => {
+    const tSec = Math.max(0, Number(sec) || 0);
+    if (tSec < 1) { lastExplicitZeroSeekAt = Date.now(); pendingSeek = 0; resumeSeek = 0; markSeekHold(0); }
+    else { markSeekHold(tSec); if (loadedId !== cur()?.id || !wantPlay || userPaused) { pendingSeek = tSec; resumeSeek = tSec; } else { pendingSeek = 0; resumeSeek = 0; } }
+    seekPlayerTo(tSec);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
+  };
   const h = {
     play: resume, pause: () => pause(true), stop: () => pause(true),
     previoustrack: prev, nexttrack: () => next(false),
-    seekto: e => seekPlayerTo(e.seekTime),
-    seekbackward: e => seekPlayerTo(Math.max(0, getCurTime() - (e.seekOffset || 10))),
-    seekforward: e => seekPlayerTo(getCurTime() + (e.seekOffset || 10))
+    seekto: e => applyMediaSeek(e.seekTime),
+    seekbackward: e => applyMediaSeek(Math.max(0, getAuthoritativePositionSec() - (e.seekOffset || 10))),
+    seekforward: e => applyMediaSeek(getAuthoritativePositionSec() + (e.seekOffset || 10))
   };
   for (const [k, f] of Object.entries(h)) try { navigator.mediaSession.setActionHandler(k, f); } catch (_) {}
 }
@@ -3759,10 +3860,28 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
   activeJamData = data;
   const isSelfEcho = Boolean(data.lastActorDeviceId && myUid && data.lastActorDeviceId === myUid && prevJamId === data.jamId && !forceInitial);
   renderDrawerJams();
+  renderJamChatUI();
 
   if (isSelfEcho) {
     renderQueue();
     if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    return;
+  }
+
+  const metaOnlyAction = data.lastAction === 'join' || data.lastAction === 'decline' || data.lastAction === 'leave';
+  const incomingTrackId = (Array.isArray(data.queue) && data.queue.length
+    ? data.queue[Math.max(0, Math.min(data.queue.length - 1, Math.floor(Number(data.pos) || 0)))]?.id
+    : null) || data.track?.id || '';
+  if (metaOnlyAction && prevJamId === data.jamId && !forceInitial && cur()?.id && incomingTrackId && cur().id === incomingTrackId && loadedId === incomingTrackId) {
+    renderQueue();
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    if (data.lastAction === 'join' && isJamHost()) {
+      publishJamAfterAction('sync', false);
+    }
+    if (data.lastActorAccountId && data.lastActorAccountId !== myAccId) {
+      const who = data.lastActorName || 'Freund';
+      if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
+    }
     return;
   }
 
@@ -3792,12 +3911,14 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
     const targetSec = dur > 0 ? Math.min(Math.max(0, dur - 0.5), basePos + elapsed) : (basePos + elapsed);
 
     if (!targetTrack?.id) {
+      pendingSeek = 0; resumeSeek = 0; markSeekHold(0);
       pause(false);
       showTrack();
     } else if (loadedId !== targetTrack.id || cur()?.id !== targetTrack.id) {
       pendingSeek = targetSec;
       restoredDur = dur;
       resumeSeek = targetSec;
+      markSeekHold(targetSec);
       if (data.playing) {
         loadCurrent(targetSec);
       } else {
@@ -3812,16 +3933,40 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
       }
     } else {
       const curT = getCurTime();
-      if (Math.abs(curT - targetSec) > 2.8) {
-        seekPlayerTo(targetSec);
-        progress(targetSec, getCurDur() || dur);
-      }
-      if (data.playing && (!wantPlay || userPaused)) {
-        resume();
-      } else if (!data.playing && wantPlay && !userPaused) {
-        pause(true);
+      const needsSeek = Math.abs(curT - targetSec) > 2.8 || (curT < 0.5 && targetSec > 1.5);
+      if (data.playing) {
+        if (needsSeek) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+          seekPlayerTo(targetSec);
+          progress(targetSec, getCurDur() || dur);
+        } else if ((!wantPlay || userPaused) && targetSec > 1.8) {
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+        }
+        if (!wantPlay || userPaused) {
+          resume();
+        } else {
+          showTrack();
+        }
       } else {
-        showTrack();
+        if (needsSeek) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+          seekPlayerTo(targetSec);
+          progress(targetSec, getCurDur() || dur);
+        } else if (targetSec > 1.5 && curT < 0.5) {
+          pendingSeek = targetSec;
+          resumeSeek = targetSec;
+          markSeekHold(targetSec);
+        }
+        if (wantPlay && !userPaused) {
+          pause(true);
+        } else {
+          showTrack();
+        }
       }
     }
     renderQueue();
@@ -3836,6 +3981,389 @@ function syncJamPlaybackFromCloud(data, myAccId, myUid, forceInitial = false) {
     else if (data.lastAction === 'join') toast(`${who} ist dem Jam beigetreten`);
   }
 }
+
+/* ---------- Jam Fullscreen Chat & Sound-Reaktionen ---------- */
+const JAM_SOUNDS = {
+  boo: { emoji: '👎', label: 'Buhhh' },
+  like: { emoji: '❤️', label: 'Like' },
+  clap: { emoji: '👏', label: 'Applaus' },
+  fire: { emoji: '🔥', label: 'Feuer' },
+  laugh: { emoji: '😂', label: 'Haha' }
+};
+let jamAudioCtx = null;
+function getJamAudioCtx() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!jamAudioCtx) jamAudioCtx = new Ctx();
+  if (jamAudioCtx.state === 'suspended') {
+    try { jamAudioCtx.resume(); } catch (_) {}
+  }
+  return jamAudioCtx;
+}
+function playJamReactionSound(soundId) {
+  const ctx = getJamAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.015;
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.24, now);
+  master.connect(ctx.destination);
+
+  if (soundId === 'boo') {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(640, now);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 0.68);
+    filter.connect(master);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.85, now + 0.06);
+    g.gain.setValueAtTime(0.78, now + 0.36);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    g.connect(filter);
+    for (const [f0, f1, type] of [[205, 132, 'sawtooth'], [198, 126, 'triangle']]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f1, now + 0.7);
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + 0.74);
+    }
+    return;
+  }
+  if (soundId === 'like') {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.065;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.6, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      g.connect(master);
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.connect(g);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
+    return;
+  }
+  if (soundId === 'clap') {
+    const bufLen = Math.floor(ctx.sampleRate * 0.08);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+    [0, 0.085, 0.165, 0.25, 0.34].forEach((offset, idx) => {
+      const t = now + offset;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1150 + idx * 90, t);
+      bp.Q.setValueAtTime(1.4, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.95, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(master);
+      src.start(t);
+      src.stop(t + 0.08);
+    });
+    return;
+  }
+  if (soundId === 'fire') {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.7, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    g.connect(master);
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+    osc.connect(g);
+    osc.start(now);
+    osc.stop(now + 0.44);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.001, now + 0.18);
+    g2.gain.linearRampToValueAtTime(0.55, now + 0.21);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+    g2.connect(master);
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(1174.66, now + 0.18);
+    osc2.connect(g2);
+    osc2.start(now + 0.18);
+    osc2.stop(now + 0.56);
+    return;
+  }
+  if (soundId === 'laugh') {
+    [523.25, 440, 587.33, 493.88, 659.25].forEach((freq, i) => {
+      const t = now + i * 0.075;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.6, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      g.connect(master);
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.06);
+      osc.connect(g);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    });
+  }
+}
+
+let jamChatMessages = [];
+let jamChatTypingList = [];
+let jamChatExpanded = false;
+let jamChatSoundsOpen = false;
+let jamChatCurJamId = '';
+let jamChatInitJamIds = new Set();
+let jamChatPlayedSoundIds = new Set();
+let jamChatTypingSweepTimer = 0;
+
+function formatJamMsgRowHtml(m, isLatest = false) {
+  const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const isSelf = Boolean(myAccId && m.accountId === myAccId);
+  const uname = esc(m.username || m.displayName || 'User');
+  let body = '';
+  if (m.type === 'sound') {
+    const snd = JAM_SOUNDS[m.soundId] || { emoji: '🔊', label: m.text || m.soundId || 'Sound' };
+    body = `<span class="jamChatSoundTag"><span>${snd.emoji}</span><span>${esc(snd.label)}</span></span>`;
+  } else {
+    body = `<span class="jamChatText">${esc(m.text)}</span>`;
+  }
+  if (isLatest) {
+    return `<div class="jamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>
+      <span class="jamChatLatestHint">Chat</span>`;
+  }
+  return `<div class="jamChatMsg"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+}
+
+function getActiveJamTypers() {
+  const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
+  const now = Date.now();
+  const seen = new Set();
+  const out = [];
+  for (const t of jamChatTypingList) {
+    if (!t?.isTyping) continue;
+    if (now - (t.updatedMs || now) > 6500) continue;
+    if (myDevId && t.deviceId === myDevId) continue;
+    const label = t.username || t.displayName || 'Jemand';
+    const key = t.accountId || label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
+}
+
+function renderJamChatUI() {
+  const dock = $('jamChat');
+  const nowEl = $('now');
+  const live = isJamActive() && Boolean(uiCur());
+  if (nowEl) nowEl.classList.toggle('jam-live', live);
+  if (!dock) return;
+  dock.hidden = !live;
+  if (!live) {
+    jamChatExpanded = false;
+    jamChatSoundsOpen = false;
+    dock.classList.remove('expanded', 'sounds-open', 'has-msgs', 'has-typing', 'has-feed');
+    return;
+  }
+
+  const msgs = jamChatMessages;
+  const typers = getActiveJamTypers();
+  const hasMsgs = msgs.length > 0;
+  const hasTyping = typers.length > 0;
+
+  dock.classList.toggle('has-msgs', hasMsgs);
+  dock.classList.toggle('has-typing', hasTyping);
+  dock.classList.toggle('has-feed', hasMsgs || hasTyping);
+  dock.classList.toggle('expanded', jamChatExpanded && hasMsgs);
+  dock.classList.toggle('sounds-open', jamChatSoundsOpen);
+
+  const histList = $('jamChatHistoryList');
+  if (histList) {
+    const atBottom = (histList.scrollHeight - histList.scrollTop - histList.clientHeight) < 40;
+    histList.innerHTML = msgs.map(m => formatJamMsgRowHtml(m, false)).join('');
+    if (jamChatExpanded && (atBottom || histList.dataset.forceBottom === '1')) {
+      delete histList.dataset.forceBottom;
+      requestAnimationFrame(() => { histList.scrollTop = histList.scrollHeight; });
+    }
+  }
+  const latestRow = $('jamChatLatestRow');
+  if (latestRow) {
+    latestRow.innerHTML = hasMsgs ? formatJamMsgRowHtml(msgs[msgs.length - 1], true) : '';
+  }
+  const typRow = $('jamChatTypingRow');
+  if (typRow) {
+    if (hasTyping) {
+      let txt = '';
+      if (typers.length === 1) txt = `@${typers[0]} tippt`;
+      else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
+      else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
+      typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
+    } else {
+      typRow.innerHTML = '';
+    }
+  }
+  const inp = $('jamChatInput');
+  const sendBtn = $('jamChatSendBtn');
+  if (sendBtn && inp) {
+    if (!sendBtn.innerHTML) sendBtn.innerHTML = ic('send');
+    sendBtn.hidden = !inp.value.trim();
+  }
+  const sndToggle = $('jamChatSoundToggle');
+  if (sndToggle && !sndToggle.innerHTML) sndToggle.innerHTML = ic('speaker');
+}
+
+function handleJamChatMessages(list, jamId) {
+  if (!jamId) {
+    jamChatMessages = [];
+    jamChatCurJamId = '';
+    jamChatInitJamIds.clear();
+    jamChatPlayedSoundIds.clear();
+    renderJamChatUI();
+    return;
+  }
+  if (jamChatCurJamId !== jamId) {
+    jamChatCurJamId = jamId;
+    jamChatMessages = [];
+  }
+  const arr = Array.isArray(list) ? list : [];
+  const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
+  if (!jamChatInitJamIds.has(jamId)) {
+    jamChatInitJamIds.add(jamId);
+    for (const m of arr) if (m?.msgId) jamChatPlayedSoundIds.add(m.msgId);
+  } else {
+    for (const m of arr) {
+      if (!m?.msgId || jamChatPlayedSoundIds.has(m.msgId)) continue;
+      jamChatPlayedSoundIds.add(m.msgId);
+      if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
+        if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
+          playJamReactionSound(m.soundId);
+        }
+      }
+    }
+  }
+  jamChatMessages = arr;
+  if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
+  renderJamChatUI();
+}
+
+function handleJamTypingList(list, jamId) {
+  jamChatTypingList = Array.isArray(list) ? list : [];
+  clearInterval(jamChatTypingSweepTimer);
+  jamChatTypingSweepTimer = 0;
+  if (jamChatTypingList.length) {
+    jamChatTypingSweepTimer = setInterval(() => {
+      if (!getActiveJamTypers().length) {
+        clearInterval(jamChatTypingSweepTimer);
+        jamChatTypingSweepTimer = 0;
+      }
+      renderJamChatUI();
+    }, 1000);
+  }
+  renderJamChatUI();
+}
+
+(function initJamChatHandlers() {
+  const dock = $('jamChat');
+  const form = $('jamChatForm');
+  const inp = $('jamChatInput');
+  const latestRow = $('jamChatLatestRow');
+  const collapseBtn = $('jamChatCollapseBtn');
+  const sndToggle = $('jamChatSoundToggle');
+  if (!dock || !form || !inp) return;
+
+  if (sndToggle) sndToggle.innerHTML = ic('speaker');
+  if ($('jamChatSendBtn')) $('jamChatSendBtn').innerHTML = ic('send');
+
+  inp.addEventListener('focus', () => {
+    jamChatSoundsOpen = true;
+    renderJamChatUI();
+  });
+  inp.addEventListener('click', () => {
+    if (!jamChatSoundsOpen) {
+      jamChatSoundsOpen = true;
+      renderJamChatUI();
+    }
+  });
+  inp.addEventListener('input', () => {
+    const hasTxt = Boolean(inp.value.trim());
+    if ($('jamChatSendBtn')) $('jamChatSendBtn').hidden = !hasTxt;
+    window.YoufyFB?.setJamTyping?.(hasTxt);
+  });
+  inp.addEventListener('blur', () => {
+    window.YoufyFB?.setJamTyping?.(false, true);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    if ($('jamChatSendBtn')) $('jamChatSendBtn').hidden = true;
+    if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
+    window.YoufyFB?.setJamTyping?.(false, true);
+    await window.YoufyFB?.sendJamChatMessage?.({ type: 'text', text: txt });
+  });
+
+  sndToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamChatSoundsOpen = !jamChatSoundsOpen;
+    renderJamChatUI();
+  });
+
+  latestRow?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!jamChatMessages.length) return;
+    jamChatExpanded = true;
+    if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
+    renderJamChatUI();
+  });
+
+  collapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamChatExpanded = false;
+    renderJamChatUI();
+  });
+
+  dock.querySelectorAll('[data-jam-sound]').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+    });
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const soundId = btn.dataset.jamSound;
+      const snd = JAM_SOUNDS[soundId];
+      if (!soundId || !snd) return;
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+      setTimeout(() => btn.classList.remove('pop'), 240);
+      playJamReactionSound(soundId);
+      if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
+      await window.YoufyFB?.sendJamChatMessage?.({ type: 'sound', soundId, text: snd.label });
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dock.hidden && !e.target.closest('#jamChat')) {
+      if (jamChatExpanded || jamChatSoundsOpen) {
+        jamChatExpanded = false;
+        jamChatSoundsOpen = false;
+        renderJamChatUI();
+      }
+    }
+  });
+})();
 
 function renderDrawerQueue() {
   const box = $('drawerQueue'), sub = $('drawerSub'), clr = $('drawerClear');
@@ -3952,7 +4480,7 @@ const A = {
         sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
         return;
       }
-      pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
       if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
       if (!jamApplyingSync) jamSyncSuppressUntil = 0;
       pos = i; loadCurrent(0);
@@ -4027,7 +4555,7 @@ const A = {
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
     toast('Aus Warteschlange entfernt');
   },
-  clearQueue: () => { const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearAnimatedCover(true); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); showTrack(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
+  clearQueue: () => { const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearAnimatedCover(true); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0); clearPlaybackStorage(); showTrack(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
   nowArtist: () => uiCur() && gotoArtist(uiCur()),
   follow: e => {
@@ -4239,6 +4767,8 @@ const A = {
       sendRemoteCmd('seek', { seekSec: target });
       return;
     }
+    if (target < 1) { lastExplicitZeroSeekAt = Date.now(); pendingSeek = 0; resumeSeek = 0; markSeekHold(0); }
+    else { markSeekHold(target); if (loadedId !== cur()?.id || !wantPlay || userPaused) { pendingSeek = target; resumeSeek = target; } else { pendingSeek = 0; resumeSeek = 0; } }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; if (!jamApplyingSync) jamSyncSuppressUntil = 0; loadCurrent(target); }
     savePlayback(target);
@@ -4399,7 +4929,7 @@ const A = {
       sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
       return;
     }
-    pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+    pendingSeek = 0; restoredDur = 0; resumeSeek = 0; markSeekHold(0);
     if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
     if (!jamApplyingSync) jamSyncSuppressUntil = 0;
     pos = i; loadCurrent(0); renderDrawerQueue();
@@ -4820,14 +5350,14 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
   const nowEl = $('now'), scrollEl = $('nowScroll') || nowEl;
   let sx = 0, sy = 0, cy = 0, ly = 0, lt = 0, vy = 0, bias = 0, armed = false, active = false, lock = null, resetT = 0;
   nowEl.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || !nowEl.classList.contains('on') || e.target.closest('input[type=range]')) { armed = false; return; }
+    if (e.touches.length !== 1 || !nowEl.classList.contains('on') || e.target.closest('input[type=range], #jamChat')) { armed = false; return; }
     clearTimeout(resetT);
     sx = e.touches[0].clientX; sy = cy = ly = e.touches[0].clientY;
     lt = Date.now(); vy = 0; bias = 0; active = false; lock = null;
     armed = scrollEl.scrollTop <= 1;
   }, { passive: true });
   nowEl.addEventListener('touchmove', e => {
-    if (e.touches.length !== 1 || e.target.closest('input[type=range]')) return;
+    if (e.touches.length !== 1 || e.target.closest('input[type=range], #jamChat')) return;
     const x = e.touches[0].clientX, y = e.touches[0].clientY;
     const nowT = Date.now(), dt = Math.max(1, nowT - lt);
     const stepY = y - ly;
@@ -5316,7 +5846,10 @@ window.__youfyAppBridge = {
   resetLocalState: () => {
     clearSleepTimer(false);
     clearTimeout(jamPublishTimer);
-    activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false;
+    activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false; markSeekHold(0);
+    jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
+    jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
+    renderJamChatUI();
     connectState = null; connectDevices = []; connectOwner = false; connectMyUid = '';
     lastHandledCommandId = ''; connectFirstCommandSnap = true;
     remoteOptimisticPlaying = null; remoteOptimisticUntil = 0;
@@ -5358,13 +5891,22 @@ window.__youfyAppBridge = {
     activeJamData = null;
     jamApplyingSync = false;
     clearTimeout(jamPublishTimer);
+    jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
+    jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
     if (playSrc?.type === 'jam') playSrc = null;
     setNowFrom('Youfy', null);
     renderDrawerJams();
+    renderJamChatUI();
     showTrack();
     renderQueue();
     if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
     if (data?.status === 'ended' && endedHost) toast(`${endedHost} hat den Jam beendet`);
+  },
+  onJamChatMessages: (list, jamId) => {
+    handleJamChatMessages(list, jamId);
+  },
+  onJamTyping: (list, jamId) => {
+    handleJamTypingList(list, jamId);
   },
   setFriends: (list) => {
     friendsList = Array.isArray(list) ? list : [];
