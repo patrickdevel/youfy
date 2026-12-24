@@ -172,13 +172,14 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcArtistInfoBody p{font-size:13.5px;color:#c9c9d2;line-height:1.5;margin-top:8px}
 
 /* Right Sidebar (Now / Queue / Friends) */
-.pcSideR{width:320px;flex:none}
+.pcSideR{width:320px;flex:none;position:relative}
 .pcSideR.hidden{display:none}
 .pcRHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
 .pcRTab{flex:1;height:32px;border-radius:8px;font-size:12.5px;font-weight:750;color:var(--sub);transition:background .15s,color .15s}
 .pcRTab:hover{color:#fff;background:rgba(255,255,255,.06)}
 .pcRTab.on{background:#25252d;color:#fff}
 .pcRScroll{flex:1;overflow-y:auto;padding:12px 14px 18px}
+#pcSideR.jam-chat-on .pcRScroll{padding-bottom:92px}
 
 /* Right Panel: Now & Lyrics */
 .pcNowArtWrap{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.48);background:#1c1c22;cursor:pointer}
@@ -249,23 +250,20 @@ img{display:block;object-fit:cover;background:#1e1e24}
   .pcFullLyrPanel{width:min(460px,100%);max-height:24vh}
 }
 
-/* Jam Fullscreen Chat Dock (PC) */
-.pcFullStage{position:relative}
-#pcFull.jam-live .pcFullStage{padding-bottom:84px}
-#pcFull.jam-live .pcFullMediaWrap{width:min(45vh,410px)}
-#pcFull.jam-live .pcFullLyrPanel{max-height:min(45vh,410px)}
+/* Jam Chat Dock (PC Right Sidebar - Aktuell) */
 .pcJamChatDock{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0;pointer-events:none}
 .pcJamChatDock[hidden]{display:none!important}
-.pcJamChatDock::before{content:"";position:absolute;left:-36px;right:-36px;bottom:-6px;height:152px;
-  background:linear-gradient(to top,rgba(0,0,0,.86) 0%,rgba(0,0,0,.6) 48%,rgba(0,0,0,.22) 78%,transparent 100%);
+.pcJamChatDock.expanded{top:53px;display:flex;flex-direction:column;justify-content:flex-end}
+.pcJamChatDock::before{content:"";position:absolute;left:0;right:0;bottom:0;height:128px;
+  background:linear-gradient(to top,#121212 0%,rgba(18,18,18,.9) 46%,rgba(18,18,18,.34) 78%,transparent 100%);
   pointer-events:none;z-index:0;transition:height .34s cubic-bezier(.22,1,.36,1),background .28s ease}
-.pcJamChatDock.has-feed::before{height:212px}
-.pcJamChatDock.expanded::before{position:fixed;inset:0;height:auto;background:rgba(0,0,0,.48);pointer-events:auto}
-.pcJamChatInner{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:12px 18px 14px;
-  display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:transparent;pointer-events:none;
+.pcJamChatDock.has-feed::before{height:184px}
+.pcJamChatDock.expanded::before{inset:0;height:auto;background:rgba(0,0,0,.52);pointer-events:auto}
+.pcJamChatInner{position:relative;z-index:1;width:100%;padding:10px 12px 12px;
+  display:flex;flex-direction:column;border-radius:16px 16px 0 0;background:transparent;pointer-events:none;
   transition:background .28s ease,box-shadow .28s ease}
-.pcJamChatDock.expanded .pcJamChatInner{background:#1d1d21;border:1px solid rgba(255,255,255,.08);border-bottom:0;
-  box-shadow:0 -10px 36px rgba(0,0,0,.62);pointer-events:auto}
+.pcJamChatDock.expanded .pcJamChatInner{background:#1d1d21;border-top:1px solid rgba(255,255,255,.08);
+  box-shadow:0 -10px 32px rgba(0,0,0,.62);pointer-events:auto}
 
 .pcJamChatMsgsWrap{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(8px);margin-bottom:0;pointer-events:none;
   transition:grid-template-rows .34s cubic-bezier(.22,1,.36,1),opacity .24s ease,transform .34s cubic-bezier(.22,1,.36,1),margin-bottom .34s cubic-bezier(.22,1,.36,1)}
@@ -286,7 +284,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .jamChatCloseBtn:hover{background:rgba(255,255,255,.1);color:#fff}
 .jamChatCloseBtn:active{transform:scale(.9)}
 .jamChatCloseBtn svg{width:19px;height:19px}
-.pcJamChatHistoryList{max-height:min(260px,36vh);overflow-y:auto;padding:10px 2px 6px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.pcJamChatHistoryList{max-height:min(320px,46vh);overflow-y:auto;padding:10px 2px 6px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
 
 .pcJamChatLatestWrap{display:grid;grid-template-rows:0fr;opacity:0;
   transition:grid-template-rows .3s cubic-bezier(.22,1,.36,1),opacity .2s ease}
@@ -320,9 +318,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
   transition:grid-template-rows .26s cubic-bezier(.22,1,.36,1),opacity .2s ease,transform .26s cubic-bezier(.22,1,.36,1),margin-bottom .26s cubic-bezier(.22,1,.36,1)}
 .pcJamChatDock.sounds-open .pcJamChatSoundsWrap{grid-template-rows:1fr;opacity:1;transform:none;margin-bottom:8px;pointer-events:auto}
 .pcJamChatSoundsClip{min-height:0;overflow:hidden}
-.pcJamChatSoundsRow{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:2px 0}
-.jamSoundBtn{display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 12px;border-radius:99px;
-  background:#28282d;border:1px solid rgba(255,255,255,.08);color:#fff;font-size:12.5px;font-weight:700;
+.pcJamChatSoundsRow{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.pcJamChatSoundsRow::-webkit-scrollbar{display:none}
+.jamSoundBtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;
+  background:#28282d;border:1px solid rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:700;
   transition:transform .14s,background .15s}
 .jamSoundBtn:hover{background:#34343b}
 .jamSoundBtn:active,.jamSoundBtn.pop{transform:scale(.93);background:#3d3d46}
@@ -623,6 +622,51 @@ img{display:block;object-fit:cover;background:#1e1e24}
         <button class="pcRTab" data-rtab="friends">Freunde</button>
       </div>
       <div class="pcRScroll" id="pcRBody"></div>
+      <div id="pcJamChat" class="pcJamChatDock" hidden>
+        <div class="pcJamChatInner">
+          <div class="pcJamChatMsgsWrap" id="pcJamChatMsgsWrap">
+            <div class="pcJamChatMsgsClip">
+              <div class="pcJamChatFeedBox" id="pcJamChatFeedBox">
+                <div class="pcJamChatHistoryWrap" id="pcJamChatHistoryWrap">
+                  <div class="pcJamChatHistoryClip">
+                    <div class="jamChatSheetHead">
+                      <span>Chat</span>
+                      <button type="button" class="jamChatCloseBtn" id="pcJamChatCollapseBtn" aria-label="Chat schließen"></button>
+                    </div>
+                    <div class="pcJamChatHistoryList" id="pcJamChatHistoryList"></div>
+                  </div>
+                </div>
+                <div class="pcJamChatLatestWrap" id="pcJamChatLatestWrap">
+                  <div class="pcJamChatLatestClip">
+                    <button type="button" class="pcJamChatLatestRow" id="pcJamChatLatestRow" aria-label="Chat öffnen"></button>
+                  </div>
+                </div>
+                <div class="pcJamChatTypingWrap" id="pcJamChatTypingWrap">
+                  <div class="pcJamChatTypingClip">
+                    <div class="pcJamChatTypingRow" id="pcJamChatTypingRow"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pcJamChatSoundsWrap" id="pcJamChatSoundsWrap">
+            <div class="pcJamChatSoundsClip">
+              <div class="pcJamChatSoundsRow" id="pcJamChatSoundsRow">
+                <button type="button" class="jamSoundBtn" data-pc-jam-sound="boo"><span>👎</span><span>Buhhh</span></button>
+                <button type="button" class="jamSoundBtn" data-pc-jam-sound="like"><span>❤️</span><span>Like</span></button>
+                <button type="button" class="jamSoundBtn" data-pc-jam-sound="clap"><span>👏</span><span>Applaus</span></button>
+                <button type="button" class="jamSoundBtn" data-pc-jam-sound="fire"><span>🔥</span><span>Feuer</span></button>
+                <button type="button" class="jamSoundBtn" data-pc-jam-sound="laugh"><span>😂</span><span>Haha</span></button>
+              </div>
+            </div>
+          </div>
+          <form class="pcJamChatInputRow" id="pcJamChatForm" autocomplete="off">
+            <button type="button" class="pcJamChatSoundToggle" id="pcJamChatSoundToggle" aria-label="Sounds ein-/ausblenden" title="Sounds"></button>
+            <input id="pcJamChatInput" type="text" maxlength="300" placeholder="Schreib was..." aria-label="Nachricht im Jam-Chat schreiben">
+            <button type="submit" class="pcJamChatSendBtn" id="pcJamChatSendBtn" aria-label="Nachricht senden" hidden></button>
+          </form>
+        </div>
+      </div>
     </aside>
   </div>
 
@@ -701,51 +745,6 @@ img{display:block;object-fit:cover;background:#1e1e24}
         <button type="button" class="pcLyrTransBtn" id="pcFullTransBtn" data-act="toggleLyricsTranslate"></button>
       </div>
       <div class="pcFullLyrList" id="pcFullLyrList"></div>
-    </div>
-    <div id="pcJamChat" class="pcJamChatDock" hidden>
-      <div class="pcJamChatInner">
-        <div class="pcJamChatMsgsWrap" id="pcJamChatMsgsWrap">
-          <div class="pcJamChatMsgsClip">
-            <div class="pcJamChatFeedBox" id="pcJamChatFeedBox">
-              <div class="pcJamChatHistoryWrap" id="pcJamChatHistoryWrap">
-                <div class="pcJamChatHistoryClip">
-                  <div class="jamChatSheetHead">
-                    <span>Chat</span>
-                    <button type="button" class="jamChatCloseBtn" id="pcJamChatCollapseBtn" aria-label="Chat schließen"></button>
-                  </div>
-                  <div class="pcJamChatHistoryList" id="pcJamChatHistoryList"></div>
-                </div>
-              </div>
-              <div class="pcJamChatLatestWrap" id="pcJamChatLatestWrap">
-                <div class="pcJamChatLatestClip">
-                  <button type="button" class="pcJamChatLatestRow" id="pcJamChatLatestRow" aria-label="Chat öffnen"></button>
-                </div>
-              </div>
-              <div class="pcJamChatTypingWrap" id="pcJamChatTypingWrap">
-                <div class="pcJamChatTypingClip">
-                  <div class="pcJamChatTypingRow" id="pcJamChatTypingRow"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="pcJamChatSoundsWrap" id="pcJamChatSoundsWrap">
-          <div class="pcJamChatSoundsClip">
-            <div class="pcJamChatSoundsRow" id="pcJamChatSoundsRow">
-              <button type="button" class="jamSoundBtn" data-pc-jam-sound="boo"><span>👎</span><span>Buhhh</span></button>
-              <button type="button" class="jamSoundBtn" data-pc-jam-sound="like"><span>❤️</span><span>Like</span></button>
-              <button type="button" class="jamSoundBtn" data-pc-jam-sound="clap"><span>👏</span><span>Applaus</span></button>
-              <button type="button" class="jamSoundBtn" data-pc-jam-sound="fire"><span>🔥</span><span>Feuer</span></button>
-              <button type="button" class="jamSoundBtn" data-pc-jam-sound="laugh"><span>😂</span><span>Haha</span></button>
-            </div>
-          </div>
-        </div>
-        <form class="pcJamChatInputRow" id="pcJamChatForm" autocomplete="off">
-          <button type="button" class="pcJamChatSoundToggle" id="pcJamChatSoundToggle" aria-label="Sounds ein-/ausblenden" title="Sounds"></button>
-          <input id="pcJamChatInput" type="text" maxlength="300" placeholder="Schreib was..." aria-label="Nachricht im Jam-Chat schreiben">
-          <button type="submit" class="pcJamChatSendBtn" id="pcJamChatSendBtn" aria-label="Nachricht senden" hidden></button>
-        </form>
-      </div>
     </div>
   </div>
   <div class="pcFullDock">
@@ -3656,9 +3655,9 @@ function getActivePcJamTypers() {
 }
 function renderPcJamChatUI() {
   const dock = $('pcJamChat');
-  const fullEl = $('pcFull');
-  const live = isJamActive() && Boolean(uiCur());
-  if (fullEl) fullEl.classList.toggle('jam-live', live);
+  const sideR = $('pcSideR');
+  const live = isJamActive() && Boolean(uiCur()) && rightTab === 'now';
+  if (sideR) sideR.classList.toggle('jam-chat-on', live);
   if (!dock) return;
   dock.hidden = !live;
   if (!live) {
@@ -3918,6 +3917,7 @@ function renderRightPanel() {
   if (rHead) rHead.hidden = rightTab === 'connect';
   document.querySelectorAll('.pcRTab').forEach(b => b.classList.toggle('on', b.dataset.rtab === rightTab));
   paintConnectIndicators();
+  renderPcJamChatUI();
   const box = $('pcRBody');
   if (rightTab === 'connect') {
     const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
@@ -4115,7 +4115,7 @@ document.addEventListener('keydown', e => {
     if (!$('pcSleepModal').hidden) { $('pcSleepModal').hidden = true; return; }
     if (!$('pcCreateModal').hidden) { $('pcCreateModal').hidden = true; createCb = null; return; }
     if (!$('pcPickModal').hidden) { $('pcPickModal').hidden = true; pickTrack = null; return; }
-    if ($('pcFull').classList.contains('on') && (jamChatExpanded || jamChatSoundsOpen)) {
+    if (!$('pcJamChat')?.hidden && (jamChatExpanded || jamChatSoundsOpen)) {
       jamChatExpanded = false; jamChatSoundsOpen = false;
       if (document.activeElement === $('pcJamChatInput')) $('pcJamChatInput').blur();
       renderPcJamChatUI();
