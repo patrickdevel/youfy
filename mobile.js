@@ -1453,10 +1453,54 @@ function getPlayerVol() {
   } catch (_) {}
   return appVol;
 }
+let jamDuckFactor = 1, jamDuckRaf = 0, jamDuckHoldTimer = 0, jamDuckHoldUntil = 0;
 function setPlayerVol(v) {
-  const pct = Math.max(0, Math.min(100, Number(v) || 0));
+  const rawPct = Math.max(0, Math.min(100, Number(v) || 0));
+  const pct = sleepFadeTimer ? rawPct : (rawPct * jamDuckFactor);
   if (localAudioEl) localAudioEl.volume = pct / 100;
-  try { yt?.setVolume?.(pct); } catch (_) {}
+  try { yt?.setVolume?.(Math.round(pct)); } catch (_) {}
+}
+function animateJamDuck(targetFactor, durationMs) {
+  if (jamDuckRaf) { cancelAnimationFrame(jamDuckRaf); jamDuckRaf = 0; }
+  const startFactor = jamDuckFactor;
+  if (Math.abs(startFactor - targetFactor) < 0.005 || durationMs <= 0) {
+    jamDuckFactor = targetFactor;
+    if (!sleepFadeTimer) setPlayerVol(appVol);
+    return;
+  }
+  const startTime = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - startTime) / durationMs);
+    const eased = targetFactor < startFactor
+      ? (1 - Math.pow(1 - t, 2.2))
+      : (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    jamDuckFactor = startFactor + (targetFactor - startFactor) * eased;
+    if (!sleepFadeTimer) setPlayerVol(appVol);
+    if (t < 1) {
+      jamDuckRaf = requestAnimationFrame(step);
+    } else {
+      jamDuckFactor = targetFactor;
+      jamDuckRaf = 0;
+      if (!sleepFadeTimer) setPlayerVol(appVol);
+    }
+  };
+  jamDuckRaf = requestAnimationFrame(step);
+}
+function duckMusicForJamSound(durationMs) {
+  const holdMs = Math.max(450, Number(durationMs || 0) - 240);
+  const targetUntil = Date.now() + holdMs;
+  if (targetUntil > jamDuckHoldUntil) jamDuckHoldUntil = targetUntil;
+  clearTimeout(jamDuckHoldTimer);
+  if (!sleepFadeTimer) animateJamDuck(0.32, 130);
+  const waitMs = Math.max(120, jamDuckHoldUntil - Date.now());
+  jamDuckHoldTimer = setTimeout(() => {
+    const left = jamDuckHoldUntil - Date.now();
+    if (left > 40) {
+      duckMusicForJamSound(left + 240);
+      return;
+    }
+    animateJamDuck(1, 520);
+  }, waitMs);
 }
 function setAppVolume(v) {
   appVol = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
@@ -4086,6 +4130,7 @@ function playJamDecodedBuffer(ctx, audioBuf, snd) {
   src.buffer = audioBuf;
   src.connect(g);
   src.start(now, offset, dur);
+  duckMusicForJamSound(dur * 1000);
 }
 function playJamHtmlAudio(srcUrl, snd) {
   return new Promise((resolve) => {
@@ -4125,8 +4170,9 @@ function playJamHtmlAudio(srcUrl, snd) {
           }, stepMs);
         }, Math.max(250, maxMs - 280));
         if (p && typeof p.then === 'function') {
-          p.then(() => resolve(true)).catch(() => { cleanup(); resolve(false); });
+          p.then(() => { duckMusicForJamSound(maxMs); resolve(true); }).catch(() => { cleanup(); resolve(false); });
         } else {
+          duckMusicForJamSound(maxMs);
           resolve(true);
         }
       };
@@ -4163,6 +4209,7 @@ function playJamFallbackSynth(soundId) {
     osc.start(t);
     osc.stop(t + 0.26);
   });
+  duckMusicForJamSound(450);
 }
 async function playJamReactionSound(soundId) {
   const snd = JAM_SOUNDS[soundId];
@@ -4212,13 +4259,12 @@ function formatJamMsgRowHtml(m, isLatest = false) {
   let body = '';
   if (m.type === 'sound') {
     const snd = JAM_SOUNDS[m.soundId] || { emoji: '🔊', label: m.text || m.soundId || 'Sound' };
-    body = `<span class="jamChatSoundTag"><span>${snd.emoji}</span><span>${esc(snd.label)}</span></span>`;
+    body = `<span class="jamChatText jamChatSoundInline">${snd.emoji} ${esc(snd.label)}</span>`;
   } else {
     body = `<span class="jamChatText">${esc(m.text)}</span>`;
   }
   if (isLatest) {
-    return `<div class="jamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>
-      <span class="jamChatLatestHint">Chat</span>`;
+    return `<div class="jamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
   }
   return `<div class="jamChatMsg"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
 }
@@ -4362,6 +4408,7 @@ function handleJamTypingList(list, jamId) {
   if (!dock || !form || !inp) return;
 
   if (sndToggle) sndToggle.innerHTML = ic('speaker');
+  if (collapseBtn) collapseBtn.innerHTML = ic('close');
   if ($('jamChatSendBtn')) $('jamChatSendBtn').innerHTML = ic('send');
 
   inp.addEventListener('focus', () => {
@@ -4398,6 +4445,8 @@ function handleJamTypingList(list, jamId) {
 
   sndToggle?.addEventListener('click', (e) => {
     e.stopPropagation();
+    preloadJamReactionSounds();
+    getJamAudioCtx();
     jamChatSoundsOpen = !jamChatSoundsOpen;
     renderJamChatUI();
   });
@@ -4436,7 +4485,7 @@ function handleJamTypingList(list, jamId) {
   });
 
   document.addEventListener('click', (e) => {
-    if (!dock.hidden && !e.target.closest('#jamChat')) {
+    if (!dock.hidden && !e.target.closest('.jamChatInner')) {
       if (jamChatExpanded || jamChatSoundsOpen) {
         jamChatExpanded = false;
         jamChatSoundsOpen = false;
