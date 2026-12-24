@@ -72,7 +72,11 @@ const P = {
   shareNodes:'<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 13.3 6.6 3.9M15.3 6.8l-6.6 3.9"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
-  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>'
+  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>',
+  connect:'<rect x="2.5" y="4" width="12.5" height="9" rx="1.7"/><path d="M2 16h12"/><rect x="16" y="8.5" width="5.8" height="11" rx="1.4"/><path d="M18.4 17.2h1"/>',
+  laptop:'<rect x="3" y="4.5" width="18" height="11.5" rx="2"/><path d="M2 19.5h20"/>',
+  smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
+  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -131,7 +135,7 @@ const img = (src, extra = '') => `<img ${extra} src="${esc(src || 'icon.svg')}" 
 function trackRow(t, listName, i) {
   reg(t);
   const liked = db.liked.some(x => x.id === t.id);
-  return `<div class="row slim${cur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}" data-tid="${esc(t.id)}">
+  return `<div class="row slim${uiCur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}" data-tid="${esc(t.id)}">
     ${img(t.cover)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
     <button class="iconBtn${liked ? ' liked' : ''}" data-act="like" data-id="${esc(t.id)}" aria-label="Gefällt mir">${ic('heart')}</button>
     <button class="iconBtn" data-act="more" data-id="${esc(t.id)}" data-list="${listName}" data-i="${i}" aria-label="Mehr">${ic('more')}</button></div>`;
@@ -708,7 +712,7 @@ let libSort = localStorage.getItem('youfy.libSort') || 'recent';
 function renderLibrary() {
   $('libChips').innerHTML = ['Alle', 'Playlists', 'Künstler'].map(n => `<button class="chip${n === libTab ? ' on' : ''}" data-act="lib" data-name="${n}">${n}</button>`).join('');
   const entries = [];
-  const active = !!cur();
+  const active = !!uiCur();
   if (libTab === 'Alle' || libTab === 'Playlists') {
     entries.push({
       pinned: true,
@@ -876,7 +880,7 @@ $('detail').addEventListener('scroll', () => {
 function spTrackRow(t, listName, i, num = null) {
   reg(t);
   const liked = db.liked.some(x => x.id === t.id);
-  return `<div class="spTrack${cur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}" data-tid="${esc(t.id)}">
+  return `<div class="spTrack${uiCur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}" data-tid="${esc(t.id)}">
     ${num !== null ? `<span class="spNum">${num}</span>` : ''}
     ${img(t.cover)}
     <div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
@@ -1109,10 +1113,12 @@ const goBack = () => { if (layers.length) history.back(); };
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
 let openFriendId = null;
+let connectSheetOpen = false;
 function openSheet(html, opts = {}) {
   const s = $('sheet');
   const isCreate = !!opts.create;
   openFriendId = opts.friendId || null;
+  connectSheetOpen = !!opts.connect;
   s.classList.toggle('spCreateSheet', isCreate);
   document.body.classList.toggle('create-open', isCreate);
   s.innerHTML = (isCreate ? '' : '<div class="grab"></div>') + html;
@@ -1120,6 +1126,7 @@ function openSheet(html, opts = {}) {
 }
 function closeSheet() {
   openFriendId = null;
+  connectSheetOpen = false;
   $('sheet').classList.remove('on', 'spCreateSheet');
   $('scrim').classList.remove('on');
   document.body.classList.remove('create-open');
@@ -1208,6 +1215,126 @@ let pendingSeek = 0, restoredDur = 0, resumeSeek = 0, lastPlaybackSaveAt = 0;
 let trackLoading = false, activeEngine = 'yt', localLoadSeq = 0;
 const localAudioEl = $('localAudio');
 const cur = () => queue[pos];
+let appVol = (() => {
+  try {
+    const v = Number(localStorage.getItem('youfy.vol'));
+    return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+  } catch (_) { return 100; }
+})();
+
+/* ---------- Cross-Device Connect State ---------- */
+let connectState = null;
+let connectDevices = [];
+let connectMyUid = '';
+let connectOwner = false;
+let lastLocalClaimAt = 0;
+let lastHandledCommandId = '';
+let connectFirstCommandSnap = true;
+let remoteOptimisticPlaying = null;
+let remoteOptimisticUntil = 0;
+let remoteOptimisticPos = null;
+let remoteOptimisticPosUntil = 0;
+let lastRemoteDisplayedId = '';
+let remoteSlideDir = 0;
+let lastConnectAudioSrc = null;
+
+function isConnectSessionOnline(uid) {
+  if (!uid) return false;
+  if (uid === connectMyUid) return true;
+  const d = connectDevices.find(x => x.uid === uid);
+  return Boolean(d && d.lastSeenMs && Date.now() - d.lastSeenMs < 4 * 60 * 1000);
+}
+function isConnectRemoteActive() {
+  if (!connectState?.track?.id || !connectState.activeDeviceId) return false;
+  if (connectMyUid && connectState.activeDeviceId === connectMyUid) return false;
+  const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : 0;
+  if (!connectState.playing && age > 12 * 3600 * 1000) return false;
+  return true;
+}
+function isRemoteTargetOnlineForAutoPlay() {
+  if (!isConnectRemoteActive()) return false;
+  if (isConnectSessionOnline(connectState.activeDeviceId)) return true;
+  const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : (Date.now() - (connectState.syncedAt || 0));
+  return Boolean(connectState.playing && age < 3 * 60 * 1000);
+}
+function guessDeviceKind(label) {
+  const s = String(label || '').toLowerCase();
+  if (/youfy app|android|ios|iphone|ipad|mobile|smartphone|handy/.test(s)) return 'mobile';
+  return 'desktop';
+}
+const uiCur = () => isConnectRemoteActive() ? connectState.track : cur();
+const uiQueue = () => isConnectRemoteActive() ? (Array.isArray(connectState.queue) && connectState.queue.length ? connectState.queue : (connectState.track ? [connectState.track] : [])) : queue;
+const uiPos = () => {
+  if (!isConnectRemoteActive()) return pos;
+  const q = uiQueue();
+  return q.length ? Math.max(0, Math.min(q.length - 1, Math.floor(Number(connectState.pos) || 0))) : 0;
+};
+function uiIsPlaying() {
+  if (!isConnectRemoteActive()) return Boolean(cur() && wantPlay && !userPaused);
+  if (Date.now() < remoteOptimisticUntil && remoteOptimisticPlaying !== null) return remoteOptimisticPlaying;
+  return Boolean(connectState?.playing);
+}
+function uiCurDur() {
+  if (isConnectRemoteActive()) return Math.max(0, Number(connectState?.durationSec) || 0);
+  return getCurDur() || restoredDur || 0;
+}
+function uiCurTime() {
+  if (!isConnectRemoteActive()) return loadedId === cur()?.id ? getCurTime() : (pendingSeek || 0);
+  if (Date.now() < remoteOptimisticPosUntil && remoteOptimisticPos !== null) return remoteOptimisticPos;
+  const base = Math.max(0, Number(connectState?.positionSec) || 0);
+  const playingNow = Boolean(connectState?.playing);
+  const elapsed = playingNow && connectState?.syncedAt ? Math.max(0, (Date.now() - connectState.syncedAt) / 1000) : 0;
+  const dur = uiCurDur();
+  return dur > 0 ? Math.min(dur, base + elapsed) : (base + elapsed);
+}
+const uiShuffle = () => isConnectRemoteActive() ? Boolean(connectState?.shuffle) : db.shuffle;
+const uiRepeat = () => isConnectRemoteActive() ? (connectState?.repeat || 'off') : db.repeat;
+const uiVolume = () => isConnectRemoteActive() ? (Number.isFinite(Number(connectState?.volume)) ? Number(connectState.volume) : 100) : appVol;
+
+function getConnectSnapshotPayload() {
+  const t = cur();
+  return {
+    isOwner: Boolean(connectOwner && t && connectMyUid),
+    playing: Boolean(t && wantPlay && !userPaused),
+    track: t,
+    queue,
+    pos,
+    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    durationSec: getCurDur() || restoredDur || 0,
+    volume: appVol,
+    shuffle: db.shuffle,
+    repeat: db.repeat
+  };
+}
+function pauseLocalForRemote() {
+  connectOwner = false;
+  trackLoading = false;
+  wantPlay = false;
+  userPaused = true;
+  cancelSleepFade(true);
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  try { localAudioEl?.pause?.(); } catch (_) {}
+  keep(false);
+}
+function sendRemoteCmd(type, extra = {}) {
+  if (!connectState?.activeDeviceId) return;
+  window.YoufyFB?.sendConnectCommand?.({
+    targetDeviceId: connectState.activeDeviceId,
+    type,
+    ...extra
+  });
+}
+function setRemoteOptimisticPlay(val) {
+  remoteOptimisticPlaying = Boolean(val);
+  remoteOptimisticUntil = Date.now() + 2600;
+  setPlaying();
+  if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+}
+function setRemoteOptimisticSeek(sec) {
+  remoteOptimisticPos = Math.max(0, Number(sec) || 0);
+  remoteOptimisticPosUntil = Date.now() + 2200;
+  progress(remoteOptimisticPos, uiCurDur());
+}
 
 function getCurDur() {
   if (activeEngine === 'local' && localAudioEl) {
@@ -1238,12 +1365,18 @@ function getPlayerVol() {
     const v = yt?.getVolume?.();
     if (typeof v === 'number' && Number.isFinite(v)) return v;
   } catch (_) {}
-  return 100;
+  return appVol;
 }
 function setPlayerVol(v) {
   const pct = Math.max(0, Math.min(100, Number(v) || 0));
   if (localAudioEl) localAudioEl.volume = pct / 100;
   try { yt?.setVolume?.(pct); } catch (_) {}
+}
+function setAppVolume(v) {
+  appVol = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  sleepFadeRestoreVol = appVol;
+  try { localStorage.setItem('youfy.vol', String(appVol)); } catch (_) {}
+  setPlayerVol(appVol);
 }
 
 if (localAudioEl) {
@@ -1372,13 +1505,13 @@ function restorePlayback() {
 }
 
 let sleepMode = null, sleepEndAt = 0, sleepTimerId = 0, sleepPreset = '';
-let sleepFadeTimer = 0, sleepFadeRestoreVol = 100;
+let sleepFadeTimer = 0, sleepFadeRestoreVol = appVol;
 function cancelSleepFade(restore = true) {
   if (sleepFadeTimer) {
     clearInterval(sleepFadeTimer);
     sleepFadeTimer = 0;
   }
-  if (restore) setPlayerVol(sleepFadeRestoreVol || 100);
+  if (restore) setPlayerVol(sleepFadeRestoreVol ?? appVol);
 }
 function clearSleepTimer(notify = false) {
   clearTimeout(sleepTimerId);
@@ -1474,7 +1607,7 @@ window.onYouTubeIframeAPIReady = () => {
     },
     events: {
       onReady: () => {
-        yt = p; hardenIframe(p);
+        yt = p; hardenIframe(p); setPlayerVol(appVol);
         if (wantPlay && cur()) {
           const s = pendingSeek;
           pendingSeek = 0; restoredDur = 0;
@@ -1583,7 +1716,35 @@ function setNowFrom(from, src) {
 }
 function play(list, index = 0, from = 'Youfy', src = null) {
   if (!list?.length) return;
+  if (isRemoteTargetOnlineForAutoPlay()) {
+    const cleanQ = list.map(t => ({
+      id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+    })).filter(x => x.id);
+    if (!cleanQ.length) return;
+    const targetIdx = Math.max(0, Math.min(cleanQ.length - 1, index));
+    const targetTrack = cleanQ[targetIdx];
+    remoteOptimisticPlaying = true;
+    remoteOptimisticUntil = Date.now() + 2600;
+    remoteOptimisticPos = 0;
+    remoteOptimisticPosUntil = Date.now() + 2200;
+    connectState = {
+      ...(connectState || {}),
+      playing: true,
+      track: targetTrack,
+      queue: cleanQ,
+      pos: targetIdx,
+      positionSec: 0,
+      syncedAt: Date.now()
+    };
+    showTrack();
+    renderQueue();
+    sendRemoteCmd('playList', { queue: cleanQ, pos: targetIdx, track: targetTrack });
+    if (tab === 'library') renderLibrary();
+    return;
+  }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
   if (db.shuffle) shuffleQueue();
   setNowFrom(from, src);
@@ -1598,7 +1759,7 @@ async function tryPlayLocalAudio(t, startAt, seq) {
   if (!url) return false;
   activeEngine = 'local';
   try { yt?.pauseVideo?.(); } catch (_) {}
-  localAudioEl.volume = (sleepFadeRestoreVol || 100) / 100;
+  localAudioEl.volume = (sleepFadeRestoreVol ?? appVol) / 100;
   localAudioEl.src = url;
   if (startAt > 0) {
     resumeSeek = startAt;
@@ -1624,6 +1785,8 @@ async function tryPlayLocalAudio(t, startAt, seq) {
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   const seq = ++localLoadSeq;
   try { localAudioEl?.pause?.(); } catch (_) {}
   trackLoading = true; wantPlay = true; userPaused = false; triedAlt = false; loadedId = t.id;
@@ -1644,6 +1807,7 @@ function loadCurrent(startAt = 0) {
   } else {
     activeEngine = 'yt';
     if (yt) {
+      setPlayerVol(appVol);
       if (startAt > 0) yt.loadVideoById({ videoId: t.id, startSeconds: Math.floor(startAt) });
       else yt.loadVideoById(t.id);
     }
@@ -1661,8 +1825,19 @@ function loadCurrent(startAt = 0) {
   savePlayback(startAt, restoredDur || 0);
   fillQueue();
   window.YoufyFB?.publishActivity?.();
+  window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function toggle() {
+  if (isConnectRemoteActive()) {
+    const nextPlay = !uiIsPlaying();
+    if (nextPlay && !isConnectSessionOnline(connectState.activeDeviceId)) {
+      takeOverConnectPlayback(true);
+      return;
+    }
+    setRemoteOptimisticPlay(nextPlay);
+    sendRemoteCmd(nextPlay ? 'play' : 'pause');
+    return;
+  }
   if (!cur()) return;
   if (loadedId !== cur().id) {
     const s = pendingSeek; pendingSeek = 0;
@@ -1671,8 +1846,19 @@ function toggle() {
   if (wantPlay && !userPaused) pause(true); else resume();
 }
 function resume() {
+  if (isConnectRemoteActive()) {
+    if (!isConnectSessionOnline(connectState.activeDeviceId)) {
+      takeOverConnectPlayback(true);
+      return;
+    }
+    setRemoteOptimisticPlay(true);
+    sendRemoteCmd('play');
+    return;
+  }
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   if (loadedId !== t.id) {
     const s = pendingSeek; pendingSeek = 0;
     return loadCurrent(s);
@@ -1687,6 +1873,7 @@ function resume() {
     setPlaying();
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
     window.YoufyFB?.publishActivity?.();
+    window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   if (!yt) { wantPlay = true; userPaused = false; trackLoading = true; setPlaying(); return; }
@@ -1699,8 +1886,14 @@ function resume() {
   }
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
+  window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function pause(byUser = true) {
+  if (isConnectRemoteActive()) {
+    setRemoteOptimisticPlay(false);
+    sendRemoteCmd('pause');
+    return;
+  }
   if (byUser) userPaused = true;
   trackLoading = false; wantPlay = false;
   try { yt?.pauseVideo?.(); } catch (_) {}
@@ -1708,8 +1901,16 @@ function pause(byUser = true) {
   keep(false); setPlaying();
   savePlayback();
   window.YoufyFB?.publishActivity?.();
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function next(auto) {
+  if (isConnectRemoteActive() && !auto) {
+    remoteSlideDir = 1;
+    remoteOptimisticPos = 0;
+    remoteOptimisticPosUntil = Date.now() + 2000;
+    sendRemoteCmd('next');
+    return;
+  }
   if (!queue.length) return;
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
   if (auto && db.repeat === 'one') {
@@ -1718,6 +1919,7 @@ function next(auto) {
     if (activeEngine === 'local') localAudioEl?.play?.().catch(() => {});
     else yt?.playVideo?.();
     savePlayback(0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   if (pos < queue.length - 1) pos++;
@@ -1727,6 +1929,15 @@ function next(auto) {
   loadCurrent(0);
 }
 function prev() {
+  if (isConnectRemoteActive()) {
+    if (uiCurTime() > 4 || uiPos() === 0) {
+      setRemoteOptimisticSeek(0);
+    } else {
+      remoteSlideDir = -1;
+    }
+    sendRemoteCmd('prev');
+    return;
+  }
   if (!queue.length) return;
   const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
   if (curPos > 4 || pos === 0) {
@@ -1738,6 +1949,7 @@ function prev() {
       loadCurrent(0);
     }
     savePlayback(0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
@@ -1762,6 +1974,7 @@ async function fillQueue() {
       queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
       renderQueue();
       savePlayback();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
     }
   } catch (_) {}
   radioBusy = false;
@@ -1791,6 +2004,7 @@ function onState(e) {
       restoredDur = 0;
     }
     savePlayback();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   }
   else if (e.data === YT.PlayerState.PAUSED) {
     if (IN_APP && Date.now() - lastLoadAt > 1500) {
@@ -1802,6 +2016,7 @@ function onState(e) {
       scheduleBgResume();
     } else {
       trackLoading = false; wantPlay = false; keep(false); setPlaying(); savePlayback();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     }
   } else if (e.data === YT.PlayerState.CUED && wantPlay && !userPaused) {
     kickPlayback();
@@ -1835,17 +2050,26 @@ function shuffleQueue() {
   queue = [first, ...rest]; pos = 0;
 }
 function toggleShuffle() {
+  if (isConnectRemoteActive()) {
+    const nextShuf = !uiShuffle();
+    connectState.shuffle = nextShuf;
+    modes();
+    sendRemoteCmd('shuffle', { shuffle: nextShuf });
+    return;
+  }
   db.shuffle = !db.shuffle; save();
   if (queue.length) {
     if (db.shuffle) shuffleQueue();
     else if (unshuffled) { const t = cur(); queue = [...unshuffled, ...queue.filter(x => !unshuffled.includes(x))]; pos = Math.max(0, queue.indexOf(t)); unshuffled = null; }
   }
   modes(); renderQueue();
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function modes() {
-  $('shuffleBtn').classList.toggle('on', db.shuffle);
-  $('repeatBtn').classList.toggle('on', db.repeat !== 'off');
-  $('repeatBtn').classList.toggle('one', db.repeat === 'one');
+  const shuf = uiShuffle(), rep = uiRepeat();
+  $('shuffleBtn').classList.toggle('on', shuf);
+  $('repeatBtn').classList.toggle('on', rep !== 'off');
+  $('repeatBtn').classList.toggle('one', rep === 'one');
 }
 
 const lyrCache = new Map();
@@ -1915,15 +2139,17 @@ function updateMarquees() {
   }
 }
 function getPrevSlideTrack() {
-  if (!queue.length) return null;
-  if (pos > 0) return queue[pos - 1];
-  if (db.repeat === 'all' && queue.length > 1) return queue[queue.length - 1];
+  const q = uiQueue(), p = uiPos(), rep = uiRepeat();
+  if (!q.length) return null;
+  if (p > 0) return q[p - 1];
+  if (rep === 'all' && q.length > 1) return q[q.length - 1];
   return null;
 }
 function getNextSlideTrack() {
-  if (!queue.length) return null;
-  if (pos < queue.length - 1) return queue[pos + 1];
-  if (db.repeat === 'all' && queue.length > 1) return queue[0];
+  const q = uiQueue(), p = uiPos(), rep = uiRepeat();
+  if (!q.length) return null;
+  if (p < q.length - 1) return q[p + 1];
+  if (rep === 'all' && q.length > 1) return q[0];
   return null;
 }
 let pendingCoverSlideDir = 0;
@@ -2056,7 +2282,7 @@ function revealAnimatedCoverIfReady() {
   const vid = $('nowCoverAnim');
   if (!vid || !animVideoReady || !animStreamUrl) return;
   if (!$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
-  if (cur()?.id !== animBoundTrackId) return;
+  if (uiCur()?.id !== animBoundTrackId) return;
   if (coverSlideActive) return;
   vid.classList.add('on');
   vid.play().catch(() => {});
@@ -2096,7 +2322,7 @@ function clearAnimatedCover(instant = true, keepSeq = false) {
 async function attachAnimatedVideo(t, streamUrl) {
   const vid = $('nowCoverAnim');
   if (!vid || !t || !isSafeHttpsUrl(streamUrl)) return;
-  if (cur()?.id !== t.id || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
+  if (uiCur()?.id !== t.id || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') return;
   if (animBoundTrackId === t.id && animStreamUrl === streamUrl) {
     vid.play().catch(() => {});
     revealAnimatedCoverIfReady();
@@ -2108,13 +2334,13 @@ async function attachAnimatedVideo(t, streamUrl) {
   animVideoReady = false;
 
   const markReady = () => {
-    if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+    if (uiCur()?.id !== t.id || animStreamUrl !== streamUrl) return;
     if ((vid.videoWidth || 0) <= 0 && vid.readyState < 2) return;
     animVideoReady = true;
     revealAnimatedCoverIfReady();
   };
   vid.oncanplay = () => {
-    if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+    if (uiCur()?.id !== t.id || animStreamUrl !== streamUrl) return;
     vid.play().catch(() => {});
     markReady();
   };
@@ -2127,12 +2353,12 @@ async function attachAnimatedVideo(t, streamUrl) {
   if (isHlsStream) {
     try {
       const Hls = await loadHlsLib();
-      if (cur()?.id !== t.id || animStreamUrl !== streamUrl || !$('now')?.classList.contains('on')) return;
+      if (uiCur()?.id !== t.id || animStreamUrl !== streamUrl || !$('now')?.classList.contains('on')) return;
       if (Hls?.isSupported?.()) {
         const hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 10, maxMaxBufferLength: 20 });
         animHls = hls;
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (cur()?.id !== t.id || animStreamUrl !== streamUrl) return;
+          if (uiCur()?.id !== t.id || animStreamUrl !== streamUrl) return;
           vid.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (_, data) => {
@@ -2153,7 +2379,7 @@ async function attachAnimatedVideo(t, streamUrl) {
   vid.play().catch(() => {});
 }
 function refreshAnimatedCoverForCurrent() {
-  const t = cur();
+  const t = uiCur();
   if (!t || !$('now')?.classList.contains('on') || document.visibilityState === 'hidden') {
     pauseAnimatedCover();
     return;
@@ -2166,7 +2392,7 @@ function refreshAnimatedCoverForCurrent() {
   const seq = ++animLoadSeq;
   clearAnimatedCover(true, true);
   fetchAnimatedArtworkUrl(t).then(url => {
-    if (seq !== animLoadSeq || cur()?.id !== t.id) return;
+    if (seq !== animLoadSeq || uiCur()?.id !== t.id) return;
     if (url && $('now')?.classList.contains('on')) attachAnimatedVideo(t, url);
   });
 }
@@ -2231,6 +2457,36 @@ function startCoverSlide(dir, targetTrack) {
   coverSlideTimer = setTimeout(() => finishCoverSlideNow(true), 310);
 }
 function stepTrack(dir, skipSlide = false) {
+  if (isConnectRemoteActive()) {
+    const q = uiQueue();
+    if (!q.length) return;
+    const p = uiPos(), rep = uiRepeat();
+    let targetIdx = p;
+    if (dir > 0) {
+      if (p < q.length - 1) targetIdx = p + 1;
+      else if (rep === 'all' && q.length > 1) targetIdx = 0;
+      else return;
+      remoteSlideDir = skipSlide ? 0 : 1;
+      remoteOptimisticPos = 0;
+      remoteOptimisticPosUntil = Date.now() + 2000;
+      sendRemoteCmd('next');
+      return;
+    }
+    if (p > 0) targetIdx = p - 1;
+    else if (rep === 'all' && q.length > 1) targetIdx = q.length - 1;
+    else return;
+    const prevT = q[targetIdx];
+    remoteSlideDir = skipSlide ? 0 : -1;
+    remoteOptimisticPos = 0;
+    remoteOptimisticPosUntil = Date.now() + 2000;
+    remoteOptimisticPlaying = true;
+    remoteOptimisticUntil = Date.now() + 2600;
+    connectState = { ...connectState, playing: true, track: prevT, pos: targetIdx, positionSec: 0, syncedAt: Date.now() };
+    showTrack();
+    renderQueue();
+    sendRemoteCmd('playList', { queue: q, pos: targetIdx, track: prevT });
+    return;
+  }
   if (!queue.length) return;
   if (dir > 0) {
     pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
@@ -2367,7 +2623,7 @@ async function fetchLyricsFor(t) {
 
 function renderLyrics(curTime = 0) {
   const prevBox = $('lyrPreview'), fullBox = $('lyrFullBody'), cardWrap = $('nowLyricsWrap');
-  const tid = cur()?.id || '';
+  const tid = uiCur()?.id || '';
   if (db.settings.lyricsCard === false) {
     cardWrap?.classList.add('is-empty');
     prevBox.innerHTML = ''; prevBox.dataset.tid = '';
@@ -2484,15 +2740,15 @@ async function loadNowCards(t) {
   curLyrics = lyrCache.has(t.id) ? lyrCache.get(t.id) : null;
   lyrActiveIdx = -1; nowBioOpen = false; curNowArtistFull = null;
   $('lyrFullBody').dataset.tid = ''; $('lyrPreview').dataset.tid = '';
-  renderLyrics(0);
+  renderLyrics(uiCurTime());
   const tid = t.id;
-  if (!curLyrics) fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; renderLyrics(yt?.getCurrentTime?.() || 0); } });
+  if (!curLyrics) fetchLyricsFor(t).then(res => { if (uiCur()?.id === tid) { curLyrics = res; renderLyrics(uiCurTime()); } });
 
   const artistName = splitArtists(t.artist)[0];
   const slot = $('nowArtistSlot');
   if (!artistName || db.settings.artistCard === false) { slot.innerHTML = ''; return; }
   const disk = await window.YoufyCache?.get?.(tid);
-  if (cur()?.id !== tid) return;
+  if (uiCur()?.id !== tid) return;
   if (disk?.artistInfo?.a) {
     const { a, full } = disk.artistInfo;
     nowArtistCache.set(artistName.toLowerCase(), a);
@@ -2502,14 +2758,14 @@ async function loadNowCards(t) {
     return;
   }
   const a = await resolveArtistByName(artistName);
-  if (cur()?.id !== tid) return;
+  if (uiCur()?.id !== tid) return;
   if (!a) { slot.innerHTML = ''; return; }
   paintNowArtistCard(a, nowArtistFullCache.get(a.id) || null, t);
   if (!nowArtistFullCache.has(a.id)) {
     try {
       const full = await api({ mode: 'artist', id: a.id });
       nowArtistFullCache.set(a.id, full);
-      if (cur()?.id === tid) { curNowArtistFull = { a, full }; paintNowArtistCard(a, full, t); }
+      if (uiCur()?.id === tid) { curNowArtistFull = { a, full }; paintNowArtistCard(a, full, t); }
       window.YoufyCache?.put?.(tid, { artistInfo: { a, full } });
     } catch (_) {}
   } else {
@@ -2563,11 +2819,335 @@ window.youfyControl = {
   getState: getMediaPayload
 };
 
+let lastUiTrackId = '';
+let connectVolDebounce = 0;
+
+function takeOverConnectPlayback(autoPlay = true, overrideSeek = null) {
+  if (!connectState?.track?.id) return;
+  const q = (Array.isArray(connectState.queue) && connectState.queue.length ? connectState.queue : [connectState.track]).map(t => ({
+    id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+  })).filter(x => x.id);
+  if (!q.length) return;
+  const p = Math.max(0, Math.min(q.length - 1, Math.floor(Number(connectState.pos) || 0)));
+  const seek = overrideSeek !== null ? Math.max(0, Number(overrideSeek) || 0) : uiCurTime();
+  if (typeof connectState.shuffle === 'boolean') db.shuffle = connectState.shuffle;
+  if (['off', 'all', 'one'].includes(connectState.repeat)) db.repeat = connectState.repeat;
+  save();
+  remoteOptimisticPlaying = null;
+  remoteOptimisticUntil = 0;
+  remoteOptimisticPos = null;
+  remoteOptimisticPosUntil = 0;
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
+  queue = q;
+  unshuffled = null;
+  pos = p;
+  queue.forEach(reg);
+  pendingSeek = seek;
+  restoredDur = Math.max(0, Number(connectState.durationSec) || 0);
+  resumeSeek = 0;
+  modes();
+  if (autoPlay) {
+    loadCurrent(seek);
+  } else {
+    loadedId = null; wantPlay = false; userPaused = true; trackLoading = false;
+    showTrack();
+    progress(seek, restoredDur);
+    savePlayback(seek, restoredDur);
+    window.YoufyFB?.publishConnectPlayback?.(true);
+  }
+}
+
+function transferConnectToDevice(targetUid) {
+  const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
+  if (!targetUid || targetUid === selfUid) {
+    if (isConnectRemoteActive()) {
+      takeOverConnectPlayback(true);
+      toast('Wiedergabe auf dieses Gerät übertragen');
+    } else if (cur() && !wantPlay) {
+      resume();
+    }
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    return;
+  }
+  const qRaw = uiQueue();
+  if (!qRaw.length && !uiCur()) {
+    toast('Kein aktiver Song zum Übertragen');
+    return;
+  }
+  const cleanQ = (qRaw.length ? qRaw : [uiCur()]).map(t => ({
+    id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+  })).filter(x => x.id).slice(0, 100);
+  const p = Math.max(0, Math.min(cleanQ.length - 1, uiPos()));
+  const t = cleanQ[p] || null;
+  const seek = uiCurTime();
+  const dur = uiCurDur();
+  const shuf = uiShuffle();
+  const rep = uiRepeat();
+  const vol = uiVolume();
+  const dev = connectDevices.find(d => d.uid === targetUid);
+  const devLabel = dev?.deviceLabel || 'Anderes Gerät';
+  const devKind = guessDeviceKind(devLabel);
+
+  if (isConnectRemoteActive() && connectState?.activeDeviceId && connectState.activeDeviceId !== targetUid) {
+    sendRemoteCmd('pause');
+  } else if (!isConnectRemoteActive()) {
+    pauseLocalForRemote();
+  }
+
+  remoteOptimisticPlaying = true;
+  remoteOptimisticUntil = Date.now() + 3000;
+  remoteOptimisticPos = seek;
+  remoteOptimisticPosUntil = Date.now() + 2600;
+  connectState = {
+    activeDeviceId: targetUid,
+    activeDeviceLabel: devLabel,
+    activeDeviceKind: devKind,
+    playing: true,
+    track: t,
+    queue: cleanQ,
+    pos: p,
+    positionSec: seek,
+    durationSec: dur,
+    volume: vol,
+    shuffle: shuf,
+    repeat: rep,
+    updatedMs: Date.now(),
+    syncedAt: Date.now()
+  };
+  window.YoufyFB?.sendConnectCommand?.({
+    targetDeviceId: targetUid,
+    type: 'transfer',
+    seekSec: seek,
+    volume: vol,
+    shuffle: shuf,
+    repeat: rep,
+    track: t,
+    queue: cleanQ,
+    pos: p
+  });
+  showTrack();
+  renderQueue();
+  if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+  toast(`Wiedergabe an ${devLabel} übertragen`);
+}
+
+function applyConnectCommand(cmd) {
+  if (!cmd || !cmd.type) return;
+  const type = String(cmd.type);
+  if (type === 'play') {
+    if (!cur() && connectState?.track?.id) takeOverConnectPlayback(true);
+    else resume();
+    return;
+  }
+  if (type === 'pause') { pause(true); return; }
+  if (type === 'toggle') { toggle(); return; }
+  if (type === 'next') { next(false); return; }
+  if (type === 'prev') { prev(); return; }
+  if (type === 'seek') {
+    const target = Math.max(0, Number(cmd.seekSec) || 0);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) {
+      seekPlayerTo(target);
+    } else {
+      pendingSeek = target;
+    }
+    progress(target, getCurDur() || restoredDur || 0);
+    savePlayback(target, getCurDur() || restoredDur || 0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    return;
+  }
+  if (type === 'volume') {
+    const v = Math.max(0, Math.min(100, Math.round(Number(cmd.volume) || 0)));
+    setAppVolume(v);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    return;
+  }
+  if (type === 'shuffle') {
+    if (typeof cmd.shuffle === 'boolean' && cmd.shuffle !== db.shuffle) toggleShuffle();
+    return;
+  }
+  if (type === 'repeat') {
+    if (['off', 'all', 'one'].includes(cmd.repeat)) {
+      db.repeat = cmd.repeat;
+      save(); modes(); updateAdjacentCovers();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    }
+    return;
+  }
+  if (type === 'playList') {
+    const list = Array.isArray(cmd.queue) && cmd.queue.length ? cmd.queue : (cmd.track?.id ? [cmd.track] : []);
+    if (!list.length) return;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(cmd.pos) || 0)));
+    pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+    connectOwner = true;
+    lastLocalClaimAt = Date.now();
+    queue = list.slice();
+    unshuffled = null;
+    pos = idx;
+    queue.forEach(reg);
+    fails = 0;
+    loadCurrent(0);
+    return;
+  }
+  if (type === 'transfer') {
+    const list = Array.isArray(cmd.queue) && cmd.queue.length ? cmd.queue : (cmd.track?.id ? [cmd.track] : []);
+    if (!list.length) return;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(cmd.pos) || 0)));
+    const seek = Math.max(0, Number(cmd.seekSec) || 0);
+    if (typeof cmd.shuffle === 'boolean') db.shuffle = cmd.shuffle;
+    if (['off', 'all', 'one'].includes(cmd.repeat)) db.repeat = cmd.repeat;
+    save();
+    connectOwner = true;
+    lastLocalClaimAt = Date.now();
+    queue = list.slice();
+    unshuffled = null;
+    pos = idx;
+    queue.forEach(reg);
+    pendingSeek = seek;
+    restoredDur = 0;
+    resumeSeek = 0;
+    modes();
+    fails = 0;
+    loadCurrent(seek);
+  }
+}
+
+function renderConnectSheetContent(refreshOnly = false) {
+  const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
+  const selfLabel = window.YoufyFB?.getDeviceLabel?.() || 'Dieses Gerät';
+  const selfIsMobile = (window.YoufyFB?.getDeviceKind?.() || 'mobile') === 'mobile';
+  const selfShort = selfIsMobile ? 'Dieses Smartphone' : 'Dieser Webbrowser';
+  const remote = isConnectRemoteActive();
+  const activeUid = remote ? connectState.activeDeviceId : selfUid;
+  const activeLabel = remote ? (connectState.activeDeviceLabel || 'Anderes Gerät') : selfShort;
+  const activeKind = remote ? (connectState.activeDeviceKind || guessDeviceKind(activeLabel)) : (selfIsMobile ? 'mobile' : 'desktop');
+  const activeTrack = uiCur();
+  const isPlay = uiIsPlaying();
+  const vol = uiVolume();
+  const heroIcon = activeKind === 'desktop' ? 'laptop' : 'smartphone';
+  const heroSub = activeTrack
+    ? `${activeTrack.title}${activeTrack.artist ? ' – ' + activeTrack.artist : ''}`
+    : 'Bereit zur Wiedergabe';
+
+  const otherDevs = connectDevices
+    .filter(d => d.uid && d.uid !== selfUid && d.uid !== activeUid && isConnectSessionOnline(d.uid))
+    .map(d => ({
+      uid: d.uid,
+      label: d.deviceLabel || 'Gerät',
+      kind: guessDeviceKind(d.deviceLabel)
+    }));
+
+  const deviceRows = [];
+  if (remote) {
+    deviceRows.push(`
+      <button type="button" class="spConnDev" data-act="connectSelfDevice">
+        <span class="spConnDevIc">${ic(selfIsMobile ? 'smartphone' : 'laptop')}</span>
+        <div class="meta"><b>${esc(selfShort)}</b><span>${esc(selfLabel)}</span></div>
+      </button>
+    `);
+  }
+  for (const d of otherDevs) {
+    deviceRows.push(`
+      <button type="button" class="spConnDev" data-act="connectSelectDevice" data-uid="${esc(d.uid)}">
+        <span class="spConnDevIc">${ic(d.kind === 'desktop' ? 'laptop' : 'smartphone')}</span>
+        <div class="meta"><b>${esc(d.label)}</b><span>Auf diesem Gerät wiedergeben</span></div>
+      </button>
+    `);
+  }
+
+  const html = `
+    <div class="spConnHead">Connect</div>
+    <div class="spConnHero">
+      <div class="spConnHeroTop">
+        <div class="spConnHeroMeta">
+          <div class="spConnHeroTitle">${esc(activeLabel)}</div>
+          <div class="spConnHeroSub${activeTrack ? '' : ' idle'}">
+            ${activeTrack ? `<span class="spEqBars${isPlay ? ' playing' : ''}"><i></i><i></i><i></i></span>` : ''}
+            <span>${esc(heroSub)}</span>
+          </div>
+        </div>
+        <span class="spConnHeroIc">${ic(heroIcon)}</span>
+      </div>
+      <div class="spConnVolRow">
+        <span class="spConnVolIc">${ic('speaker')}</span>
+        <input type="range" class="spConnRange" id="connectVolRange" min="0" max="100" value="${Math.round(vol)}" style="--v:${Math.round(vol)}%" aria-label="Lautstärke">
+      </div>
+    </div>
+    ${deviceRows.length
+      ? `<div class="spConnSec">Gerät auswählen</div><div class="spConnDevList">${deviceRows.join('')}</div>`
+      : `<p class="hint" style="padding:8px 4px">Melde dich auf einem weiteren Gerät mit deinem Youfy-Konto an, um die Wiedergabe nahtlos zu übertragen.</p>`}
+  `;
+
+  if (refreshOnly) {
+    if ($('sheet').classList.contains('on') && connectSheetOpen) {
+      const existingRange = $('connectVolRange');
+      const rangeBusy = existingRange && document.activeElement === existingRange;
+      if (rangeBusy) {
+        const subEl = $('sheet').querySelector('.spConnHeroSub span:last-child');
+        const eqEl = $('sheet').querySelector('.spEqBars');
+        if (subEl) subEl.textContent = heroSub;
+        if (eqEl) eqEl.classList.toggle('playing', isPlay);
+        return;
+      }
+      $('sheet').innerHTML = '<div class="grab"></div>' + html;
+    } else return;
+  } else {
+    openSheet(html, { connect: true });
+  }
+
+  const rng = $('connectVolRange');
+  if (rng) {
+    rng.oninput = () => {
+      const v = Number(rng.value);
+      rng.style.setProperty('--v', v + '%');
+      if (isConnectRemoteActive()) {
+        if (connectState) connectState.volume = v;
+        clearTimeout(connectVolDebounce);
+        connectVolDebounce = setTimeout(() => sendRemoteCmd('volume', { volume: v }), 110);
+      } else {
+        setAppVolume(v);
+      }
+    };
+    rng.onchange = () => {
+      const v = Number(rng.value);
+      if (isConnectRemoteActive()) {
+        clearTimeout(connectVolDebounce);
+        if (connectState) connectState.volume = v;
+        sendRemoteCmd('volume', { volume: v });
+      } else {
+        setAppVolume(v);
+        if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+      }
+    };
+  }
+}
+
 function showTrack() {
-  const t = cur(); if (!t) return;
-  const slideDir = pendingCoverSlideDir;
-  pendingCoverSlideDir = 0;
+  const remote = isConnectRemoteActive();
+  const t = uiCur();
+  if (!t) {
+    lastUiTrackId = '';
+    $('mini').classList.remove('on', 'remote');
+    $('miniDevice').hidden = true;
+    $('miniConnectBtn')?.classList.remove('on');
+    if ($('miniConnectBtn')) $('miniConnectBtn').innerHTML = ic('connect');
+    $('nowConnectBtn')?.classList.remove('remote');
+    if ($('nowConnectIc')) $('nowConnectIc').innerHTML = ic('connect');
+    if ($('nowConnectLbl')) $('nowConnectLbl').hidden = true;
+    setPlaying();
+    return;
+  }
+  const trackChanged = lastUiTrackId !== t.id;
+  lastUiTrackId = t.id;
+  if (remote) lastRemoteDisplayedId = t.id;
+
+  const slideDir = remote ? remoteSlideDir : pendingCoverSlideDir;
+  if (remote) remoteSlideDir = 0; else pendingCoverSlideDir = 0;
+
   $('mini').classList.add('on');
+  $('mini').classList.toggle('remote', remote);
+
   const cachedCov = window.YoufyCache?.getCachedCoverSync?.(t.id) || '';
   if (cachedCov) {
     delete $('miniCover').dataset.covKey;
@@ -2592,8 +3172,42 @@ function showTrack() {
   }
   if ($('now').classList.contains('on')) refreshAnimatedCoverForCurrent();
   else fetchAnimatedArtworkUrl(t);
-  $('miniTitle').textContent = $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
+
+  $('nowTitle').textContent = $('nowStickyTitle').textContent = $('lyrFullTitle').textContent = t.title;
   $('miniArtist').textContent = $('nowArtist').textContent = $('nowStickyArtist').textContent = $('lyrFullArtist').textContent = t.artist;
+  $('miniTitle').textContent = remote && t.artist ? `${t.title} • ${t.artist}` : t.title;
+
+  const devName = remote ? (connectState.activeDeviceLabel || 'Anderes Gerät') : '';
+  const devKind = remote ? (connectState.activeDeviceKind || guessDeviceKind(devName)) : 'mobile';
+  const devIconName = devKind === 'desktop' ? 'laptop' : 'smartphone';
+
+  const miniDev = $('miniDevice'), miniDevIc = $('miniDeviceIc'), miniDevTxt = $('miniDeviceTxt');
+  if (miniDev && miniDevIc && miniDevTxt) {
+    miniDev.hidden = !remote;
+    if (remote) {
+      miniDevIc.innerHTML = ic('speakerBadge');
+      miniDevTxt.textContent = devName;
+    }
+  }
+  const miniConn = $('miniConnectBtn');
+  if (miniConn) {
+    miniConn.classList.toggle('on', remote);
+    miniConn.innerHTML = ic(remote ? devIconName : 'connect');
+  }
+  const nowConn = $('nowConnectBtn'), nowConnIc = $('nowConnectIc'), nowConnLbl = $('nowConnectLbl');
+  if (nowConn && nowConnIc && nowConnLbl) {
+    nowConn.classList.toggle('remote', remote);
+    nowConnIc.innerHTML = ic(remote ? devIconName : 'connect');
+    nowConnLbl.hidden = !remote;
+    nowConnLbl.textContent = remote ? devName : '';
+  }
+  if (remote && !playSrc) {
+    if ($('nowFromLabel')) $('nowFromLabel').textContent = 'Wiedergabe über';
+    if ($('nowFrom')) $('nowFrom').textContent = devName;
+  } else if (!remote && !playSrc) {
+    setNowFrom('Youfy', null);
+  }
+
   requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); });
   const liked = db.liked.some(x => x.id === t.id);
   for (const id of ['nowLike', 'miniLike', 'nowStickyLike']) {
@@ -2601,35 +3215,44 @@ function showTrack() {
     el.classList.toggle('liked', liked);
     el.innerHTML = ic(liked ? 'checkCircle' : 'plusCircle');
   }
-  extractCoverTheme(hqCover(t.cover, 256, true));
-  loadNowCards(t);
+  if (trackChanged || !$('nowArtistSlot')?.childElementCount) {
+    extractCoverTheme(hqCover(t.cover, 256, true));
+    loadNowCards(t);
+  }
   document.querySelectorAll('[data-tid]').forEach(r => r.classList.toggle('playing', r.dataset.tid === t.id));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({
     title: t.title, artist: t.artist, album: $('nowFrom')?.textContent || 'Youfy',
     artwork: [96, 256, 512].map(s => ({ src: hqCover(t.cover || 'icon-512.png', s, true), sizes: `${s}x${s}` }))
   });
-  setPlaying(); renderQueue(); progress(pendingSeek || 0, restoredDur || 0); emitMediaBridge(true);
+  setPlaying();
+  renderQueue();
+  progress(uiCurTime(), uiCurDur());
+  if (!remote) emitMediaBridge(true);
 }
 function setPlaying() {
-  const btnState = trackLoading ? 'loading' : wantPlay ? 'playing' : 'paused';
+  const remote = isConnectRemoteActive();
+  const isPl = uiIsPlaying();
+  const loading = !remote && trackLoading;
+  const btnState = loading ? 'loading' : isPl ? 'playing' : 'paused';
   document.querySelectorAll('[data-play]').forEach(b => {
     if (b._p !== btnState) {
       b._p = btnState;
-      b.innerHTML = ic(trackLoading ? 'playSpin' : wantPlay ? 'pause' : 'play');
+      b.innerHTML = ic(loading ? 'playSpin' : isPl ? 'pause' : 'play');
     }
-    b.classList.toggle('is-loading', trackLoading);
-    b.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+    b.classList.toggle('is-loading', loading);
+    b.setAttribute('aria-busy', loading ? 'true' : 'false');
   });
-  $('now').classList.toggle('paused', !wantPlay);
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
-  emitMediaBridge(true);
+  $('now').classList.toggle('paused', !isPl);
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !uiCur() ? 'none' : isPl ? 'playing' : 'paused';
+  if (!remote) emitMediaBridge(true);
   renderDrawerFriends();
   if (openFriendId === SELF_FRIEND_ID && $('sheet').classList.contains('on')) openFriendSheet(SELF_FRIEND_ID, true);
+  if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
   window.YoufyFB?.publishActivity?.();
 }
-const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const fmt = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
 function progress(c, d) {
-  const p = d ? c / d : 0;
+  const p = d ? Math.min(1, Math.max(0, c / d)) : 0;
   $('miniBar').style.setProperty('--p', p);
   $('nowStickyBar').style.setProperty('--p', p);
   if (!seeking) {
@@ -2642,6 +3265,12 @@ function progress(c, d) {
 }
 setInterval(() => {
   if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
+  if (isConnectRemoteActive()) {
+    const d = uiCurDur(), c = uiCurTime();
+    if (d > 0 || c > 0) progress(c, d);
+    if (curLyrics?.synced) renderLyrics(c);
+    return;
+  }
   if (!cur() || loadedId !== cur().id) return;
   if (activeEngine === 'yt' && !yt?.getDuration) return;
   if (wantPlay && !userPaused && activeEngine === 'yt') {
@@ -2661,19 +3290,26 @@ for (const sId of ['seek', 'lyrSeek']) {
   $(sId).addEventListener('input', () => {
     seeking = true;
     const v = $(sId).value / 1000;
-    const d = getCurDur() || restoredDur || 0;
+    const d = uiCurDur();
     $('seek').value = $('lyrSeek').value = $(sId).value;
     $('seek').style.setProperty('--v', v * 100 + '%');
     $('lyrSeek').style.setProperty('--v', v * 100 + '%');
     $('tCur').textContent = $('lyrCur').textContent = fmt(v * d);
   });
   $(sId).addEventListener('change', () => {
-    const d = getCurDur() || restoredDur || 0;
+    const d = uiCurDur();
     const target = ($(sId).value / 1000) * d;
+    if (isConnectRemoteActive()) {
+      seeking = false;
+      setRemoteOptimisticSeek(target);
+      sendRemoteCmd('seek', { seekSec: target });
+      return;
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.getDuration?.())) seekPlayerTo(target);
     else pendingSeek = target;
     seeking = false;
     savePlayback(target, d);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   });
 }
 ($('nowScroll') || $('now')).addEventListener('scroll', () => $('now').classList.toggle('scrolled', ($('nowScroll') || $('now')).scrollTop > 320));
@@ -2839,28 +3475,30 @@ function openFriendSheet(fid, refreshOnly = false) {
 function renderDrawerQueue() {
   const box = $('drawerQueue'), sub = $('drawerSub'), clr = $('drawerClear');
   if (!box) return;
-  const total = queue.length;
+  const q = uiQueue(), p = uiPos(), curT = uiCur();
+  const total = q.length;
   if (sub) sub.textContent = total ? `${total} Titel in der Warteschlange` : 'Keine Titel aktiv';
-  if (clr) clr.hidden = !total;
-  if (!total) {
+  if (clr) clr.hidden = !total || isConnectRemoteActive();
+  if (!total || !curT) {
     box.innerHTML = '<p class="hint" style="padding:18px 4px">Die Warteschlange ist leer. Spiel einen Song ab, um hier Titel zu sehen.</p>';
     return;
   }
-  const upcoming = queue.slice(pos + 1);
+  const upcoming = q.slice(p + 1);
   const row = (t, idx, isCur) => `<div class="drawerRow${isCur ? ' playing' : ''}" role="button" tabindex="0" data-act="playDrawerQueue" data-i="${idx}">
     ${img(hqCover(t.cover, 200, true))}
     <div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
   </div>`;
-  box.innerHTML = `<div class="drawerSec">Läuft gerade</div>${row(cur(), pos, true)}`
-    + (upcoming.length ? `<div class="drawerSec" style="margin-top:8px">Als Nächstes (${upcoming.length})</div>${upcoming.map((t, i) => row(t, pos + 1 + i, false)).join('')}` : '');
+  box.innerHTML = `<div class="drawerSec">Läuft gerade</div>${row(curT, p, true)}`
+    + (upcoming.length ? `<div class="drawerSec" style="margin-top:8px">Als Nächstes (${upcoming.length})</div>${upcoming.map((t, i) => row(t, p + 1 + i, false)).join('')}` : '');
 }
 
 function renderQueue() {
-  lists.queue = queue;
-  $('queueBody').innerHTML = !queue.length ? '<p class="hint" style="margin-top:14px">Die Queue ist leer. Spiel einen Song ab.</p>'
-    : section('Läuft gerade', trackRow(cur(), 'queue', pos))
-    + (queue.length > pos + 1 ? section('Als Nächstes', queue.slice(pos + 1).map((t, i) => trackRow(t, 'queue', pos + 1 + i)).join('')) : '');
-  const nextT = queue[pos + 1], nc = $('nowNextCard');
+  const q = uiQueue(), p = uiPos(), curT = uiCur();
+  lists.queue = q;
+  $('queueBody').innerHTML = !q.length || !curT ? '<p class="hint" style="margin-top:14px">Die Queue ist leer. Spiel einen Song ab.</p>'
+    : section('Läuft gerade', trackRow(curT, 'queue', p))
+    + (q.length > p + 1 ? section('Als Nächstes', q.slice(p + 1).map((t, i) => trackRow(t, 'queue', p + 1 + i)).join('')) : '');
+  const nextT = q[p + 1], nc = $('nowNextCard');
   if (nc) {
     nc.hidden = !nextT;
     if (nextT) $('nowNextBtn').innerHTML = `${img(hqCover(nextT.cover, 256, true))}<div class="meta"><b>${esc(nextT.title)}</b><span>${esc(nextT.artist)}</span></div>`;
@@ -2886,7 +3524,7 @@ function like(t) {
       if (b.classList.contains('spCheck')) b.innerHTML = ic(nowLiked ? 'checkCircle' : 'plusCircle');
     }
   });
-  if (cur()?.id === t.id) {
+  if (uiCur()?.id === t.id) {
     for (const id of ['nowLike', 'miniLike', 'nowStickyLike']) {
       const el = $(id); if (!el) continue;
       el.classList.toggle('liked', nowLiked);
@@ -2933,6 +3571,21 @@ const A = {
   playList: e => {
     const n = e.dataset.list, i = +e.dataset.i;
     if (n === 'queue') {
+      if (isConnectRemoteActive()) {
+        const q = uiQueue();
+        if (!q.length || !q[i]) return;
+        const p = uiPos();
+        remoteSlideDir = i !== p ? (i > p ? 1 : -1) : 0;
+        remoteOptimisticPlaying = true;
+        remoteOptimisticUntil = Date.now() + 2600;
+        remoteOptimisticPos = 0;
+        remoteOptimisticPosUntil = Date.now() + 2000;
+        connectState = { ...connectState, playing: true, track: q[i], pos: i, positionSec: 0, syncedAt: Date.now() };
+        showTrack();
+        renderQueue();
+        sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
+        return;
+      }
       pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
       if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
       pos = i; loadCurrent(0);
@@ -2943,9 +3596,12 @@ const A = {
   playAll: e => { if (e.closest('#sheet')) goBack(); play(lists[e.dataset.list], 0, fromName(e.dataset.list), srcOf(e.dataset.list)); },
   playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); modes(); play(l, Math.random() * l.length | 0, fromName(e.dataset.list), srcOf(e.dataset.list)); },
   like: e => like(items.get(e.dataset.id)),
-  likeNow: () => cur() && like(cur()),
+  likeNow: () => uiCur() && like(uiCur()),
   more: e => trackMenu(items.get(e.dataset.id), e.dataset.list, +e.dataset.i),
-  moreNow: () => cur() && trackMenu(reg(cur()) && cur(), '', pos, { fromPlayer: true }),
+  moreNow: () => uiCur() && trackMenu(reg(uiCur()) && uiCur(), '', uiPos(), { fromPlayer: true }),
+  openConnect: () => renderConnectSheetContent(false),
+  connectSelfDevice: () => transferConnectToDevice(connectMyUid || window.YoufyFB?.getOwnUid?.() || ''),
+  connectSelectDevice: e => transferConnectToDevice(e.dataset.uid),
   openSleepTimer: () => {
     const opts = [
       ['5', '5 Minuten'],
@@ -3003,9 +3659,9 @@ const A = {
     else { queue.splice(i, 1); if (i < pos) pos--; renderQueue(); }
     toast('Aus Warteschlange entfernt');
   },
-  clearQueue: () => { pause(true); cancelSleepFade(true); clearAnimatedCover(true); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); $('mini').classList.remove('on'); setPlaying(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearAnimatedCover(true); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; unshuffled = null; loadedId = null; playSrc = null; pendingSeek = 0; restoredDur = 0; resumeSeek = 0; clearPlaybackStorage(); showTrack(); renderQueue(); if (tab === 'library') renderLibrary(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
   toArtist: e => gotoArtist(items.get(e.dataset.id)),
-  nowArtist: () => cur() && gotoArtist(cur()),
+  nowArtist: () => uiCur() && gotoArtist(uiCur()),
   follow: e => {
     const id = e.dataset.id; if (!id) return;
     const i = db.follows.findIndex(a => a.id === id);
@@ -3030,10 +3686,10 @@ const A = {
   },
   toggleNowBio: () => {
     nowBioOpen = !nowBioOpen;
-    if (curNowArtistFull) paintNowArtistCard(curNowArtistFull.a, curNowArtistFull.full, cur());
+    if (curNowArtistFull) paintNowArtistCard(curNowArtistFull.a, curNowArtistFull.full, uiCur());
   },
   nowArtistsSheet: async () => {
-    const t = cur(); if (!t) return;
+    const t = uiCur(); if (!t) return;
     const names = splitArtists(t.artist);
     if (!names.length) return;
     const renderArtistRows = entries => `<h2>Künstler</h2>` + entries.map(({ name, artist }) => {
@@ -3197,22 +3853,29 @@ const A = {
   openQueueFromNow: () => closeAllOverlays(() => setTab('queue')),
   nowScrollTop: () => ($('nowScroll') || $('now')).scrollTo({ top: 0, behavior: 'smooth' }),
   openLyrics: () => {
-    if (!cur()) return;
+    if (!uiCur()) return;
     $('lyricsModal').classList.add('on');
     pushLayer(() => $('lyricsModal').classList.remove('on'));
-    renderLyrics(getCurTime());
+    renderLyrics(uiCurTime());
   },
   seekLyr: e => {
     const target = +e.dataset.t;
+    if (isConnectRemoteActive()) {
+      setRemoteOptimisticSeek(target);
+      sendRemoteCmd('seek', { seekSec: target });
+      return;
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
     savePlayback(target);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   },
   shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
-  shareNow: () => { const t = cur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
-  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !cur()) return; const n = $('now'), sc = $('nowScroll') || n; sc.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(cur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
+  shareNow: () => { const t = uiCur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
+  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !uiCur()) return; const n = $('now'), sc = $('nowScroll') || n; sc.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(uiCur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
   openNowSource: async () => {
-    const t = cur();
+    const t = uiCur();
+    if (isConnectRemoteActive() && !playSrc) { A.openConnect(); return; }
     if (!playSrc && !t) return;
     const src = playSrc;
     if (src?.type === 'shared') {
@@ -3315,6 +3978,21 @@ const A = {
   },
   playDrawerQueue: e => {
     const i = +e.dataset.i;
+    if (isConnectRemoteActive()) {
+      const q = uiQueue();
+      if (!q.length || !q[i]) return;
+      const p = uiPos();
+      remoteSlideDir = i !== p ? (i > p ? 1 : -1) : 0;
+      remoteOptimisticPlaying = true;
+      remoteOptimisticUntil = Date.now() + 2600;
+      remoteOptimisticPos = 0;
+      remoteOptimisticPosUntil = Date.now() + 2000;
+      connectState = { ...connectState, playing: true, track: q[i], pos: i, positionSec: 0, syncedAt: Date.now() };
+      showTrack();
+      renderDrawerQueue();
+      sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
+      return;
+    }
     pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
     if (i !== pos) pendingCoverSlideDir = i > pos ? 1 : -1;
     pos = i; loadCurrent(0); renderDrawerQueue();
@@ -3382,7 +4060,17 @@ const A = {
     await window.YoufyFB?.logout?.();
   },
   toggle, prev, next: () => next(false), shuffle: () => { toggleShuffle(); updateAdjacentCovers(); },
-  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); updateAdjacentCovers(); }
+  repeat: () => {
+    if (isConnectRemoteActive()) {
+      const nextRep = { off:'all', all:'one', one:'off' }[uiRepeat()] || 'off';
+      connectState.repeat = nextRep;
+      modes(); updateAdjacentCovers();
+      sendRemoteCmd('repeat', { repeat: nextRep });
+      return;
+    }
+    db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); modes(); updateAdjacentCovers();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  }
 };
 
 function closeDrawer() { document.body.classList.remove('drawer-open'); }
@@ -3793,7 +4481,7 @@ document.querySelectorAll('.view, .lyrFullScroll, #sheet, #drawerQueue').forEach
     track.style.transform = `translate3d(${pct}%,0,0)`;
   };
   const onStart = (cx, cy) => {
-    if (animating || !queue.length) return;
+    if (animating || !uiQueue().length) return;
     if (coverSlideActive) finishCoverSlideNow(true);
     sx = lx = cx; sy = cy; dx = 0; vx = 0; lt = Date.now();
     lock = null; active = true;
@@ -3859,7 +4547,7 @@ let miniSwipeBlockUntil = 0;
   let hasPrev = false, hasNext = false;
 
   const onStart = (cx, cy, target) => {
-    if (animating || !queue.length || target?.closest?.('button')) return;
+    if (animating || !uiQueue().length || target?.closest?.('button')) return;
     sx = lx = cx; sy = cy; dx = 0; vx = 0; lt = Date.now();
     lock = null; active = true;
     hasPrev = Boolean(getPrevSlideTrack());
@@ -4211,6 +4899,11 @@ window.__youfyAppBridge = {
   },
   resetLocalState: () => {
     clearSleepTimer(false);
+    connectState = null; connectDevices = []; connectOwner = false; connectMyUid = '';
+    lastHandledCommandId = ''; connectFirstCommandSnap = true;
+    remoteOptimisticPlaying = null; remoteOptimisticUntil = 0;
+    remoteOptimisticPos = null; remoteOptimisticPosUntil = 0;
+    lastRemoteDisplayedId = ''; lastUiTrackId = '';
     A.clearQueue();
     db = { ...DEF, settings: { ...DEF_SET } };
     try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); } catch (_) {}
@@ -4246,6 +4939,69 @@ window.__youfyAppBridge = {
         cover: (String(t.cover || '').length <= 500 ? String(t.cover || 'icon.svg') : `https://i.ytimg.com/vi/${t.id}/hqdefault.jpg`).slice(0, 500)
       }
     };
+  },
+  getConnectState: getConnectSnapshotPayload,
+  setConnectDevices: (list, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    connectDevices = Array.isArray(list) ? list : [];
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+  },
+  onConnectPlayback: (data, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    if (!data) {
+      connectState = null;
+      showTrack();
+      modes();
+      setPlaying();
+      if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+      return;
+    }
+    const updatedMs = data.updatedAt?.toMillis
+      ? data.updatedAt.toMillis()
+      : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
+    const fromOther = Boolean(data.activeDeviceId && connectMyUid && data.activeDeviceId !== connectMyUid);
+    if (fromOther && connectOwner) {
+      if (Date.now() - lastLocalClaimAt < 3500 && !data.playing) return;
+      pauseLocalForRemote();
+    }
+    connectState = { ...data, updatedMs, syncedAt: Date.now() };
+    if (Date.now() < remoteOptimisticUntil && remoteOptimisticPlaying === Boolean(data.playing)) {
+      remoteOptimisticPlaying = null;
+      remoteOptimisticUntil = 0;
+    }
+    if (!isConnectRemoteActive()) {
+      if (!connectOwner && data.activeDeviceId === connectMyUid) {
+        // Local device owns this playback document after reload or restore
+      }
+      showTrack();
+      modes();
+      setPlaying();
+      if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+      return;
+    }
+    showTrack();
+    modes();
+    setPlaying();
+    progress(uiCurTime(), uiCurDur());
+    if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+  },
+  onConnectCommand: (cmd, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    if (!cmd || !cmd.id) { connectFirstCommandSnap = false; return; }
+    if (connectFirstCommandSnap) {
+      connectFirstCommandSnap = false;
+      const ms = cmd.updatedAt?.toMillis ? cmd.updatedAt.toMillis() : (typeof cmd.updatedAt?.seconds === 'number' ? cmd.updatedAt.seconds * 1000 : 0);
+      if (!ms || Date.now() - ms > 15000) {
+        lastHandledCommandId = cmd.id;
+        return;
+      }
+    }
+    if (cmd.id === lastHandledCommandId) return;
+    lastHandledCommandId = cmd.id;
+    const isForMe = (connectMyUid && cmd.targetDeviceId === connectMyUid) || (!cmd.targetDeviceId && connectOwner);
+    if (!isForMe) return;
+    if (cmd.senderDeviceId === connectMyUid && cmd.type !== 'transfer') return;
+    applyConnectCommand(cmd);
   },
   openDrawerFriends: () => { A.openDrawer(); },
   onSignedIn: () => {

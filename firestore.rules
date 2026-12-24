@@ -144,6 +144,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/friendInvites/$(inviteId)).data.status == 'active';
     }
 
+    function isValidConnectTrack(t) {
+      return t is map
+        && t.keys().hasAll(['id', 'title', 'artist', 'cover'])
+        && t.keys().hasOnly(['id', 'title', 'artist', 'cover'])
+        && t.id is string && t.id.size() >= 1 && t.id.size() <= 64
+        && t.title is string && t.title.size() <= 160
+        && t.artist is string && t.artist.size() <= 160
+        && t.cover is string && t.cover.size() <= 500;
+    }
+
     function isValidActivityDoc(data, accountId) {
       return data.keys().hasAll(['accountId', 'username', 'displayName', 'playing', 'track', 'updatedAt'])
         && data.keys().hasOnly(['accountId', 'username', 'displayName', 'playing', 'track', 'updatedAt'])
@@ -151,15 +161,57 @@ service cloud.firestore {
         && isValidUsername(data.username)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
         && data.playing is bool
-        && (data.track == null || (
-          data.track is map
-          && data.track.keys().hasAll(['id', 'title', 'artist', 'cover'])
-          && data.track.keys().hasOnly(['id', 'title', 'artist', 'cover'])
-          && data.track.id is string && data.track.id.size() >= 1 && data.track.id.size() <= 64
-          && data.track.title is string && data.track.title.size() <= 160
-          && data.track.artist is string && data.track.artist.size() <= 160
-          && data.track.cover is string && data.track.cover.size() <= 500
-        ))
+        && (data.track == null || isValidConnectTrack(data.track))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConnectPlayback(data) {
+      return data.keys().hasAll([
+          'activeDeviceId', 'activeDeviceLabel', 'activeDeviceKind',
+          'playing', 'track', 'queue', 'pos',
+          'positionSec', 'durationSec', 'volume',
+          'shuffle', 'repeat', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'activeDeviceId', 'activeDeviceLabel', 'activeDeviceKind',
+          'playing', 'track', 'queue', 'pos',
+          'positionSec', 'durationSec', 'volume',
+          'shuffle', 'repeat', 'updatedAt'
+        ])
+        && data.activeDeviceId is string && data.activeDeviceId.size() >= 1 && data.activeDeviceId.size() <= 128
+        && data.activeDeviceLabel is string && data.activeDeviceLabel.size() >= 1 && data.activeDeviceLabel.size() <= 80
+        && data.activeDeviceKind in ['mobile', 'desktop']
+        && data.playing is bool
+        && (data.track == null || isValidConnectTrack(data.track))
+        && data.queue is list && data.queue.size() <= 100
+        && (data.queue.size() == 0 || isValidConnectTrack(data.queue[0]))
+        && data.pos is int && data.pos >= 0 && data.pos <= 100
+        && data.positionSec is number && data.positionSec >= 0 && data.positionSec <= 86400
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.volume is number && data.volume >= 0 && data.volume <= 100
+        && data.shuffle is bool
+        && data.repeat in ['off', 'all', 'one']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConnectCommand(data) {
+      return data.keys().hasAll(['id', 'senderDeviceId', 'senderLabel', 'targetDeviceId', 'type', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'senderDeviceId', 'senderLabel', 'targetDeviceId', 'type',
+          'seekSec', 'volume', 'shuffle', 'repeat', 'track', 'queue', 'pos', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.senderDeviceId is string && data.senderDeviceId == request.auth.uid
+        && data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 80
+        && data.targetDeviceId is string && data.targetDeviceId.size() >= 1 && data.targetDeviceId.size() <= 128
+        && data.type in ['play', 'pause', 'toggle', 'next', 'prev', 'seek', 'volume', 'shuffle', 'repeat', 'playList', 'transfer']
+        && (!('seekSec' in data) || (data.seekSec is number && data.seekSec >= 0 && data.seekSec <= 86400))
+        && (!('volume' in data) || (data.volume is number && data.volume >= 0 && data.volume <= 100))
+        && (!('shuffle' in data) || data.shuffle is bool)
+        && (!('repeat' in data) || data.repeat in ['off', 'all', 'one'])
+        && (!('track' in data) || data.track == null || isValidConnectTrack(data.track))
+        && (!('queue' in data) || (data.queue is list && data.queue.size() <= 100 && (data.queue.size() == 0 || isValidConnectTrack(data.queue[0]))))
+        && (!('pos' in data) || (data.pos is int && data.pos >= 0 && data.pos <= 100))
         && data.updatedAt is timestamp;
     }
 
@@ -350,6 +402,19 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'code', 'codeHash', 'respondedBy', 'updatedAt']);
         allow delete: if isAccountMember(accountId);
+      }
+
+      // Cross-device Connect playback state & remote control commands
+      match /connect/{docId} {
+        allow get: if isAccountMember(accountId) && docId in ['playback', 'command'];
+        allow list: if false;
+        allow create, update: if isAccountMember(accountId)
+          && incoming().updatedAt == request.time
+          && (
+            (docId == 'playback' && isValidConnectPlayback(incoming()))
+            || (docId == 'command' && isValidConnectCommand(incoming()))
+          );
+        allow delete: if isAccountMember(accountId) && docId in ['playback', 'command'];
       }
     }
   }

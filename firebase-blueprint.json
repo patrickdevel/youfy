@@ -217,6 +217,65 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["accountId", "username", "displayName", "playing", "track", "updatedAt"]
+    },
+    "ConnectPlayback": {
+      "title": "ConnectPlayback",
+      "description": "Real-time cross-device playback state owned by the currently playing device of an account.",
+      "type": "object",
+      "properties": {
+        "activeDeviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activeDeviceLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "activeDeviceKind": { "type": "string", "enum": ["mobile", "desktop"] },
+        "playing": { "type": "boolean" },
+        "track": { "type": ["object", "null"] },
+        "queue": { "type": "array" },
+        "pos": { "type": "number" },
+        "positionSec": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "volume": { "type": "number" },
+        "shuffle": { "type": "boolean" },
+        "repeat": { "type": "string", "enum": ["off", "all", "one"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "activeDeviceId",
+        "activeDeviceLabel",
+        "activeDeviceKind",
+        "playing",
+        "track",
+        "queue",
+        "pos",
+        "positionSec",
+        "durationSec",
+        "volume",
+        "shuffle",
+        "repeat",
+        "updatedAt"
+      ]
+    },
+    "ConnectCommand": {
+      "title": "ConnectCommand",
+      "description": "Remote playback control command sent from one authenticated session to another session of the same account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "senderDeviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetDeviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": {
+          "type": "string",
+          "enum": ["play", "pause", "toggle", "next", "prev", "seek", "volume", "shuffle", "repeat", "playList", "transfer"]
+        },
+        "seekSec": { "type": "number" },
+        "volume": { "type": "number" },
+        "shuffle": { "type": "boolean" },
+        "repeat": { "type": "string", "enum": ["off", "all", "one"] },
+        "track": { "type": ["object", "null"] },
+        "queue": { "type": "array" },
+        "pos": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderDeviceId", "senderLabel", "targetDeviceId", "type", "updatedAt"]
     }
   },
   "firestore": {
@@ -254,6 +313,10 @@
     "/accounts/{accountId}/loginRequests/{requestId}": {
       "schema": { "$ref": "#/entities/LoginRequest" },
       "description": "Pending and active 6-digit cross-device login verification requests."
+    },
+    "/accounts/{accountId}/connect/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectPlayback" },
+      "description": "Real-time cross-device playback state ('playback') and remote control command channel ('command')."
     }
   }
 }

@@ -96,8 +96,10 @@
     <div class="meta" id="miniMeta">
       <b class="mq" id="miniTitleWrap"><span class="mqTrack"><span class="mqText" id="miniTitle"></span><span class="mqDup" aria-hidden="true"></span></span></b>
       <span class="mq" id="miniArtistWrap"><span class="mqTrack"><span class="mqText" id="miniArtist"></span><span class="mqDup" aria-hidden="true"></span></span></span>
+      <span class="miniDevice" id="miniDevice" hidden><span class="miniDeviceIc" id="miniDeviceIc"></span><span class="miniDeviceTxt" id="miniDeviceTxt"></span></span>
     </div>
   </div>
+  <button class="spConnectBtn" id="miniConnectBtn" data-act="openConnect" aria-label="Geräte verbinden" data-icon="connect"></button>
   <button class="spCheck" data-act="likeNow" id="miniLike" aria-label="Gefällt mir" data-icon="plusCircle"></button>
   <button class="spMiniPlay" data-act="toggle" aria-label="Wiedergabe/Pause" data-play></button>
   <i id="miniBar"></i>
@@ -168,6 +170,10 @@
       <button class="mode" data-act="repeat" id="repeatBtn" aria-label="Wiederholen" data-icon="repeat"></button>
     </div>
     <div class="nowFootBtns">
+      <button class="nowConnectBtn" id="nowConnectBtn" data-act="openConnect" aria-label="Geräte verbinden">
+        <span class="nowConnectIc" id="nowConnectIc" data-icon="connect"></span>
+        <span class="nowConnectLbl" id="nowConnectLbl" hidden></span>
+      </button>
       <div class="nowFootR">
         <button class="iconBtn" data-act="shareNow" aria-label="Teilen" data-icon="shareNodes"></button>
         <button class="iconBtn" data-act="openQueueFromNow" aria-label="Warteschlange" data-icon="queue"></button>

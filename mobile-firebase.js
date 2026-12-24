@@ -94,6 +94,7 @@ function showAuthView(id) {
 }
 
 function getDeviceLabel() {
+  if (window.YoufyAndroid || window.AndroidMedia) return 'Youfy App (Android)';
   const ua = navigator.userAgent || '';
   let os = 'Gerät';
   if (/Android/i.test(ua)) os = 'Android';
@@ -107,6 +108,10 @@ function getDeviceLabel() {
   else if (/Safari/i.test(ua)) br = 'Safari';
   else if (/Firefox/i.test(ua)) br = 'Firefox';
   return `${br} auf ${os}`.slice(0, 80);
+}
+function getDeviceKind() {
+  if (window.YoufyAndroid || window.AndroidMedia) return 'mobile';
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 'mobile' : 'desktop';
 }
 
 function randomHex(bytesLen) {
@@ -162,6 +167,9 @@ let pendingLogin = null;
 let unsubAccount = null;
 let unsubRequests = null;
 let unsubFriends = null;
+let unsubSessions = null;
+let unsubConnectPlayback = null;
+let unsubConnectCommand = null;
 const friendActivityUnsubs = new Map();
 const friendActivityRetryTimers = new Map();
 const friendActivityFailCounts = new Map();
@@ -171,10 +179,16 @@ let syncTimer = 0;
 let activityTimer = 0;
 let activityRetryTimer = 0;
 let activityHeartbeatTimer = 0;
+let connectTimer = 0;
+let connectHeartbeatTimer = 0;
+let sessionHeartbeatTimer = 0;
 let lastActivitySig = '';
 let lastActivityAt = 0;
 let lastPublishedPlaying = false;
 let pendingForcePublish = false;
+let pendingForceConnect = false;
+let lastConnectSig = '';
+let lastConnectAt = 0;
 let uidMapKey = '';
 let cachedIdToken = '';
 let lastSentOfflineAt = 0;
@@ -263,11 +277,21 @@ function stopListeners(clearFriendModal = false) {
   clearTimeout(activityTimer);
   clearTimeout(activityRetryTimer);
   clearTimeout(activityHeartbeatTimer);
+  clearTimeout(connectTimer);
+  clearTimeout(connectHeartbeatTimer);
+  clearInterval(sessionHeartbeatTimer);
+  sessionHeartbeatTimer = 0;
   pendingForcePublish = false;
+  pendingForceConnect = false;
   lastPublishedPlaying = false;
+  lastConnectSig = '';
   uidMapKey = '';
   if (unsubAccount) { unsubAccount(); unsubAccount = null; }
   if (unsubRequests) { unsubRequests(); unsubRequests = null; }
+  if (unsubSessions) { unsubSessions(); unsubSessions = null; }
+  if (unsubConnectPlayback) { unsubConnectPlayback(); unsubConnectPlayback = null; }
+  if (unsubConnectCommand) { unsubConnectCommand(); unsubConnectCommand = null; }
+  window.__youfyAppBridge?.setConnectDevices?.([], auth.currentUser?.uid || '');
   stopFriendsListeners();
   $('loginAlertModal').hidden = true;
   currentAlertReqId = null;
@@ -381,11 +405,165 @@ function publishActivity(force = false) {
   }, delay);
 }
 
+function sanitizeConnectTrack(t) {
+  if (!t || !t.id) return null;
+  const id = String(t.id).slice(0, 64);
+  if (!id) return null;
+  const cov = String(t.cover || 'icon.svg');
+  return {
+    id,
+    title: String(t.title || 'Song').slice(0, 160),
+    artist: String(t.artist || '').slice(0, 160),
+    cover: (cov.length <= 500 ? cov : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`).slice(0, 500)
+  };
+}
+
+function windowSliceQueue(rawQueue, rawPos) {
+  const clean = (Array.isArray(rawQueue) ? rawQueue : []).map(sanitizeConnectTrack).filter(Boolean);
+  if (!clean.length) return { queue: [], pos: 0 };
+  const idx = Math.max(0, Math.min(clean.length - 1, Math.floor(Number(rawPos) || 0)));
+  const start = Math.max(0, idx - 20);
+  const sliced = clean.slice(start, start + 100);
+  return { queue: sliced, pos: Math.max(0, Math.min(99, idx - start)) };
+}
+
+function buildConnectPayload(st, uid) {
+  const { queue, pos } = windowSliceQueue(st?.queue, st?.pos);
+  const track = sanitizeConnectTrack(st?.track) || queue[pos] || null;
+  const dur = Math.max(0, Math.min(86400, Number(st?.durationSec) || 0));
+  const posSec = Math.max(0, Math.min(dur > 0 ? dur : 86400, Number(st?.positionSec) || 0));
+  const vol = Math.max(0, Math.min(100, Math.round(Number(st?.volume ?? 100))));
+  const rep = ['off', 'all', 'one'].includes(st?.repeat) ? st.repeat : 'off';
+  return {
+    activeDeviceId: String(uid).slice(0, 128),
+    activeDeviceLabel: getDeviceLabel(),
+    activeDeviceKind: getDeviceKind(),
+    playing: Boolean(st?.playing && track),
+    track,
+    queue,
+    pos,
+    positionSec: Math.round(posSec * 10) / 10,
+    durationSec: Math.round(dur * 10) / 10,
+    volume: vol,
+    shuffle: !!st?.shuffle,
+    repeat: rep
+  };
+}
+
+function scheduleConnectHeartbeat(isPlaying) {
+  clearTimeout(connectHeartbeatTimer);
+  if (!isPlaying || !currentAccount?.accountId || !auth.currentUser) return;
+  connectHeartbeatTimer = setTimeout(() => {
+    if (!currentAccount?.accountId || !auth.currentUser) return;
+    const st = window.__youfyAppBridge?.getConnectState?.();
+    if (st?.isOwner && st.playing && st.track?.id) publishConnectPlayback(true);
+  }, 18 * 1000);
+}
+
+async function writeConnectPlaybackNow(st) {
+  if (!currentAccount?.accountId || !auth.currentUser || !st?.isOwner) return false;
+  const acc = currentAccount;
+  const uid = auth.currentUser.uid;
+  const payload = buildConnectPayload(st, uid);
+  try {
+    await setDoc(doc(fsDb, 'accounts', acc.accountId, 'connect', 'playback'), {
+      ...payload,
+      updatedAt: serverTimestamp()
+    });
+    lastConnectSig = JSON.stringify([payload.activeDeviceId, payload.playing, payload.track?.id || '', payload.pos, payload.queue.length, Math.round(payload.positionSec), payload.volume, payload.shuffle, payload.repeat]);
+    lastConnectAt = Date.now();
+    scheduleConnectHeartbeat(payload.playing);
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `accounts/${acc.accountId}/connect/playback`);
+    return false;
+  }
+}
+
+function publishConnectPlayback(force = false) {
+  clearTimeout(connectTimer);
+  if (force) pendingForceConnect = true;
+  if (!currentAccount?.accountId || !auth.currentUser) return;
+  const delay = pendingForceConnect ? 0 : 280;
+  connectTimer = setTimeout(async () => {
+    if (!currentAccount?.accountId || !auth.currentUser) return;
+    const forceNow = pendingForceConnect;
+    pendingForceConnect = false;
+    const st = window.__youfyAppBridge?.getConnectState?.();
+    if (!st?.isOwner) {
+      clearTimeout(connectHeartbeatTimer);
+      return;
+    }
+    const uid = auth.currentUser.uid;
+    const payload = buildConnectPayload(st, uid);
+    const sig = JSON.stringify([payload.activeDeviceId, payload.playing, payload.track?.id || '', payload.pos, payload.queue.length, Math.round(payload.positionSec), payload.volume, payload.shuffle, payload.repeat]);
+    const stale = payload.playing && (Date.now() - lastConnectAt >= 18 * 1000);
+    if (!forceNow && !stale && sig === lastConnectSig) {
+      scheduleConnectHeartbeat(payload.playing);
+      return;
+    }
+    await writeConnectPlaybackNow(st);
+  }, delay);
+}
+
+async function sendConnectCommand(cmd) {
+  if (!currentAccount?.accountId || !cmd?.targetDeviceId || !cmd?.type) return false;
+  try {
+    const user = await ensureAnonUser();
+    if (!user) return false;
+    const docData = {
+      id: 'cmd_' + randomHex(10),
+      senderDeviceId: user.uid,
+      senderLabel: getDeviceLabel(),
+      targetDeviceId: String(cmd.targetDeviceId).slice(0, 128),
+      type: cmd.type,
+      updatedAt: serverTimestamp()
+    };
+    if (cmd.seekSec !== undefined && Number.isFinite(Number(cmd.seekSec))) {
+      docData.seekSec = Math.max(0, Math.min(86400, Number(cmd.seekSec)));
+    }
+    if (cmd.volume !== undefined && Number.isFinite(Number(cmd.volume))) {
+      docData.volume = Math.max(0, Math.min(100, Math.round(Number(cmd.volume))));
+    }
+    if (typeof cmd.shuffle === 'boolean') docData.shuffle = cmd.shuffle;
+    if (['off', 'all', 'one'].includes(cmd.repeat)) docData.repeat = cmd.repeat;
+    if (cmd.track !== undefined) docData.track = sanitizeConnectTrack(cmd.track);
+    if (Array.isArray(cmd.queue)) {
+      const sliced = windowSliceQueue(cmd.queue, cmd.pos || 0);
+      docData.queue = sliced.queue;
+      docData.pos = sliced.pos;
+    } else if (cmd.pos !== undefined && Number.isFinite(Number(cmd.pos))) {
+      docData.pos = Math.max(0, Math.min(100, Math.floor(Number(cmd.pos))));
+    }
+    await setDoc(doc(fsDb, 'accounts', currentAccount.accountId, 'connect', 'command'), docData);
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `accounts/${currentAccount.accountId}/connect/command`);
+    return false;
+  }
+}
+
+async function touchOwnSession() {
+  const uid = auth.currentUser?.uid;
+  if (!uid || !currentAccount?.accountId) return;
+  try {
+    await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId, 'sessions', uid), {
+      proof: '',
+      deviceLabel: getDeviceLabel(),
+      lastSeen: serverTimestamp()
+    });
+  } catch (_) {}
+}
+
 function sendOfflineOnClose() {
   if (!currentAccount?.accountId || !auth.currentUser) return;
   const acc = currentAccount;
+  const uid = auth.currentUser.uid;
   const st = window.__youfyAppBridge.getActivityState();
-  if (!st.playing && !lastPublishedPlaying) return;
+  const cst = window.__youfyAppBridge?.getConnectState?.();
+  const shouldCloseActivity = Boolean(st.playing || lastPublishedPlaying);
+  const shouldPauseConnect = Boolean(cst?.isOwner && cst?.playing && cst?.track?.id);
+  if (!shouldCloseActivity && !shouldPauseConnect) return;
   const now = Date.now();
   if (now - lastSentOfflineAt < 1000) return;
   lastSentOfflineAt = now;
@@ -394,61 +572,99 @@ function sendOfflineOnClose() {
   clearTimeout(activityTimer);
   clearTimeout(activityRetryTimer);
   clearTimeout(activityHeartbeatTimer);
+  clearTimeout(connectTimer);
+  clearTimeout(connectHeartbeatTimer);
 
   const validTrack = st.track && st.track.id ? st.track : null;
   const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
-  if (cachedIdToken) {
-    const docPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`;
-    const trackField = validTrack
-      ? {
-          mapValue: {
-            fields: {
-              id: { stringValue: String(validTrack.id) },
-              title: { stringValue: String(validTrack.title || '') },
-              artist: { stringValue: String(validTrack.artist || '') },
-              cover: { stringValue: String(validTrack.cover || '') }
-            }
+  const toTrackMapValue = (t) => t
+    ? {
+        mapValue: {
+          fields: {
+            id: { stringValue: String(t.id) },
+            title: { stringValue: String(t.title || '') },
+            artist: { stringValue: String(t.artist || '') },
+            cover: { stringValue: String(t.cover || '') }
           }
         }
-      : { nullValue: null };
-    try {
-      fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
-        method: 'POST',
-        keepalive: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${cachedIdToken}`
+      }
+    : { nullValue: null };
+
+  if (cachedIdToken) {
+    const writes = [];
+    if (shouldCloseActivity) {
+      writes.push({
+        update: {
+          name: `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`,
+          fields: {
+            accountId: { stringValue: acc.accountId },
+            username: { stringValue: acc.username },
+            displayName: { stringValue: displayName },
+            playing: { booleanValue: false },
+            track: toTrackMapValue(validTrack)
+          }
         },
-        body: JSON.stringify({
-          writes: [{
-            update: {
-              name: docPath,
-              fields: {
-                accountId: { stringValue: acc.accountId },
-                username: { stringValue: acc.username },
-                displayName: { stringValue: displayName },
-                playing: { booleanValue: false },
-                track: trackField
-              }
-            },
-            updateTransforms: [
-              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
-            ]
-          }]
-        })
+        updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+      });
+    }
+    if (shouldPauseConnect) {
+      const cp = buildConnectPayload({ ...cst, playing: false }, uid);
+      writes.push({
+        update: {
+          name: `projects/${firebaseConfig.projectId}/databases/(default)/documents/accounts/${acc.accountId}/connect/playback`,
+          fields: {
+            activeDeviceId: { stringValue: cp.activeDeviceId },
+            activeDeviceLabel: { stringValue: cp.activeDeviceLabel },
+            activeDeviceKind: { stringValue: cp.activeDeviceKind },
+            playing: { booleanValue: false },
+            track: toTrackMapValue(cp.track),
+            queue: { arrayValue: { values: cp.queue.map(toTrackMapValue) } },
+            pos: { integerValue: String(cp.pos) },
+            positionSec: { doubleValue: cp.positionSec },
+            durationSec: { doubleValue: cp.durationSec },
+            volume: { integerValue: String(cp.volume) },
+            shuffle: { booleanValue: cp.shuffle },
+            repeat: { stringValue: cp.repeat }
+          }
+        },
+        updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+      });
+    }
+    if (writes.length) {
+      try {
+        fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${cachedIdToken}`
+          },
+          body: JSON.stringify({ writes })
+        }).catch(() => {});
+      } catch (_) {}
+    }
+  }
+  if (shouldCloseActivity) {
+    try {
+      setDoc(doc(fsDb, 'activity', acc.accountId), {
+        accountId: acc.accountId,
+        username: acc.username,
+        displayName,
+        playing: false,
+        track: validTrack,
+        updatedAt: serverTimestamp()
       }).catch(() => {});
     } catch (_) {}
   }
-  try {
-    setDoc(doc(fsDb, 'activity', acc.accountId), {
-      accountId: acc.accountId,
-      username: acc.username,
-      displayName,
-      playing: false,
-      track: validTrack,
-      updatedAt: serverTimestamp()
-    }).catch(() => {});
-  } catch (_) {}
+  if (shouldPauseConnect) {
+    try {
+      const cp = buildConnectPayload({ ...cst, playing: false }, uid);
+      setDoc(doc(fsDb, 'accounts', acc.accountId, 'connect', 'playback'), {
+        ...cp,
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+    } catch (_) {}
+  }
 }
 
 function subscribeFriendActivity(fid) {
@@ -717,6 +933,39 @@ function attachAccountListeners(acc) {
   });
 
   attachFriendsListeners(acc);
+
+  unsubSessions = onSnapshot(collection(fsDb, 'accounts', acc.accountId, 'sessions'), (snap) => {
+    const list = snap.docs.map(d => {
+      const data = d.data() || {};
+      return {
+        uid: d.id,
+        deviceLabel: data.deviceLabel || 'Gerät',
+        lastSeenMs: data.lastSeen?.toMillis ? data.lastSeen.toMillis() : (typeof data.lastSeen?.seconds === 'number' ? data.lastSeen.seconds * 1000 : 0)
+      };
+    });
+    window.__youfyAppBridge?.setConnectDevices?.(list, uid);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.LIST, `accounts/${acc.accountId}/sessions`);
+  });
+
+  unsubConnectPlayback = onSnapshot(doc(fsDb, 'accounts', acc.accountId, 'connect', 'playback'), (snap) => {
+    const data = snap.exists() ? snap.data() : null;
+    window.__youfyAppBridge?.onConnectPlayback?.(data, uid);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}/connect/playback`);
+  });
+
+  unsubConnectCommand = onSnapshot(doc(fsDb, 'accounts', acc.accountId, 'connect', 'command'), (snap) => {
+    if (!snap.exists()) return;
+    window.__youfyAppBridge?.onConnectCommand?.(snap.data(), uid);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}/connect/command`);
+  });
+
+  touchOwnSession();
+  sessionHeartbeatTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') touchOwnSession();
+  }, 120 * 1000);
 }
 
 let appEntered = false;
@@ -780,8 +1029,12 @@ async function resumeCloudSync() {
   if (!currentAccount?.accountId) return;
   if (isDirtySync()) await pushToCloud();
   if (!unsubAccount) attachAccountListeners(currentAccount);
-  else refreshFriendsActivity(false);
+  else {
+    refreshFriendsActivity(false);
+    touchOwnSession();
+  }
   publishActivity(true);
+  publishConnectPlayback(true);
 }
 window.addEventListener('online', () => { resumeCloudSync(); });
 window.addEventListener('pageshow', () => { resumeCloudSync(); });
@@ -826,6 +1079,7 @@ async function completeLogin(accountId, username, displayName, cleanupReqId = ''
     if (uid) {
       await updateDoc(doc(fsDb, 'accounts', accountId, 'sessions', uid), {
         proof: '',
+        deviceLabel: getDeviceLabel(),
         lastSeen: serverTimestamp()
       });
     }
@@ -887,10 +1141,16 @@ window.YoufyFB = {
   scheduleSync,
   logout,
   getAccount: () => currentAccount,
+  getOwnUid: () => auth.currentUser?.uid || '',
+  getDeviceLabel,
+  getDeviceKind,
   createFriendInvite,
   openFriendInvite,
   removeFriend,
   publishActivity,
+  publishConnectPlayback,
+  writeConnectPlaybackNow,
+  sendConnectCommand,
   refreshFriends: () => refreshFriendsActivity(false)
 };
 

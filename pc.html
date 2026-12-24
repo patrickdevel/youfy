@@ -292,6 +292,46 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 .pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .pcVolWrap{display:flex;align-items:center;gap:6px;width:118px}
+.pcCtrlBtn.conn{position:relative}
+.pcCtrlBtn.conn.on{color:var(--acc)}
+.pcCtrlBtn.conn.on::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--acc)}
+.pcFullConnBtn{display:inline-flex;align-items:center;gap:8px;min-height:34px;max-width:240px;padding:0 10px 0 0;border-radius:99px;color:#b3b3bc;font-size:13px;font-weight:700;transition:color .14s;justify-self:start}
+.pcFullConnBtn:hover{color:#fff}
+.pcFullConnBtn.on{color:var(--acc)}
+.pcFullConnBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Green Spotify Connect Bottom Banner */
+.pcConnectBanner{height:28px;flex:none;margin:0 -8px;padding:0 22px;background:var(--acc);color:#000;display:flex;align-items:center;justify-content:flex-end;font-size:12.5px;font-weight:750;letter-spacing:-.1px;transition:filter .15s}
+.pcConnectBanner:hover{filter:brightness(1.04)}
+.pcConnBannerR{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.pcConnBannerIc{width:16px;height:16px;display:grid;place-items:center;flex:none}
+.pcConnBannerIc svg{width:16px;height:16px}
+
+/* Right Panel: Connect */
+.pcConnHeader{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 14px}
+.pcConnHeader h3{font-size:16px;font-weight:850;letter-spacing:-.2px;color:#fff}
+.pcConnActive{background:#202026;border:1px solid rgba(30,215,96,.28);border-radius:10px;padding:14px;margin-bottom:14px}
+.pcConnActiveTop{display:flex;align-items:center;gap:12px}
+.pcConnActiveIc{width:26px;height:26px;color:var(--acc);flex:none;display:grid;place-items:center}
+.pcConnActiveIc svg{width:24px;height:24px}
+.pcConnActiveMeta{flex:1;min-width:0}
+.pcConnActiveMeta b{display:block;font-size:14.5px;font-weight:800;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcConnActiveSub{display:flex;align-items:center;gap:7px;margin-top:4px;font-size:12.5px;color:#d6d6de;min-width:0}
+.pcConnActiveSub span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcEqBars{display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none}
+.pcEqBars i{width:2.5px;height:4px;border-radius:1.5px;background:var(--acc);display:block}
+.pcEqBars i:nth-child(2){height:9px}
+.pcEqBars i:nth-child(3){height:6px}
+.pcEqBars.playing i{animation:pcEq .75s ease-in-out infinite alternate}
+.pcEqBars.playing i:nth-child(2){animation-delay:-.35s}
+.pcEqBars.playing i:nth-child(3){animation-delay:-.6s}
+@keyframes pcEq{0%{height:3px}100%{height:11px}}
+.pcConnSec{font-size:12px;font-weight:750;color:var(--sub);margin:6px 4px 6px}
+.pcConnDevRow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 10px;border-radius:8px;text-align:left;transition:background .14s}
+.pcConnDevRow:hover{background:rgba(255,255,255,.08)}
+.pcConnDevIc{width:24px;height:24px;color:#d6d6de;display:grid;place-items:center;flex:none}
+.pcConnDevIc svg{width:20px;height:20px}
+.pcConnDevRow .pcLibMeta b{font-size:13.5px}
 
 /* Settings & Modals */
 .pcSetBox{max-width:620px;display:flex;flex-direction:column;gap:10px}
@@ -491,6 +531,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
       <button class="pcCtrlBtn" data-act="openSleep" title="Sleeptimer" id="pcSleepBtn"></button>
       <button class="pcCtrlBtn" data-act="openNowTab" title="Songtext & Info" id="pcNowTabBtn"></button>
       <button class="pcCtrlBtn" data-act="openQueueTab" title="Warteschlange" id="pcQueueTabBtn"></button>
+      <button class="pcCtrlBtn conn" data-act="toggleConnect" title="Geräte verbinden" id="pcConnectBtn"></button>
       <button class="pcCtrlBtn" data-act="shareNow" title="Song teilen" id="pcShareNowBtn"></button>
       <div class="pcVolWrap">
         <button class="pcCtrlBtn" data-act="toggleMute" id="pcMuteBtn" title="Stumm"></button>
@@ -500,6 +541,12 @@ img{display:block;object-fit:cover;background:#1e1e24}
       <button class="pcCtrlBtn" data-act="openFull" id="pcFullBtn" title="Vollbild-Player"></button>
     </div>
   </footer>
+  <button type="button" class="pcConnectBanner" id="pcConnectBanner" data-act="toggleConnect" hidden>
+    <span class="pcConnBannerR">
+      <span class="pcConnBannerIc" data-ic="speakerBadge"></span>
+      <span id="pcConnectBannerTxt"></span>
+    </span>
+  </button>
 </div>
 
 <div id="pcFull" aria-hidden="true">
@@ -533,7 +580,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
       <span id="pcFullTDur">0:00</span>
     </div>
     <div class="pcFullCtrlRow">
-      <div></div>
+      <button type="button" class="pcFullConnBtn" id="pcFullConnectBtn" data-act="openConnectFromFull" title="Geräte verbinden"></button>
       <div class="pcFullCtrlBtns">
         <button class="pcCtrlBtn" id="pcFullShuffleBtn" data-act="shuffle" title="Zufällig"></button>
         <button class="pcCtrlBtn" id="pcFullPrevBtn" data-act="prev" title="Zurück"></button>
@@ -721,7 +768,11 @@ const P = {
   moon:'<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',
   expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   collapse:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>',
-  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>'
+  playSpin:'<circle cx="12" cy="12" r="8.5" stroke-width="2.6" stroke-dasharray="38 18" stroke-linecap="round"/>',
+  connect:'<rect x="2.5" y="4" width="12.5" height="9" rx="1.7"/><path d="M2 16h12"/><rect x="16" y="8.5" width="5.8" height="11" rx="1.4"/><path d="M18.4 17.2h1"/>',
+  laptop:'<rect x="3" y="4.5" width="18" height="11.5" rx="2"/><path d="M2 19.5h20"/>',
+  smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M11 18.2h2"/>',
+  speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -748,6 +799,8 @@ $('pcNextBtn').innerHTML = ic('next');
 $('pcRepeatBtn').innerHTML = ic('repeat');
 $('pcNowTabBtn').innerHTML = ic('lyrics');
 $('pcQueueTabBtn').innerHTML = ic('queue');
+$('pcConnectBtn').innerHTML = ic('connect');
+$('pcFullConnectBtn').innerHTML = ic('connect');
 $('pcShareNowBtn').innerHTML = ic('share');
 $('pcMuteBtn').innerHTML = ic('vol');
 $('pcPanelToggleBtn').innerHTML = ic('sidebar');
@@ -826,6 +879,121 @@ let pcMuted = false;
 
 const cur = () => queue[pos] || null;
 const fmt = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+
+/* Cross-Device Connect State */
+let connectState = null;
+let connectDevices = [];
+let connectMyUid = '';
+let connectOwner = false;
+let lastLocalClaimAt = 0;
+let lastHandledCommandId = '';
+let connectFirstCommandSnap = true;
+let remoteOptimisticPlaying = null;
+let remoteOptimisticUntil = 0;
+let remoteOptimisticPos = null;
+let remoteOptimisticPosUntil = 0;
+let lastUiTrackId = '';
+let connectVolDebounce = 0;
+let prevRightTabBeforeConnect = 'now';
+let rightPanelWasHiddenBeforeConnect = false;
+
+function isConnectSessionOnline(uid) {
+  if (!uid) return false;
+  if (uid === connectMyUid) return true;
+  const d = connectDevices.find(x => x.uid === uid);
+  return Boolean(d && d.lastSeenMs && Date.now() - d.lastSeenMs < 4 * 60 * 1000);
+}
+function isConnectRemoteActive() {
+  if (!connectState?.track?.id || !connectState.activeDeviceId) return false;
+  if (connectMyUid && connectState.activeDeviceId === connectMyUid) return false;
+  const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : 0;
+  if (!connectState.playing && age > 12 * 3600 * 1000) return false;
+  return true;
+}
+function isRemoteTargetOnlineForAutoPlay() {
+  if (!isConnectRemoteActive()) return false;
+  if (isConnectSessionOnline(connectState.activeDeviceId)) return true;
+  const age = connectState.updatedMs ? (Date.now() - connectState.updatedMs) : (Date.now() - (connectState.syncedAt || 0));
+  return Boolean(connectState.playing && age < 3 * 60 * 1000);
+}
+function guessDeviceKind(label) {
+  const s = String(label || '').toLowerCase();
+  if (/youfy app|android|ios|iphone|ipad|mobile|smartphone|handy/.test(s)) return 'mobile';
+  return 'desktop';
+}
+const uiCur = () => isConnectRemoteActive() ? connectState.track : cur();
+const uiQueue = () => isConnectRemoteActive() ? (Array.isArray(connectState.queue) && connectState.queue.length ? connectState.queue : (connectState.track ? [connectState.track] : [])) : queue;
+const uiPos = () => {
+  if (!isConnectRemoteActive()) return pos;
+  const q = uiQueue();
+  return q.length ? Math.max(0, Math.min(q.length - 1, Math.floor(Number(connectState.pos) || 0))) : 0;
+};
+function uiIsPlaying() {
+  if (!isConnectRemoteActive()) return Boolean(cur() && wantPlay && !userPaused);
+  if (Date.now() < remoteOptimisticUntil && remoteOptimisticPlaying !== null) return remoteOptimisticPlaying;
+  return Boolean(connectState?.playing);
+}
+function uiCurDur() {
+  if (isConnectRemoteActive()) return Math.max(0, Number(connectState?.durationSec) || 0);
+  return getCurDur() || restoredDur || 0;
+}
+function uiCurTime() {
+  if (!isConnectRemoteActive()) return loadedId === cur()?.id ? getCurTime() : (pendingSeek || 0);
+  if (Date.now() < remoteOptimisticPosUntil && remoteOptimisticPos !== null) return remoteOptimisticPos;
+  const base = Math.max(0, Number(connectState?.positionSec) || 0);
+  const playingNow = Boolean(connectState?.playing);
+  const elapsed = playingNow && connectState?.syncedAt ? Math.max(0, (Date.now() - connectState.syncedAt) / 1000) : 0;
+  const dur = uiCurDur();
+  return dur > 0 ? Math.min(dur, base + elapsed) : (base + elapsed);
+}
+const uiShuffle = () => isConnectRemoteActive() ? Boolean(connectState?.shuffle) : db.shuffle;
+const uiRepeat = () => isConnectRemoteActive() ? (connectState?.repeat || 'off') : db.repeat;
+const uiVolume = () => isConnectRemoteActive() ? (Number.isFinite(Number(connectState?.volume)) ? Number(connectState.volume) : 100) : (pcMuted ? 0 : pcVol);
+
+function getConnectSnapshotPayload() {
+  const t = cur();
+  return {
+    isOwner: Boolean(connectOwner && t && connectMyUid),
+    playing: Boolean(t && wantPlay && !userPaused),
+    track: t,
+    queue,
+    pos,
+    positionSec: loadedId === t?.id ? getCurTime() : (pendingSeek || 0),
+    durationSec: getCurDur() || restoredDur || 0,
+    volume: pcMuted ? 0 : pcVol,
+    shuffle: db.shuffle,
+    repeat: db.repeat
+  };
+}
+function pauseLocalForRemote() {
+  connectOwner = false;
+  trackLoading = false;
+  wantPlay = false;
+  userPaused = true;
+  cancelSleepFade(true);
+  try { yt?.pauseVideo?.(); } catch (_) {}
+  try { localAudioEl?.pause?.(); } catch (_) {}
+}
+function sendRemoteCmd(type, extra = {}) {
+  if (!connectState?.activeDeviceId) return;
+  window.YoufyFB?.sendConnectCommand?.({
+    targetDeviceId: connectState.activeDeviceId,
+    type,
+    ...extra
+  });
+}
+function setRemoteOptimisticPlay(val) {
+  remoteOptimisticPlaying = Boolean(val);
+  remoteOptimisticUntil = Date.now() + 2600;
+  setPlaying();
+  if (rightTab === 'connect') renderRightPanel();
+}
+function setRemoteOptimisticSeek(sec) {
+  remoteOptimisticPos = Math.max(0, Number(sec) || 0);
+  remoteOptimisticPosUntil = Date.now() + 2200;
+  updateProgress(remoteOptimisticPos, uiCurDur());
+}
+
 function getCurDur() {
   if (activeEngine === 'local' && localAudioEl) {
     const d = Number(localAudioEl.duration || 0);
@@ -882,10 +1050,12 @@ if (localAudioEl) {
       restoredDur = 0;
     }
     setPlaying(); savePlayback();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   });
   localAudioEl.addEventListener('pause', () => {
     if (activeEngine !== 'local' || localAudioEl.ended) return;
     trackLoading = false; wantPlay = false; setPlaying(); savePlayback();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   });
   localAudioEl.addEventListener('ended', () => {
     if (activeEngine !== 'local') return;
@@ -941,7 +1111,7 @@ function loadYT() {
       events: {
         onReady: () => {
           try { yt.setVolume(pcMuted ? 0 : pcVol); if (pcMuted) yt.mute(); } catch (_) {}
-          if (wantPlay && cur() && activeEngine === 'yt') loadCurrent(pendingSeek);
+          if (wantPlay && cur() && activeEngine === 'yt' && !isConnectRemoteActive()) loadCurrent(pendingSeek);
         },
         onStateChange: e => {
           if (activeEngine !== 'yt') return;
@@ -965,9 +1135,14 @@ function loadYT() {
             fails = 0; trackLoading = false;
             if (resumeSeek > 0) { const s = resumeSeek; resumeSeek = 0; yt.seekTo(s, true); }
             wantPlay = true; userPaused = false; setPlaying();
+            savePlayback();
+            if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
           } else if (e.data === YT.PlayerState.PAUSED) {
             trackLoading = false;
-            if (!wantPlay || userPaused) setPlaying();
+            if (!wantPlay || userPaused) {
+              setPlaying();
+              if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+            }
           } else if (e.data === -1 && wantPlay && !userPaused) {
             trackLoading = true; setPlaying();
           }
@@ -998,20 +1173,29 @@ function shuffleQueue() {
   queue = [first, ...rest]; pos = 0;
 }
 function toggleShuffle() {
+  if (isConnectRemoteActive()) {
+    const nextShuf = !uiShuffle();
+    connectState.shuffle = nextShuf;
+    paintModes();
+    sendRemoteCmd('shuffle', { shuffle: nextShuf });
+    return;
+  }
   db.shuffle = !db.shuffle; save();
   if (queue.length) {
     if (db.shuffle) shuffleQueue();
     else if (unshuffled) { const t = cur(); queue = [...unshuffled, ...queue.filter(x => !unshuffled.includes(x))]; pos = Math.max(0, queue.indexOf(t)); unshuffled = null; }
   }
   paintModes(); renderRightPanel();
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function paintModes() {
-  $('pcShuffleBtn').classList.toggle('on', db.shuffle);
-  $('pcRepeatBtn').classList.toggle('on', db.repeat !== 'off');
-  $('pcRepeatBtn').classList.toggle('one', db.repeat === 'one');
-  $('pcFullShuffleBtn')?.classList.toggle('on', db.shuffle);
-  $('pcFullRepeatBtn')?.classList.toggle('on', db.repeat !== 'off');
-  $('pcFullRepeatBtn')?.classList.toggle('one', db.repeat === 'one');
+  const shuf = uiShuffle(), rep = uiRepeat();
+  $('pcShuffleBtn').classList.toggle('on', shuf);
+  $('pcRepeatBtn').classList.toggle('on', rep !== 'off');
+  $('pcRepeatBtn').classList.toggle('one', rep === 'one');
+  $('pcFullShuffleBtn')?.classList.toggle('on', shuf);
+  $('pcFullRepeatBtn')?.classList.toggle('on', rep !== 'off');
+  $('pcFullRepeatBtn')?.classList.toggle('one', rep === 'one');
 }
 
 /* Sleeptimer mit festem, sanftem Ausblenden */
@@ -1124,7 +1308,34 @@ $('pcSleepClose').onclick = () => { $('pcSleepModal').hidden = true; };
 
 function play(list, index = 0, _from = 'Youfy', src = null) {
   if (!list?.length) return;
+  if (isRemoteTargetOnlineForAutoPlay()) {
+    const cleanQ = list.map(t => ({
+      id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+    })).filter(x => x.id);
+    if (!cleanQ.length) return;
+    const targetIdx = Math.max(0, Math.min(cleanQ.length - 1, index));
+    const targetTrack = cleanQ[targetIdx];
+    remoteOptimisticPlaying = true;
+    remoteOptimisticUntil = Date.now() + 2600;
+    remoteOptimisticPos = 0;
+    remoteOptimisticPosUntil = Date.now() + 2200;
+    connectState = {
+      ...(connectState || {}),
+      playing: true,
+      track: targetTrack,
+      queue: cleanQ,
+      pos: targetIdx,
+      positionSec: 0,
+      syncedAt: Date.now()
+    };
+    showTrack();
+    renderRightPanel();
+    sendRemoteCmd('playList', { queue: cleanQ, pos: targetIdx, track: targetTrack });
+    return;
+  }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   queue = list.slice(); unshuffled = null; pos = index; playSrc = src;
   queue.forEach(reg);
   if (db.shuffle) shuffleQueue();
@@ -1160,6 +1371,8 @@ async function tryPlayLocalAudio(t, startAt, seq) {
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   const seq = ++localLoadSeq;
   try { localAudioEl?.pause?.(); } catch (_) {}
   trackLoading = true; wantPlay = true; userPaused = false; loadedId = t.id;
@@ -1199,10 +1412,22 @@ function loadCurrent(startAt = 0) {
   savePlayback(startAt, restoredDur || 0);
   fillQueue();
   window.YoufyFB?.publishActivity?.();
+  window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function resume() {
+  if (isConnectRemoteActive()) {
+    if (!isConnectSessionOnline(connectState.activeDeviceId)) {
+      takeOverConnectPlayback(true);
+      return;
+    }
+    setRemoteOptimisticPlay(true);
+    sendRemoteCmd('play');
+    return;
+  }
   const t = cur(); if (!t) return;
   cancelSleepFade(true);
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
   if (loadedId !== t.id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
   if (activeEngine === 'local' && localAudioEl?.src) {
     wantPlay = true; userPaused = false;
@@ -1211,6 +1436,7 @@ function resume() {
     setPlaying();
     localAudioEl.play().then(() => { trackLoading = false; setPlaying(); }).catch(() => { trackLoading = false; setPlaying(); });
     window.YoufyFB?.publishActivity?.();
+    window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   loadYT();
@@ -1221,8 +1447,14 @@ function resume() {
   if (pendingSeek > 0) { const s = pendingSeek; pendingSeek = 0; resumeSeek = s; try { yt.seekTo(s, true); } catch (_) {} }
   yt.playVideo(); setPlaying();
   window.YoufyFB?.publishActivity?.();
+  window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function pause(byUser = true) {
+  if (isConnectRemoteActive()) {
+    setRemoteOptimisticPlay(false);
+    sendRemoteCmd('pause');
+    return;
+  }
   if (byUser) userPaused = true;
   trackLoading = false; wantPlay = false;
   try { yt?.pauseVideo?.(); } catch (_) {}
@@ -1230,13 +1462,30 @@ function pause(byUser = true) {
   setPlaying();
   savePlayback();
   window.YoufyFB?.publishActivity?.();
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
 }
 function toggle() {
+  if (isConnectRemoteActive()) {
+    const nextPlay = !uiIsPlaying();
+    if (nextPlay && !isConnectSessionOnline(connectState.activeDeviceId)) {
+      takeOverConnectPlayback(true);
+      return;
+    }
+    setRemoteOptimisticPlay(nextPlay);
+    sendRemoteCmd(nextPlay ? 'play' : 'pause');
+    return;
+  }
   if (!cur()) return;
   if (loadedId !== cur().id) { const s = pendingSeek; pendingSeek = 0; return loadCurrent(s); }
   if (wantPlay && !userPaused) pause(true); else resume();
 }
 function next(auto) {
+  if (isConnectRemoteActive() && !auto) {
+    remoteOptimisticPos = 0;
+    remoteOptimisticPosUntil = Date.now() + 2000;
+    sendRemoteCmd('next');
+    return;
+  }
   if (!queue.length) return;
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
   if (auto && db.repeat === 'one') {
@@ -1244,20 +1493,29 @@ function next(auto) {
     seekPlayerTo(0);
     if (activeEngine === 'local') localAudioEl?.play?.().catch(() => {});
     else yt?.playVideo?.();
+    savePlayback(0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   if (pos < queue.length - 1) pos++;
   else if (db.repeat === 'all') pos = 0;
-  else { if (auto) { pause(true); seekPlayerTo(0); } return; }
+  else { if (auto) { pause(true); seekPlayerTo(0); savePlayback(0); } return; }
   loadCurrent(0);
 }
 function prev() {
+  if (isConnectRemoteActive()) {
+    if (uiCurTime() > 4 || uiPos() === 0) setRemoteOptimisticSeek(0);
+    sendRemoteCmd('prev');
+    return;
+  }
   if (!queue.length) return;
   const curPos = loadedId === cur()?.id ? getCurTime() : pendingSeek;
   if (curPos > 4 || pos === 0) {
     pendingSeek = 0; resumeSeek = 0;
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(0); if (!wantPlay || userPaused) resume(); }
     else loadCurrent(0);
+    savePlayback(0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     return;
   }
   pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
@@ -1279,6 +1537,7 @@ async function fillQueue() {
       const have = new Set(queue.map(t => t.id));
       queue.push(...tracks.filter(t => !have.has(t.id)).slice(0, 15));
       renderRightPanel();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.();
     }
   } catch (_) {}
   radioBusy = false;
@@ -1397,7 +1656,7 @@ function clearPcAnimatedCover(instant = true, keepSeq = false) {
 }
 async function attachPcAnimatedVideo(t, streamUrl, vid) {
   if (!vid || !t || !isSafeHttpsUrl(streamUrl)) return;
-  if (cur()?.id !== t.id || document.visibilityState === 'hidden') return;
+  if (uiCur()?.id !== t.id || document.visibilityState === 'hidden') return;
   if (pcAnimBoundId === t.id && pcAnimStreamUrl === streamUrl && pcAnimTargetId === vid.id) {
     vid.play().catch(() => {});
     if (pcAnimReady) vid.classList.add('on');
@@ -1406,23 +1665,23 @@ async function attachPcAnimatedVideo(t, streamUrl, vid) {
   clearPcAnimatedCover(true, true);
   pcAnimBoundId = t.id; pcAnimStreamUrl = streamUrl; pcAnimReady = false; pcAnimTargetId = vid.id;
   const markReady = () => {
-    if (cur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || pcAnimTargetId !== vid.id) return;
+    if (uiCur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || pcAnimTargetId !== vid.id) return;
     if ((vid.videoWidth || 0) <= 0 && vid.readyState < 2) return;
     pcAnimReady = true;
     if (getPcActiveAnimVid() === vid) { vid.classList.add('on'); vid.play().catch(() => {}); }
   };
-  vid.oncanplay = () => { if (cur()?.id === t.id && pcAnimStreamUrl === streamUrl) { vid.play().catch(() => {}); markReady(); } };
+  vid.oncanplay = () => { if (uiCur()?.id === t.id && pcAnimStreamUrl === streamUrl) { vid.play().catch(() => {}); markReady(); } };
   vid.onplaying = markReady;
   vid.onerror = () => { if (pcAnimStreamUrl === streamUrl) clearPcAnimatedCover(true, true); };
 
   if (/\.m3u8(?:$|\?)/i.test(streamUrl)) {
     try {
       const Hls = await loadHlsLib();
-      if (cur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || getPcActiveAnimVid() !== vid) return;
+      if (uiCur()?.id !== t.id || pcAnimStreamUrl !== streamUrl || getPcActiveAnimVid() !== vid) return;
       if (Hls?.isSupported?.()) {
         const hls = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 10, maxMaxBufferLength: 20 });
         pcAnimHls = hls;
-        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (cur()?.id === t.id && pcAnimStreamUrl === streamUrl) vid.play().catch(() => {}); });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (uiCur()?.id === t.id && pcAnimStreamUrl === streamUrl) vid.play().catch(() => {}); });
         hls.on(Hls.Events.ERROR, (_, data) => { if (data?.fatal && pcAnimHls === hls) clearPcAnimatedCover(true, true); });
         hls.loadSource(streamUrl);
         hls.attachMedia(vid);
@@ -1436,7 +1695,7 @@ async function attachPcAnimatedVideo(t, streamUrl, vid) {
   vid.play().catch(() => {});
 }
 function refreshPcAnimatedCover() {
-  const t = cur();
+  const t = uiCur();
   const vid = getPcActiveAnimVid();
   if (!t || !vid || document.visibilityState === 'hidden') {
     for (const id of ['pcFullCoverAnim', 'pcNowCoverAnim']) { const v = $(id); if (v && !v.paused) try { v.pause(); } catch (_) {} }
@@ -1450,7 +1709,7 @@ function refreshPcAnimatedCover() {
   const seq = ++pcAnimSeq;
   clearPcAnimatedCover(true, true);
   fetchAnimatedArtworkUrl(t).then(url => {
-    if (seq !== pcAnimSeq || cur()?.id !== t.id) return;
+    if (seq !== pcAnimSeq || uiCur()?.id !== t.id) return;
     const activeVid = getPcActiveAnimVid();
     if (url && activeVid) attachPcAnimatedVideo(t, url, activeVid);
   });
@@ -1497,11 +1756,11 @@ async function loadRightMeta(t) {
   if (rightTab === 'now') renderRightPanel();
   renderFullLyrics();
   const tid = t.id;
-  if (!curLyrics) fetchLyricsFor(t).then(res => { if (cur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); renderFullLyrics(); } });
+  if (!curLyrics) fetchLyricsFor(t).then(res => { if (uiCur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); renderFullLyrics(); } });
   const aName = (t.artist || '').split(',')[0].trim();
   if (aName && db.settings.artistCard !== false) {
     const disk = await window.YoufyCache?.get?.(tid);
-    if (cur()?.id !== tid) return;
+    if (uiCur()?.id !== tid) return;
     if (disk?.artistInfo?.a) {
       reg(disk.artistInfo.a);
       artistCache.set(aName.toLowerCase(), disk.artistInfo.a);
@@ -1515,7 +1774,7 @@ async function loadRightMeta(t) {
     if (!a) {
       try { const d = await api({ mode:'search', q:aName }); a = d.artists?.find(x => x.name.toLowerCase() === key) || d.artists?.[0] || null; if (a) artistCache.set(key, a); } catch (_) {}
     }
-    if (cur()?.id === tid && a) {
+    if (uiCur()?.id === tid && a) {
       reg(a);
       curRightArtist = { a, full: artistFullCache.get(a.id) || null };
       if (rightTab === 'now') renderRightPanel();
@@ -1523,7 +1782,7 @@ async function loadRightMeta(t) {
         try {
           const full = await api({ mode:'artist', id:a.id });
           artistFullCache.set(a.id, full);
-          if (cur()?.id === tid) { curRightArtist = { a, full }; if (rightTab === 'now') renderRightPanel(); }
+          if (uiCur()?.id === tid) { curRightArtist = { a, full }; if (rightTab === 'now') renderRightPanel(); }
           window.YoufyCache?.put?.(tid, { artistInfo: { a, full } });
         } catch (_) {}
       } else {
@@ -1533,8 +1792,220 @@ async function loadRightMeta(t) {
   }
 }
 
+function takeOverConnectPlayback(autoPlay = true, overrideSeek = null) {
+  if (!connectState?.track?.id) return;
+  const q = (Array.isArray(connectState.queue) && connectState.queue.length ? connectState.queue : [connectState.track]).map(t => ({
+    id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+  })).filter(x => x.id);
+  if (!q.length) return;
+  const p = Math.max(0, Math.min(q.length - 1, Math.floor(Number(connectState.pos) || 0)));
+  const seek = overrideSeek !== null ? Math.max(0, Number(overrideSeek) || 0) : uiCurTime();
+  if (typeof connectState.shuffle === 'boolean') db.shuffle = connectState.shuffle;
+  if (['off', 'all', 'one'].includes(connectState.repeat)) db.repeat = connectState.repeat;
+  save();
+  remoteOptimisticPlaying = null;
+  remoteOptimisticUntil = 0;
+  remoteOptimisticPos = null;
+  remoteOptimisticPosUntil = 0;
+  connectOwner = true;
+  lastLocalClaimAt = Date.now();
+  queue = q; unshuffled = null; pos = p;
+  queue.forEach(reg);
+  pendingSeek = seek;
+  restoredDur = Math.max(0, Number(connectState.durationSec) || 0);
+  resumeSeek = 0;
+  paintModes();
+  if (autoPlay) {
+    loadCurrent(seek);
+  } else {
+    loadedId = null; wantPlay = false; userPaused = true; trackLoading = false;
+    showTrack();
+    updateProgress(seek, restoredDur);
+    savePlayback(seek, restoredDur);
+    window.YoufyFB?.publishConnectPlayback?.(true);
+  }
+}
+
+function transferConnectToDevice(targetUid) {
+  const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
+  if (!targetUid || targetUid === selfUid) {
+    if (isConnectRemoteActive()) {
+      takeOverConnectPlayback(true);
+      toast('Wiedergabe auf diesen Webbrowser übertragen');
+    } else if (cur() && !wantPlay) {
+      resume();
+    }
+    if (rightTab === 'connect') renderRightPanel();
+    return;
+  }
+  const qRaw = uiQueue();
+  if (!qRaw.length && !uiCur()) {
+    toast('Kein aktiver Song zum Übertragen');
+    return;
+  }
+  const cleanQ = (qRaw.length ? qRaw : [uiCur()]).map(t => ({
+    id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || ''
+  })).filter(x => x.id).slice(0, 100);
+  const p = Math.max(0, Math.min(cleanQ.length - 1, uiPos()));
+  const t = cleanQ[p] || null;
+  const seek = uiCurTime();
+  const dur = uiCurDur();
+  const shuf = uiShuffle();
+  const rep = uiRepeat();
+  const vol = uiVolume();
+  const dev = connectDevices.find(d => d.uid === targetUid);
+  const devLabel = dev?.deviceLabel || 'Anderes Gerät';
+  const devKind = guessDeviceKind(devLabel);
+
+  if (isConnectRemoteActive() && connectState?.activeDeviceId && connectState.activeDeviceId !== targetUid) {
+    sendRemoteCmd('pause');
+  } else if (!isConnectRemoteActive()) {
+    pauseLocalForRemote();
+  }
+  remoteOptimisticPlaying = true;
+  remoteOptimisticUntil = Date.now() + 3000;
+  remoteOptimisticPos = seek;
+  remoteOptimisticPosUntil = Date.now() + 2600;
+  connectState = {
+    activeDeviceId: targetUid,
+    activeDeviceLabel: devLabel,
+    activeDeviceKind: devKind,
+    playing: true,
+    track: t,
+    queue: cleanQ,
+    pos: p,
+    positionSec: seek,
+    durationSec: dur,
+    volume: vol,
+    shuffle: shuf,
+    repeat: rep,
+    updatedMs: Date.now(),
+    syncedAt: Date.now()
+  };
+  window.YoufyFB?.sendConnectCommand?.({
+    targetDeviceId: targetUid,
+    type: 'transfer',
+    seekSec: seek,
+    volume: vol,
+    shuffle: shuf,
+    repeat: rep,
+    track: t,
+    queue: cleanQ,
+    pos: p
+  });
+  showTrack();
+  renderRightPanel();
+  toast(`Wiedergabe an ${devLabel} übertragen`);
+}
+
+function applyConnectCommand(cmd) {
+  if (!cmd || !cmd.type) return;
+  const type = String(cmd.type);
+  if (type === 'play') {
+    if (!cur() && connectState?.track?.id) takeOverConnectPlayback(true);
+    else resume();
+    return;
+  }
+  if (type === 'pause') { pause(true); return; }
+  if (type === 'toggle') { toggle(); return; }
+  if (type === 'next') { next(false); return; }
+  if (type === 'prev') { prev(); return; }
+  if (type === 'seek') {
+    const target = Math.max(0, Number(cmd.seekSec) || 0);
+    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
+    else pendingSeek = target;
+    updateProgress(target, getCurDur() || restoredDur || 0);
+    savePlayback(target, getCurDur() || restoredDur || 0);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    return;
+  }
+  if (type === 'volume') {
+    const v = Math.max(0, Math.min(100, Math.round(Number(cmd.volume) || 0)));
+    pcVol = v; pcMuted = v === 0;
+    try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
+    setPlayerVol(pcVol, pcMuted);
+    applyVolUI();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    return;
+  }
+  if (type === 'shuffle') {
+    if (typeof cmd.shuffle === 'boolean' && cmd.shuffle !== db.shuffle) toggleShuffle();
+    return;
+  }
+  if (type === 'repeat') {
+    if (['off', 'all', 'one'].includes(cmd.repeat)) {
+      db.repeat = cmd.repeat; save(); paintModes();
+      if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+    }
+    return;
+  }
+  if (type === 'playList') {
+    const list = Array.isArray(cmd.queue) && cmd.queue.length ? cmd.queue : (cmd.track?.id ? [cmd.track] : []);
+    if (!list.length) return;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(cmd.pos) || 0)));
+    pendingSeek = 0; restoredDur = 0; resumeSeek = 0;
+    connectOwner = true; lastLocalClaimAt = Date.now();
+    queue = list.slice(); unshuffled = null; pos = idx;
+    queue.forEach(reg); fails = 0; loadCurrent(0);
+    return;
+  }
+  if (type === 'transfer') {
+    const list = Array.isArray(cmd.queue) && cmd.queue.length ? cmd.queue : (cmd.track?.id ? [cmd.track] : []);
+    if (!list.length) return;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(cmd.pos) || 0)));
+    const seek = Math.max(0, Number(cmd.seekSec) || 0);
+    if (typeof cmd.shuffle === 'boolean') db.shuffle = cmd.shuffle;
+    if (['off', 'all', 'one'].includes(cmd.repeat)) db.repeat = cmd.repeat;
+    save();
+    connectOwner = true; lastLocalClaimAt = Date.now();
+    queue = list.slice(); unshuffled = null; pos = idx;
+    queue.forEach(reg);
+    pendingSeek = seek; restoredDur = 0; resumeSeek = 0;
+    paintModes(); fails = 0; loadCurrent(seek);
+  }
+}
+
+function paintConnectIndicators() {
+  const remote = isConnectRemoteActive();
+  const panelOpen = rightTab === 'connect' && !$('pcSideR')?.classList.contains('hidden');
+  const devName = remote ? (connectState?.activeDeviceLabel || 'Anderes Gerät') : '';
+  const devKind = remote ? (connectState?.activeDeviceKind || guessDeviceKind(devName)) : 'desktop';
+  const connBtn = $('pcConnectBtn');
+  if (connBtn) {
+    connBtn.classList.toggle('on', remote || panelOpen);
+    connBtn.innerHTML = ic(remote ? (devKind === 'mobile' ? 'smartphone' : 'laptop') : 'connect');
+  }
+  const fullConnBtn = $('pcFullConnectBtn');
+  if (fullConnBtn) {
+    fullConnBtn.classList.toggle('on', remote);
+    fullConnBtn.innerHTML = remote
+      ? `${ic(devKind === 'mobile' ? 'smartphone' : 'laptop')}<span>${esc(devName)}</span>`
+      : `${ic('connect')}<span>Geräte</span>`;
+  }
+  const banner = $('pcConnectBanner'), bannerTxt = $('pcConnectBannerTxt');
+  if (banner && bannerTxt) {
+    banner.hidden = !remote;
+    if (remote) bannerTxt.textContent = `Wiedergabe über ${devName}`;
+  }
+  if (remote && $('pcFullFrom')) $('pcFullFrom').textContent = `Wiedergabe über ${devName}`;
+  else if ($('pcFullFrom')) $('pcFullFrom').textContent = 'Aktuelle Wiedergabe';
+}
+
 function showTrack() {
-  const t = cur(); if (!t) return;
+  const remote = isConnectRemoteActive();
+  const t = uiCur();
+  if (!t) {
+    lastUiTrackId = '';
+    $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg';
+    $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv';
+    $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song';
+    document.title = 'Youfy – PC-Player';
+    paintConnectIndicators();
+    setPlaying(); renderRightPanel(); paintCenterPlaying();
+    return;
+  }
+  const trackChanged = lastUiTrackId !== t.id;
+  lastUiTrackId = t.id;
   const cachedCov = window.YoufyCache?.getCachedCoverSync?.(t.id) || '';
   const miniSrc = cachedCov || hqCover(t.cover, 240, true);
   const bigSrc = cachedCov || hqCover(t.cover, 720, true);
@@ -1555,30 +2026,40 @@ function showTrack() {
     title: t.title, artist: t.artist, album: t.album || 'Youfy',
     artwork: [96, 256, 512].map(s => ({ src: hqCover(t.cover || 'icon-512.png', s, true), sizes: `${s}x${s}` }))
   });
-  setPlaying(); loadRightMeta(t); renderRightPanel(); paintCenterPlaying();
+  paintConnectIndicators();
+  setPlaying();
+  if (trackChanged || (rightTab === 'now' && !curRightArtist && !curLyrics)) loadRightMeta(t);
+  renderRightPanel();
+  paintCenterPlaying();
+  applyVolUI();
+  updateProgress(uiCurTime(), uiCurDur());
   if (pcAnimBoundId && pcAnimBoundId !== t.id) clearPcAnimatedCover(true);
   if (getPcActiveAnimVid()) refreshPcAnimatedCover(); else fetchAnimatedArtworkUrl(t);
 }
 function setPlaying() {
-  const icon = ic(trackLoading ? 'playSpin' : wantPlay ? 'pause' : 'play');
+  const remote = isConnectRemoteActive();
+  const isPl = uiIsPlaying();
+  const loading = !remote && trackLoading;
+  const icon = ic(loading ? 'playSpin' : isPl ? 'pause' : 'play');
   const playBtn = $('pcPlayBtn');
   if (playBtn) {
     playBtn.innerHTML = icon;
-    playBtn.classList.toggle('is-loading', trackLoading);
-    playBtn.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+    playBtn.classList.toggle('is-loading', loading);
+    playBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
   }
   const fullBtn = $('pcFullPlayBtn');
   if (fullBtn) {
     fullBtn.innerHTML = icon;
-    fullBtn.classList.toggle('is-loading', trackLoading);
-    fullBtn.setAttribute('aria-busy', trackLoading ? 'true' : 'false');
+    fullBtn.classList.toggle('is-loading', loading);
+    fullBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
   }
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !cur() ? 'none' : wantPlay ? 'playing' : 'paused';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = !uiCur() ? 'none' : isPl ? 'playing' : 'paused';
   renderFriendsUI();
+  if (rightTab === 'connect') renderRightPanel();
   window.YoufyFB?.publishActivity?.();
 }
 function paintCenterPlaying() {
-  const tid = cur()?.id || '';
+  const tid = uiCur()?.id || '';
   document.querySelectorAll('.pcTrackRow[data-tid]').forEach(r => r.classList.toggle('playing', r.dataset.tid === tid));
 }
 function updateProgress(c, d) {
@@ -1607,6 +2088,11 @@ function updateProgress(c, d) {
 }
 setInterval(() => {
   if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
+  if (isConnectRemoteActive()) {
+    const c = uiCurTime(), d = uiCurDur();
+    if (d > 0 || c > 0) updateProgress(c, d);
+    return;
+  }
   const playingNow = activeEngine === 'local'
     ? (localAudioEl && !localAudioEl.paused && loadedId === cur()?.id)
     : (yt && loadedId === cur()?.id && yt.getPlayerState?.() === 1);
@@ -1626,21 +2112,29 @@ for (const sId of ['pcSeek', 'pcFullSeek']) {
     const pct = (p * 100).toFixed(2) + '%';
     $('pcSeek').style.setProperty('--v', pct);
     $('pcFullSeek').style.setProperty('--v', pct);
-    const d = getCurDur() || restoredDur || 0;
+    const d = uiCurDur();
     $('pcTCur').textContent = $('pcFullTCur').textContent = fmt(p * d);
   });
   $(sId).addEventListener('change', () => {
-    const d = getCurDur() || restoredDur || 0;
+    const d = uiCurDur();
     const target = ($(sId).value / 1000) * d;
+    if (isConnectRemoteActive()) {
+      seeking = false;
+      setRemoteOptimisticSeek(target);
+      sendRemoteCmd('seek', { seekSec: target });
+      return;
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
     else pendingSeek = target;
     seeking = false; savePlayback(target, d);
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   });
 }
 
 function applyVolUI() {
-  const v = pcMuted ? 0 : pcVol;
-  $('pcVol').value = $('pcFullVol').value = v;
+  const v = Math.max(0, Math.min(100, Math.round(uiVolume())));
+  if (!($('pcVol') && document.activeElement === $('pcVol'))) $('pcVol').value = v;
+  if (!($('pcFullVol') && document.activeElement === $('pcFullVol'))) $('pcFullVol').value = v;
   $('pcVol').style.setProperty('--v', v + '%');
   $('pcFullVol').style.setProperty('--v', v + '%');
   const icon = ic(v === 0 ? 'mute' : 'vol');
@@ -1649,11 +2143,34 @@ function applyVolUI() {
 }
 for (const vId of ['pcVol', 'pcFullVol']) {
   $(vId).addEventListener('input', () => {
-    pcVol = Number($(vId).value);
+    const val = Number($(vId).value);
+    if (isConnectRemoteActive()) {
+      if (connectState) connectState.volume = val;
+      $('pcVol').value = $('pcFullVol').value = val;
+      $('pcVol').style.setProperty('--v', val + '%');
+      $('pcFullVol').style.setProperty('--v', val + '%');
+      const icon = ic(val === 0 ? 'mute' : 'vol');
+      $('pcMuteBtn').innerHTML = icon;
+      $('pcFullMuteBtn').innerHTML = icon;
+      clearTimeout(connectVolDebounce);
+      connectVolDebounce = setTimeout(() => sendRemoteCmd('volume', { volume: val }), 110);
+      return;
+    }
+    pcVol = val;
     pcMuted = pcVol === 0;
     try { localStorage.setItem(VOL_KEY, String(pcVol)); } catch (_) {}
     setPlayerVol(pcVol, pcMuted);
     applyVolUI();
+  });
+  $(vId).addEventListener('change', () => {
+    const val = Number($(vId).value);
+    if (isConnectRemoteActive()) {
+      clearTimeout(connectVolDebounce);
+      if (connectState) connectState.volume = val;
+      sendRemoteCmd('volume', { volume: val });
+    } else if (connectOwner) {
+      window.YoufyFB?.publishConnectPlayback?.(true);
+    }
   });
 }
 applyVolUI();
@@ -1839,7 +2356,7 @@ function renderCardGrid(arr, round = false, act = 'playlist') {
 
 function renderTrackList(tracks, listKey, ownEditable = false) {
   lists[listKey] = tracks;
-  const curId = cur()?.id || '';
+  const curId = uiCur()?.id || '';
   return `<div class="pcTracks">${tracks.map((t, i) => {
     reg(t);
     const liked = db.liked.some(x => x.id === t.id);
@@ -2227,10 +2744,61 @@ function renderFriendsUI() {
 setInterval(() => { if (rightTab === 'friends') renderRightPanel(); }, 15000);
 
 function renderRightPanel() {
+  const rHead = document.querySelector('.pcRHead');
+  if (rHead) rHead.hidden = rightTab === 'connect';
   document.querySelectorAll('.pcRTab').forEach(b => b.classList.toggle('on', b.dataset.rtab === rightTab));
+  paintConnectIndicators();
   const box = $('pcRBody');
+  if (rightTab === 'connect') {
+    const selfUid = connectMyUid || window.YoufyFB?.getOwnUid?.() || '';
+    const selfLabel = window.YoufyFB?.getDeviceLabel?.() || 'Dieser Webbrowser';
+    const remote = isConnectRemoteActive();
+    const activeUid = remote ? connectState.activeDeviceId : selfUid;
+    const activeLabel = remote ? (connectState.activeDeviceLabel || 'Anderes Gerät') : 'Dieser Webbrowser';
+    const activeKind = remote ? (connectState.activeDeviceKind || guessDeviceKind(activeLabel)) : 'desktop';
+    const activeTrack = uiCur();
+    const isPl = uiIsPlaying();
+    const subText = activeTrack
+      ? `${activeTrack.title}${activeTrack.artist ? ' – ' + activeTrack.artist : ''}`
+      : 'Bereit zur Wiedergabe';
+
+    const otherDevs = connectDevices
+      .filter(d => d.uid && d.uid !== selfUid && d.uid !== activeUid && isConnectSessionOnline(d.uid))
+      .map(d => ({ uid: d.uid, label: d.deviceLabel || 'Gerät', kind: guessDeviceKind(d.deviceLabel) }));
+
+    const rows = [];
+    if (remote) {
+      rows.push(`<button type="button" class="pcConnDevRow" data-act="connectSelfDevice">
+        <span class="pcConnDevIc">${ic('laptop')}</span>
+        <div class="pcLibMeta"><b>Dieser Webbrowser</b><span>${esc(selfLabel)}</span></div>
+      </button>`);
+    }
+    for (const d of otherDevs) {
+      rows.push(`<button type="button" class="pcConnDevRow" data-act="connectSelectDevice" data-uid="${esc(d.uid)}">
+        <span class="pcConnDevIc">${ic(d.kind === 'mobile' ? 'smartphone' : 'laptop')}</span>
+        <div class="pcLibMeta"><b>${esc(d.label)}</b><span>Auf diesem Gerät wiedergeben</span></div>
+      </button>`);
+    }
+
+    box.innerHTML = `<div class="pcConnHeader"><h3>Connect</h3><button type="button" class="pcCircleBtn" data-act="closeRightConnect" title="Schließen" aria-label="Schließen">${ic('close')}</button></div>
+      <div class="pcConnActive">
+        <div class="pcConnActiveTop">
+          <span class="pcConnActiveIc">${ic(activeKind === 'mobile' ? 'smartphone' : 'laptop')}</span>
+          <div class="pcConnActiveMeta">
+            <b>${esc(activeLabel)}</b>
+            <div class="pcConnActiveSub">
+              ${activeTrack ? `<span class="pcEqBars${isPl ? ' playing' : ''}"><i></i><i></i><i></i></span>` : ''}
+              <span>${esc(subText)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${rows.length ? `<div class="pcConnSec">Gerät auswählen</div>${rows.join('')}`
+        : '<p style="font-size:13px;color:var(--sub);padding:6px 4px;line-height:1.45">Melde dich auf einem weiteren Gerät mit deinem Youfy-Konto an, um die Wiedergabe nahtlos zu steuern und zu übertragen.</p>'}`;
+    return;
+  }
   if (rightTab === 'now') {
-    const t = cur();
+    const t = uiCur();
     if (!t) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Wähle einen Song aus, um Cover, Songtext und Künstlerinfos zu sehen.</p>'; return; }
     const lyrHtml = db.settings.lyricsCard === false ? ''
       : !curLyrics ? '<div class="pcLyrCard"><h4>Songtexte</h4><p style="font-size:13px;color:rgba(255,255,255,.78)">Werden geladen …</p></div>'
@@ -2252,12 +2820,13 @@ function renderRightPanel() {
       </div>${lyrHtml}${artistHtml}`;
     refreshPcAnimatedCover();
   } else if (rightTab === 'queue') {
-    if (!queue.length) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
+    const q = uiQueue(), p = uiPos(), curT = uiCur();
+    if (!q.length || !curT) { box.innerHTML = '<p style="color:var(--sub);font-size:13.5px;padding:12px 2px">Die Warteschlange ist leer.</p>'; return; }
     const row = (t, i, isCur) => `<button class="pcQRow${isCur ? ' playing' : ''}" data-act="playList" data-list="queue" data-i="${i}">
       ${imgTag(t.cover)}<div class="pcLibMeta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></button>`;
-    lists.queue = queue;
-    box.innerHTML = `<div class="pcQSec"><span>Läuft gerade</span><button class="pcLink" data-act="clearQueue">Leeren</button></div>${row(cur(), pos, true)}`
-      + (queue.length > pos + 1 ? `<div class="pcQSec" style="margin-top:14px"><span>Als Nächstes (${queue.length - pos - 1})</span></div>${queue.slice(pos + 1).map((t, i) => row(t, pos + 1 + i, false)).join('')}` : '');
+    lists.queue = q;
+    box.innerHTML = `<div class="pcQSec"><span>Läuft gerade</span>${isConnectRemoteActive() ? '' : '<button class="pcLink" data-act="clearQueue">Leeren</button>'}</div>${row(curT, p, true)}`
+      + (q.length > p + 1 ? `<div class="pcQSec" style="margin-top:14px"><span>Als Nächstes (${q.length - p - 1})</span></div>${q.slice(p + 1).map((t, i) => row(t, p + 1 + i, false)).join('')}` : '');
   } else {
     const self = getSelfFriendEntry();
     const others = friendsList.filter(f => !self.realAccountId || f.accountId !== self.realAccountId);
@@ -2358,8 +2927,16 @@ document.addEventListener('keydown', e => {
   if (inInput) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
   else if (e.key.toLowerCase() === 'm') A.toggleMute();
-  else if (e.key === 'ArrowRight' && getCurDur()) seekPlayerTo(getCurTime() + 5);
-  else if (e.key === 'ArrowLeft' && getCurDur()) seekPlayerTo(Math.max(0, getCurTime() - 5));
+  else if (e.key === 'ArrowRight' && uiCurDur()) {
+    const tSec = Math.min(uiCurDur(), uiCurTime() + 5);
+    if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
+    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); }
+  }
+  else if (e.key === 'ArrowLeft' && uiCurDur()) {
+    const tSec = Math.max(0, uiCurTime() - 5);
+    if (isConnectRemoteActive()) { setRemoteOptimisticSeek(tSec); sendRemoteCmd('seek', { seekSec: tSec }); }
+    else { seekPlayerTo(tSec); if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true); }
+  }
 });
 
 /* Actions */
@@ -2369,7 +2946,7 @@ function toggleLike(t) {
   if (i < 0) db.liked.unshift(t); else db.liked.splice(i, 1);
   save();
   const isNow = i < 0;
-  if (cur()?.id === t.id) {
+  if (uiCur()?.id === t.id) {
     for (const id of ['pcMiniLike', 'pcFullLike']) {
       const el = $(id); if (!el) continue;
       el.classList.toggle('liked', isNow);
@@ -2397,11 +2974,48 @@ const A = {
   openFriendsTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'friends'; renderRightPanel(); refreshPcAnimatedCover(); window.YoufyFB?.refreshFriends?.(); },
   openNowTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'now'; renderRightPanel(); refreshPcAnimatedCover(); },
   openQueueTab: () => { $('pcSideR').classList.remove('hidden'); rightTab = 'queue'; renderRightPanel(); refreshPcAnimatedCover(); },
-  toggleRightPanel: () => { $('pcSideR').classList.toggle('hidden'); refreshPcAnimatedCover(); },
+  toggleConnect: () => {
+    const sr = $('pcSideR');
+    const isConnOpen = rightTab === 'connect' && !sr.classList.contains('hidden');
+    if (isConnOpen) {
+      rightTab = prevRightTabBeforeConnect || 'now';
+      if (rightPanelWasHiddenBeforeConnect) sr.classList.add('hidden');
+      renderRightPanel();
+      refreshPcAnimatedCover();
+      return;
+    }
+    rightPanelWasHiddenBeforeConnect = sr.classList.contains('hidden');
+    if (rightTab !== 'connect') prevRightTabBeforeConnect = rightTab;
+    sr.classList.remove('hidden');
+    rightTab = 'connect';
+    renderRightPanel();
+    refreshPcAnimatedCover();
+  },
+  openConnectFromFull: () => {
+    A.closeFull();
+    const sr = $('pcSideR');
+    rightPanelWasHiddenBeforeConnect = sr.classList.contains('hidden');
+    if (rightTab !== 'connect') prevRightTabBeforeConnect = rightTab;
+    sr.classList.remove('hidden');
+    rightTab = 'connect';
+    renderRightPanel();
+    refreshPcAnimatedCover();
+  },
+  closeRightConnect: () => {
+    const sr = $('pcSideR');
+    rightTab = prevRightTabBeforeConnect || 'now';
+    if (rightPanelWasHiddenBeforeConnect) sr.classList.add('hidden');
+    renderRightPanel();
+    refreshPcAnimatedCover();
+  },
+  connectSelfDevice: () => transferConnectToDevice(connectMyUid || window.YoufyFB?.getOwnUid?.() || ''),
+  connectSelectDevice: e => transferConnectToDevice(e.dataset.uid),
+  toggleRightPanel: () => { $('pcSideR').classList.toggle('hidden'); paintConnectIndicators(); refreshPcAnimatedCover(); },
   openFull: () => {
-    if (!cur()) return;
+    if (!uiCur()) return;
     $('pcFull').classList.add('on');
     $('pcFull').setAttribute('aria-hidden', 'false');
+    paintConnectIndicators();
     renderFullLyrics();
     refreshPcAnimatedCover();
   },
@@ -2416,14 +3030,28 @@ const A = {
   openCurArtistFromFull: () => { A.closeFull(); A.openCurArtist(); },
   playList: e => {
     const n = e.dataset.list, i = +e.dataset.i;
-    if (n === 'queue') { pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0); }
+    if (n === 'queue') {
+      if (isConnectRemoteActive()) {
+        const q = uiQueue();
+        if (!q.length || !q[i]) return;
+        remoteOptimisticPlaying = true;
+        remoteOptimisticUntil = Date.now() + 2600;
+        remoteOptimisticPos = 0;
+        remoteOptimisticPosUntil = Date.now() + 2000;
+        connectState = { ...connectState, playing: true, track: q[i], pos: i, positionSec: 0, syncedAt: Date.now() };
+        showTrack();
+        sendRemoteCmd('playList', { queue: q, pos: i, track: q[i] });
+        return;
+      }
+      pendingSeek = 0; restoredDur = 0; resumeSeek = 0; pos = i; loadCurrent(0);
+    }
     else if (n === 'search') play([lists.search[i]], 0, 'Suche');
     else play(lists[n], i, n === 'homeMix' ? pcHomeMixLabel : 'Youfy', srcForList(n));
   },
   playAll: e => play(lists[e.dataset.list], 0, e.dataset.list === 'homeMix' ? pcHomeMixLabel : 'Youfy', srcForList(e.dataset.list)),
   playShuffle: e => { const l = lists[e.dataset.list]; if (!l?.length) return; db.shuffle = true; save(); paintModes(); play(l, Math.random() * l.length | 0, 'Youfy', srcForList(e.dataset.list)); },
   like: e => toggleLike(items.get(e.dataset.id)),
-  likeNow: () => toggleLike(cur()),
+  likeNow: () => toggleLike(uiCur()),
   pickPl: e => openPickModal(items.get(e.dataset.id)),
   togglePickLiked: () => { if (pickTrack) { toggleLike(pickTrack); window.__repaintPick?.(); } },
   togglePickPl: e => {
@@ -2464,16 +3092,22 @@ const A = {
     if (navCur()?.view === 'detail' && navCur()?.id === id) renderDetailView('playlist', id);
   },
   openCurArtist: async () => {
-    const t = cur(); if (!t) return;
+    const t = uiCur(); if (!t) return;
     const name = (t.artist || '').split(',')[0].trim(); if (!name) return;
     try { const d = await api({ mode:'search', q:name }); const a = d.artists?.find(x => x.name.toLowerCase() === name.toLowerCase()) || d.artists?.[0]; if (a) { reg(a); pushNav({ view:'detail', type:'artist', id: a.id }); } } catch (_) {}
   },
   seekLyr: e => {
     const target = +e.dataset.t;
+    if (isConnectRemoteActive()) {
+      setRemoteOptimisticSeek(target);
+      sendRemoteCmd('seek', { seekSec: target });
+      return;
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) { seekPlayerTo(target); if (!wantPlay || userPaused) resume(); }
     else { pendingSeek = target; loadCurrent(target); }
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   },
-  clearQueue: () => { pause(true); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; $('pcMiniCover').src = $('pcFullCover').src = $('pcFullBg').src = 'icon.svg'; $('pcMiniTitle').textContent = $('pcFullTitle').textContent = 'Nichts aktiv'; $('pcMiniArtist').textContent = $('pcFullArtist').textContent = 'Wähle einen Song'; setPlaying(); renderRightPanel(); window.YoufyFB?.publishActivity?.(true); },
+  clearQueue: () => { const wasOwner = connectOwner; connectOwner = false; pauseLocalForRemote(); cancelSleepFade(true); clearPcAnimatedCover(true); A.closeFull(); try { yt?.stopVideo?.(); } catch (_) {} if (localAudioEl) { try { localAudioEl.pause(); localAudioEl.removeAttribute('src'); localAudioEl.load(); } catch (_) {} } activeEngine = 'yt'; trackLoading = false; queue = []; pos = 0; loadedId = null; showTrack(); window.YoufyFB?.publishActivity?.(true); if (wasOwner) window.YoufyFB?.publishConnectPlayback?.(true); },
   clearCacheSet: () => {
     cache.clear(); lyrCache.clear(); artistCache.clear(); artistFullCache.clear(); animCoverCache.clear(); trackAlbumCache.clear();
     window.YoufyCache?.clear?.().then(() => { if (navCur()?.view === 'settings') paintPcCacheCard(); });
@@ -2488,14 +3122,31 @@ const A = {
     });
   },
   toggle, prev, next: () => next(false), shuffle: toggleShuffle,
-  repeat: () => { db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes(); },
+  repeat: () => {
+    if (isConnectRemoteActive()) {
+      const nextRep = { off:'all', all:'one', one:'off' }[uiRepeat()] || 'off';
+      connectState.repeat = nextRep; paintModes();
+      sendRemoteCmd('repeat', { repeat: nextRep });
+      return;
+    }
+    db.repeat = { off:'all', all:'one', one:'off' }[db.repeat] || 'off'; save(); paintModes();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  },
   toggleMute: () => {
+    if (isConnectRemoteActive()) {
+      const nextV = uiVolume() > 0 ? 0 : 100;
+      if (connectState) connectState.volume = nextV;
+      applyVolUI();
+      sendRemoteCmd('volume', { volume: nextV });
+      return;
+    }
     pcMuted = !pcMuted;
     setPlayerVol(pcVol || 100, pcMuted);
     applyVolUI();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   },
   shareSong: e => shareUrl(buildShareUrl('song', e.dataset.id, items.get(e.dataset.id))),
-  shareNow: () => { const t = cur(); if (t) shareUrl(buildShareUrl('song', t.id, t)); },
+  shareNow: () => { const t = uiCur(); if (t) shareUrl(buildShareUrl('song', t.id, t)); },
   shareCurDetail: () => { const c = navCur(); if (c?.view === 'detail') shareUrl(buildShareUrl(c.type, c.id, activeDetailData)); },
   toggleSetting: e => {
     const k = e.dataset.k; db.settings[k] = !(db.settings[k] !== false); if (k === 'privateSession') db.settings[k] = !e.classList.contains('on');
@@ -2604,6 +3255,51 @@ window.__youfyAppBridge = {
       }
     };
   },
+  getConnectState: getConnectSnapshotPayload,
+  setConnectDevices: (list, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    connectDevices = Array.isArray(list) ? list : [];
+    if (rightTab === 'connect') renderRightPanel();
+  },
+  onConnectPlayback: (data, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    if (!data) {
+      connectState = null;
+      showTrack(); paintModes(); setPlaying();
+      return;
+    }
+    const updatedMs = data.updatedAt?.toMillis
+      ? data.updatedAt.toMillis()
+      : (typeof data.updatedAt?.seconds === 'number' ? data.updatedAt.seconds * 1000 : Date.now());
+    const fromOther = Boolean(data.activeDeviceId && connectMyUid && data.activeDeviceId !== connectMyUid);
+    if (fromOther && connectOwner) {
+      if (Date.now() - lastLocalClaimAt < 3500 && !data.playing) return;
+      pauseLocalForRemote();
+    }
+    connectState = { ...data, updatedMs, syncedAt: Date.now() };
+    if (Date.now() < remoteOptimisticUntil && remoteOptimisticPlaying === Boolean(data.playing)) {
+      remoteOptimisticPlaying = null; remoteOptimisticUntil = 0;
+    }
+    showTrack();
+    paintModes();
+    setPlaying();
+    if (isConnectRemoteActive()) updateProgress(uiCurTime(), uiCurDur());
+  },
+  onConnectCommand: (cmd, myUid) => {
+    if (myUid) connectMyUid = myUid;
+    if (!cmd || !cmd.id) { connectFirstCommandSnap = false; return; }
+    if (connectFirstCommandSnap) {
+      connectFirstCommandSnap = false;
+      const ms = cmd.updatedAt?.toMillis ? cmd.updatedAt.toMillis() : (typeof cmd.updatedAt?.seconds === 'number' ? cmd.updatedAt.seconds * 1000 : 0);
+      if (!ms || Date.now() - ms > 15000) { lastHandledCommandId = cmd.id; return; }
+    }
+    if (cmd.id === lastHandledCommandId) return;
+    lastHandledCommandId = cmd.id;
+    const isForMe = (connectMyUid && cmd.targetDeviceId === connectMyUid) || (!cmd.targetDeviceId && connectOwner);
+    if (!isForMe) return;
+    if (cmd.senderDeviceId === connectMyUid && cmd.type !== 'transfer') return;
+    applyConnectCommand(cmd);
+  },
   setUserBadge: acc => {
     const name = acc?.displayName || acc?.username || 'Offline';
     $('pcUserName').textContent = name;
@@ -2676,6 +3372,8 @@ let currentAccount = null, appEntered = false, pendingLogin = null, applyingRemo
 let syncTimer = 0, activityTimer = 0, activityHeartbeatTimer = 0, lastActivitySig = '', lastActivityAt = 0, lastPublishedPlaying = false;
 let cachedIdToken = '', lastSentOfflineAt = 0, uidMapKey = '';
 let unsubAccount = null, unsubRequests = null, unsubFriends = null;
+let unsubSessions = null, unsubConnectPlayback = null, unsubConnectCommand = null;
+let connectTimer = 0, connectHeartbeatTimer = 0, lastConnectSig = '', lastConnectAt = 0, sessionHeartbeatTimer = 0;
 const friendActivityUnsubs = new Map(), friendsDocMap = new Map(), friendActMap = new Map();
 let currentAlertReqId = null, pendingFriendReq = null;
 
@@ -2683,6 +3381,27 @@ onIdTokenChanged(auth, async (u) => {
   if (!u) { cachedIdToken = ''; return; }
   try { cachedIdToken = await u.getIdToken(); } catch (_) {}
 });
+
+function getDeviceKind() {
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'mobile';
+  return 'desktop';
+}
+function getDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  const br = /Edg\//i.test(ua) ? 'Edge'
+    : /OPR\//i.test(ua) ? 'Opera'
+    : /Chrome\//i.test(ua) ? 'Chrome'
+    : /Firefox\//i.test(ua) ? 'Firefox'
+    : /Safari\//i.test(ua) ? 'Safari'
+    : 'Webbrowser';
+  const os = /Windows NT/i.test(ua) ? 'Windows'
+    : /Macintosh|Mac OS X/i.test(ua) ? 'macOS'
+    : /Linux/i.test(ua) ? 'Linux'
+    : /CrOS/i.test(ua) ? 'ChromeOS'
+    : 'PC';
+  return `${br} auf ${os}`.slice(0, 80);
+}
 
 function saveLocalAccount(acc) {
   currentAccount = acc;
@@ -2790,29 +3509,209 @@ function publishActivity(force = false) {
   }, force ? 0 : 400);
 }
 
+/* ---------- Cross-Device Connect Firestore Helpers ---------- */
+function sanitizeConnectTrack(t) {
+  if (!t || !t.id) return null;
+  const id = String(t.id || '').slice(0, 64);
+  if (!id) return null;
+  return {
+    id,
+    title: String(t.title || 'Song').slice(0, 160),
+    artist: String(t.artist || '').slice(0, 160),
+    cover: (String(t.cover || '').length <= 500 ? String(t.cover || 'icon.svg') : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`).slice(0, 500)
+  };
+}
+function windowSliceQueue(rawQ, rawPos) {
+  const arr = Array.isArray(rawQ) ? rawQ : [];
+  if (!arr.length) return { queue: [], pos: 0 };
+  const p = Math.max(0, Math.min(arr.length - 1, Math.floor(Number(rawPos) || 0)));
+  if (arr.length <= 100) {
+    const clean = arr.map(sanitizeConnectTrack).filter(Boolean);
+    return { queue: clean, pos: Math.min(p, Math.max(0, clean.length - 1)) };
+  }
+  const start = Math.max(0, Math.min(arr.length - 100, p - 20));
+  const clean = arr.slice(start, start + 100).map(sanitizeConnectTrack).filter(Boolean);
+  return { queue: clean, pos: Math.max(0, Math.min(clean.length - 1, p - start)) };
+}
+function buildConnectPayload(st) {
+  const uid = auth.currentUser?.uid || '';
+  const track = sanitizeConnectTrack(st?.track);
+  const { queue, pos } = windowSliceQueue(st?.queue, st?.pos);
+  const posSec = Math.max(0, Math.min(86400, Number(st?.positionSec) || 0));
+  const durSec = Math.max(0, Math.min(86400, Number(st?.durationSec) || 0));
+  const vol = Math.max(0, Math.min(100, Math.round(Number(st?.volume ?? 100))));
+  const rep = ['off', 'all', 'one'].includes(st?.repeat) ? st.repeat : 'off';
+  return {
+    activeDeviceId: uid,
+    activeDeviceLabel: getDeviceLabel(),
+    activeDeviceKind: getDeviceKind(),
+    playing: Boolean(st?.playing && track),
+    track,
+    queue,
+    pos,
+    positionSec: Number(posSec.toFixed(2)),
+    durationSec: Number(durSec.toFixed(2)),
+    volume: vol,
+    shuffle: Boolean(st?.shuffle),
+    repeat: rep
+  };
+}
+function scheduleConnectHeartbeat(isPlaying) {
+  clearTimeout(connectHeartbeatTimer);
+  if (!isPlaying || !currentAccount?.accountId || !auth.currentUser) return;
+  connectHeartbeatTimer = setTimeout(() => {
+    const st = window.__youfyAppBridge.getConnectState?.();
+    if (st?.isOwner && st.playing && st.track?.id) publishConnectPlayback(true);
+  }, 12 * 1000);
+}
+async function writeConnectPlaybackNow() {
+  const acc = currentAccount, uid = auth.currentUser?.uid;
+  if (!acc?.accountId || !uid) return;
+  const st = window.__youfyAppBridge.getConnectState?.();
+  if (!st?.isOwner) { clearTimeout(connectHeartbeatTimer); return; }
+  const payload = buildConnectPayload(st);
+  const sig = JSON.stringify([payload.activeDeviceId, payload.playing, payload.track?.id || '', payload.pos, payload.queue.length, Math.round(payload.positionSec / 4), payload.volume, payload.shuffle, payload.repeat]);
+  try {
+    await setDoc(doc(fsDb, 'accounts', acc.accountId, 'connect', 'playback'), {
+      ...payload,
+      updatedAt: serverTimestamp()
+    });
+    lastConnectSig = sig;
+    lastConnectAt = Date.now();
+    scheduleConnectHeartbeat(payload.playing);
+  } catch (_) {}
+}
+function publishConnectPlayback(force = false) {
+  clearTimeout(connectTimer);
+  const st = window.__youfyAppBridge.getConnectState?.();
+  if (!currentAccount?.accountId || !auth.currentUser || !st?.isOwner) {
+    clearTimeout(connectHeartbeatTimer);
+    return;
+  }
+  if (force) {
+    writeConnectPlaybackNow();
+    return;
+  }
+  connectTimer = setTimeout(() => {
+    const curSt = window.__youfyAppBridge.getConnectState?.();
+    if (!curSt?.isOwner) return;
+    const payload = buildConnectPayload(curSt);
+    const sig = JSON.stringify([payload.activeDeviceId, payload.playing, payload.track?.id || '', payload.pos, payload.queue.length, Math.round(payload.positionSec / 4), payload.volume, payload.shuffle, payload.repeat]);
+    if (sig === lastConnectSig && (!payload.playing || Date.now() - lastConnectAt < 12 * 1000)) {
+      scheduleConnectHeartbeat(payload.playing);
+      return;
+    }
+    writeConnectPlaybackNow();
+  }, 350);
+}
+async function sendConnectCommand(cmd) {
+  const acc = currentAccount, uid = auth.currentUser?.uid;
+  if (!acc?.accountId || !uid || !cmd?.type) return;
+  const docData = {
+    id: 'cmd_' + randomHex(10),
+    senderDeviceId: uid,
+    senderLabel: getDeviceLabel(),
+    targetDeviceId: String(cmd.targetDeviceId || '').slice(0, 128),
+    type: String(cmd.type),
+    updatedAt: serverTimestamp()
+  };
+  if (cmd.seekSec !== undefined && Number.isFinite(Number(cmd.seekSec))) {
+    docData.seekSec = Math.max(0, Math.min(86400, Number(cmd.seekSec)));
+  }
+  if (cmd.volume !== undefined && Number.isFinite(Number(cmd.volume))) {
+    docData.volume = Math.max(0, Math.min(100, Math.round(Number(cmd.volume))));
+  }
+  if (typeof cmd.shuffle === 'boolean') docData.shuffle = cmd.shuffle;
+  if (['off', 'all', 'one'].includes(cmd.repeat)) docData.repeat = cmd.repeat;
+  if (cmd.track) {
+    const ct = sanitizeConnectTrack(cmd.track);
+    if (ct) docData.track = ct;
+  }
+  if (Array.isArray(cmd.queue)) {
+    const { queue, pos } = windowSliceQueue(cmd.queue, cmd.pos);
+    docData.queue = queue;
+    docData.pos = pos;
+  } else if (cmd.pos !== undefined && Number.isFinite(Number(cmd.pos))) {
+    docData.pos = Math.max(0, Math.min(100, Math.floor(Number(cmd.pos))));
+  }
+  try {
+    await setDoc(doc(fsDb, 'accounts', acc.accountId, 'connect', 'command'), docData);
+  } catch (_) {}
+}
+async function touchOwnSession() {
+  const acc = currentAccount, uid = auth.currentUser?.uid;
+  if (!acc?.accountId || !uid) return;
+  try {
+    await updateDoc(doc(fsDb, 'accounts', acc.accountId, 'sessions', uid), {
+      proof: '',
+      deviceLabel: getDeviceLabel(),
+      lastSeen: serverTimestamp()
+    });
+  } catch (_) {}
+}
+
 function sendOfflineOnClose() {
   if (!currentAccount?.accountId || !auth.currentUser) return;
   const st = window.__youfyAppBridge.getActivityState();
-  if (!st.playing && !lastPublishedPlaying) return;
+  const connSt = window.__youfyAppBridge.getConnectState?.();
+  const wasConnPlaying = Boolean(connSt?.isOwner && connSt.playing && connSt.track?.id);
+  if (!st.playing && !lastPublishedPlaying && !wasConnPlaying) return;
   if (Date.now() - lastSentOfflineAt < 1000) return;
   lastSentOfflineAt = Date.now(); lastPublishedPlaying = false; lastActivitySig = '';
   const acc = currentAccount, validTrack = st.track?.id ? st.track : null;
   const displayName = String((acc.displayName || '').trim() || acc.username).slice(0, 50);
   if (cachedIdToken) {
-    const docPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`;
-    const trackField = validTrack ? { mapValue: { fields: { id:{stringValue:validTrack.id}, title:{stringValue:validTrack.title||''}, artist:{stringValue:validTrack.artist||''}, cover:{stringValue:validTrack.cover||''} } } } : { nullValue: null };
-    try {
-      fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
-        method:'POST', keepalive:true,
-        headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${cachedIdToken}` },
-        body: JSON.stringify({ writes:[{ update:{ name:docPath, fields:{ accountId:{stringValue:acc.accountId}, username:{stringValue:acc.username}, displayName:{stringValue:displayName}, playing:{booleanValue:false}, track:trackField } }, updateTransforms:[{ fieldPath:'updatedAt', setToServerValue:'REQUEST_TIME' }] }] })
-      }).catch(() => {});
-    } catch (_) {}
+    const writes = [];
+    if (st.playing || lastPublishedPlaying || validTrack) {
+      const docPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/activity/${acc.accountId}`;
+      const trackField = validTrack ? { mapValue: { fields: { id:{stringValue:validTrack.id}, title:{stringValue:validTrack.title||''}, artist:{stringValue:validTrack.artist||''}, cover:{stringValue:validTrack.cover||''} } } } : { nullValue: null };
+      writes.push({ update:{ name:docPath, fields:{ accountId:{stringValue:acc.accountId}, username:{stringValue:acc.username}, displayName:{stringValue:displayName}, playing:{booleanValue:false}, track:trackField } }, updateTransforms:[{ fieldPath:'updatedAt', setToServerValue:'REQUEST_TIME' }] });
+    }
+    if (wasConnPlaying) {
+      const cp = buildConnectPayload({ ...connSt, playing: false });
+      const toFsTrack = tr => ({ mapValue: { fields: { id:{stringValue:tr.id}, title:{stringValue:tr.title}, artist:{stringValue:tr.artist}, cover:{stringValue:tr.cover} } } });
+      const cPath = `projects/${firebaseConfig.projectId}/databases/(default)/documents/accounts/${acc.accountId}/connect/playback`;
+      writes.push({
+        update: {
+          name: cPath,
+          fields: {
+            activeDeviceId: { stringValue: cp.activeDeviceId },
+            activeDeviceLabel: { stringValue: cp.activeDeviceLabel },
+            activeDeviceKind: { stringValue: cp.activeDeviceKind },
+            playing: { booleanValue: false },
+            track: cp.track ? toFsTrack(cp.track) : { nullValue: null },
+            queue: { arrayValue: { values: cp.queue.map(toFsTrack) } },
+            pos: { integerValue: String(cp.pos) },
+            positionSec: { doubleValue: cp.positionSec },
+            durationSec: { doubleValue: cp.durationSec },
+            volume: { integerValue: String(cp.volume) },
+            shuffle: { booleanValue: cp.shuffle },
+            repeat: { stringValue: cp.repeat }
+          }
+        },
+        updateTransforms: [{ fieldPath:'updatedAt', setToServerValue:'REQUEST_TIME' }]
+      });
+    }
+    if (writes.length) {
+      try {
+        fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:commit`, {
+          method:'POST', keepalive:true,
+          headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${cachedIdToken}` },
+          body: JSON.stringify({ writes })
+        }).catch(() => {});
+      } catch (_) {}
+    }
   }
 }
 window.addEventListener('pagehide', sendOfflineOnClose);
 window.addEventListener('beforeunload', sendOfflineOnClose);
-window.addEventListener('pageshow', (e) => { if (e.persisted || lastSentOfflineAt) publishActivity(true); });
+window.addEventListener('pageshow', (e) => { if (e.persisted || lastSentOfflineAt) { publishActivity(true); touchOwnSession(); publishConnectPlayback(true); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && currentAccount?.accountId && auth.currentUser) {
+    touchOwnSession();
+    if (lastSentOfflineAt) { lastSentOfflineAt = 0; publishActivity(true); publishConnectPlayback(true); }
+  }
+});
 
 function subscribeFriendActivity(fid) {
   if (!fid || friendActivityUnsubs.has(fid) || !auth.currentUser) return;
@@ -2835,14 +3734,28 @@ async function refreshFriends() {
   pushFriendsToUI();
 }
 
-async function attachAccountListeners(acc) {
-  if (unsubAccount) unsubAccount();
-  if (unsubRequests) unsubRequests();
-  if (unsubFriends) unsubFriends();
+function stopListeners() {
+  if (unsubAccount) { unsubAccount(); unsubAccount = null; }
+  if (unsubRequests) { unsubRequests(); unsubRequests = null; }
+  if (unsubFriends) { unsubFriends(); unsubFriends = null; }
+  if (unsubSessions) { unsubSessions(); unsubSessions = null; }
+  if (unsubConnectPlayback) { unsubConnectPlayback(); unsubConnectPlayback = null; }
+  if (unsubConnectCommand) { unsubConnectCommand(); unsubConnectCommand = null; }
+  clearInterval(sessionHeartbeatTimer); sessionHeartbeatTimer = 0;
+  clearTimeout(connectTimer); clearTimeout(connectHeartbeatTimer);
   for (const u of friendActivityUnsubs.values()) try { u(); } catch (_) {}
   friendActivityUnsubs.clear(); friendsDocMap.clear(); friendActMap.clear();
+}
+
+async function attachAccountListeners(acc) {
+  stopListeners();
 
   await ensureUidMap(acc.accountId);
+  touchOwnSession();
+  sessionHeartbeatTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') touchOwnSession();
+  }, 2 * 60 * 1000);
+
   unsubAccount = onSnapshot(doc(fsDb, 'accounts', acc.accountId), snap => {
     if (!snap.exists() || isDirtySync()) return;
     const d = snap.data();
@@ -2866,7 +3779,28 @@ async function attachAccountListeners(acc) {
     $('loginAlertCode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`;
     $('loginAlertModal').hidden = false;
   });
+  unsubSessions = onSnapshot(collection(fsDb, 'accounts', acc.accountId, 'sessions'), snap => {
+    const myUid = auth.currentUser?.uid || '';
+    const list = [];
+    snap.forEach(d => {
+      const s = d.data() || {};
+      const ms = s.lastSeen?.toMillis ? s.lastSeen.toMillis() : (typeof s.lastSeen?.seconds === 'number' ? s.lastSeen.seconds * 1000 : 0);
+      list.push({ uid: d.id, deviceLabel: s.deviceLabel || 'Gerät', lastSeenMs: ms });
+    });
+    window.__youfyAppBridge.setConnectDevices?.(list, myUid);
+  }, () => {});
+  unsubConnectPlayback = onSnapshot(doc(fsDb, 'accounts', acc.accountId, 'connect', 'playback'), snap => {
+    const myUid = auth.currentUser?.uid || '';
+    window.__youfyAppBridge.onConnectPlayback?.(snap.exists() ? snap.data() : null, myUid);
+  }, () => {});
+  unsubConnectCommand = onSnapshot(doc(fsDb, 'accounts', acc.accountId, 'connect', 'command'), snap => {
+    const myUid = auth.currentUser?.uid || '';
+    window.__youfyAppBridge.onConnectCommand?.(snap.exists() ? snap.data() : null, myUid);
+  }, () => {});
+
   publishActivity(true);
+  const connSt = window.__youfyAppBridge.getConnectState?.();
+  if (connSt?.isOwner) publishConnectPlayback(true);
 }
 $('loginAlertCloseBtn').onclick = () => { $('loginAlertModal').hidden = true; };
 $('loginAlertIgnoreBtn').onclick = () => { $('loginAlertModal').hidden = true; };
@@ -2893,8 +3827,14 @@ async function pushToCloud() {
 
 window.YoufyFB = {
   getAccount: () => currentAccount,
+  getOwnUid: () => auth.currentUser?.uid || '',
+  getDeviceLabel,
+  getDeviceKind,
   scheduleSync: () => { if (!applyingRemote && currentAccount) { setDirtySync(true); clearTimeout(syncTimer); syncTimer = setTimeout(pushToCloud, 700); } },
   publishActivity,
+  publishConnectPlayback,
+  writeConnectPlaybackNow,
+  sendConnectCommand,
   refreshFriends,
   createFriendInvite: async () => {
     if (!currentAccount?.accountId || !auth.currentUser) return toast('Bitte zuerst anmelden');
@@ -2922,6 +3862,7 @@ window.YoufyFB = {
   },
   logout: async () => {
     const acc = currentAccount;
+    stopListeners();
     saveLocalAccount(null); appEntered = false;
     if (acc && auth.currentUser) {
       try { await deleteDoc(doc(fsDb, 'accounts', acc.accountId, 'sessions', auth.currentUser.uid)); } catch (_) {}
@@ -2964,7 +3905,7 @@ $('regForm').onsubmit = async (e) => {
     const st = window.__youfyAppBridge.getState(), batch = writeBatch(fsDb);
     batch.set(doc(fsDb, 'accounts', accountId), { accountId, username, displayName, liked:st.liked, follows:st.follows, saved:st.saved, own:st.own, history:st.history, recent:st.recent, shuffle:!!st.shuffle, repeat:st.repeat||'off', settings:st.settings, createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
     batch.set(doc(fsDb, 'accounts', accountId, 'private', 'auth'), { passHash, createdAt:serverTimestamp() });
-    batch.set(doc(fsDb, 'accounts', accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'register', deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    batch.set(doc(fsDb, 'accounts', accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'register', deviceLabel:getDeviceLabel(), createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
     batch.set(doc(fsDb, 'usernames', username), { accountId, username, displayName, salt, activeDeviceCount:1, createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
     await batch.commit();
     enterApp({ accountId, username, displayName });
@@ -2982,7 +3923,7 @@ $('loginUserForm').onsubmit = async (e) => {
     pendingLogin = { ...u, reqId: 'req_' + randomHex(10) };
     if ((u.activeDeviceCount || 0) > 0) {
       const user = auth.currentUser || (await signInAnonymously(auth)).user;
-      await setDoc(doc(fsDb, 'accounts', u.accountId, 'loginRequests', pendingLogin.reqId), { requesterUid:user.uid, deviceLabel:'Youfy PC', status:'pending', code:'', codeHash:'', createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
+      await setDoc(doc(fsDb, 'accounts', u.accountId, 'loginRequests', pendingLogin.reqId), { requesterUid:user.uid, deviceLabel:getDeviceLabel(), status:'pending', code:'', codeHash:'', createdAt:serverTimestamp(), updatedAt:serverTimestamp() });
       $('switchToCodeBtn').hidden = false; showAuthView('authLoginCodeView');
     } else showAuthView('authLoginPassView');
   } catch (err) { $('loginUserErr').textContent = err?.message || 'Fehler beim Suchen.'; }
@@ -2993,7 +3934,7 @@ $('loginCodeForm').onsubmit = async (e) => {
   const code = $('loginCodeIn').value.replace(/\s+/g, '');
   try {
     const user = auth.currentUser || (await signInAnonymously(auth)).user;
-    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'code', reqId:pendingLogin.reqId, proof:code, deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'code', reqId:pendingLogin.reqId, proof:code, deviceLabel:getDeviceLabel(), createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
     const accSnap = await getDoc(doc(fsDb, 'accounts', pendingLogin.accountId));
     window.__youfyAppBridge.applyRemoteState(accSnap.data());
     enterApp({ accountId: pendingLogin.accountId, username: pendingLogin.username, displayName: accSnap.data().displayName });
@@ -3005,7 +3946,7 @@ $('loginPassForm').onsubmit = async (e) => {
   try {
     const user = auth.currentUser || (await signInAnonymously(auth)).user;
     const derived = await pbkdf2Hex($('loginPassIn').value, pendingLogin.salt);
-    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'password', proof:derived, deviceLabel:'Youfy PC', createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
+    await setDoc(doc(fsDb, 'accounts', pendingLogin.accountId, 'sessions', user.uid), { uid:user.uid, authMethod:'password', proof:derived, deviceLabel:getDeviceLabel(), createdAt:serverTimestamp(), lastSeen:serverTimestamp() });
     const accSnap = await getDoc(doc(fsDb, 'accounts', pendingLogin.accountId));
     window.__youfyAppBridge.applyRemoteState(accSnap.data());
     enterApp({ accountId: pendingLogin.accountId, username: pendingLogin.username, displayName: accSnap.data().displayName });
