@@ -353,6 +353,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .nowInfoCard .spInfoSub{font-size:12.5px;margin-top:3px}
 .nowInfoCard .spInfoDesc{font-size:13px;margin-top:9px}
 .spSheetHead{display:flex;align-items:center;gap:12px;padding:12px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.spSheetHead .meta span{white-space:normal;line-height:1.3}
 .spSheetHead img{width:48px;height:48px;border-radius:6px;flex:none}
 
 .actions{display:flex;gap:8px;margin:6px 0 16px;flex-wrap:wrap}
@@ -377,9 +378,12 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 @keyframes mqLoop{0%,14%{transform:translateX(0)}100%{transform:translateX(var(--mq-x,0px))}}
 
 #mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 16px));bottom:calc(var(--sab) + var(--netH,0px) + 64px);height:58px;border-radius:8px;
-  display:none;align-items:center;gap:10px;padding:0 8px 0 8px;background:var(--mini-c,#28232c);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;cursor:pointer}
-#mini::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(12,12,16,.24),rgba(12,12,16,.4));pointer-events:none}
+  display:none;align-items:center;gap:10px;padding:0 8px 0 8px;background:var(--mini-c,#28232c);box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:visible;cursor:pointer}
+#mini::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(to right,rgba(12,12,16,.24),rgba(12,12,16,.4));pointer-events:none}
 #mini>*{position:relative;z-index:1}
+#mini>.miniSnow{position:absolute;top:-5px;left:4px;right:4px;height:15px;pointer-events:none;z-index:3;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
+#mini>.miniSnow.on{opacity:1;visibility:visible}
+#mini>.miniSnow svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
 #mini.on{display:flex;animation:miniIn .32s var(--ease)}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,16px)}}
 #mini img{width:42px;height:42px;border-radius:5px;flex:none}
@@ -865,6 +869,22 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 <div id="fade"></div>
 
 <div id="mini" role="button" tabindex="0" aria-label="Player öffnen" data-act="openNow">
+  <div class="miniSnow" id="miniSnow" aria-hidden="true">
+    <svg viewBox="0 0 500 18" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="youfyMiniSnowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="68%" stop-color="#eef5ff"/>
+          <stop offset="100%" stop-color="#d7e7ff" stop-opacity=".86"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,7 C10,1 26,0 44,3 C62,6 76,2 96,2 C118,2 134,5 154,3 C176,1 196,1 218,4 C240,6 258,2 282,2 C306,2 326,5 348,3 C372,1 392,1 414,4 C434,6 452,1 474,2 C486,2 494,4 500,7 C496,10 486,12 472,10 C456,8 442,13 426,11 C408,9 396,14 378,10 C360,7 346,12 328,10 C310,8 294,13 276,9 C258,6 244,12 224,10 C206,8 190,13 172,10 C152,7 136,12 118,10 C100,8 84,13 64,10 C46,7 30,12 16,10 C7,9 2,9 0,7 Z" fill="url(#youfyMiniSnowGrad)" stroke="none"/>
+      <circle cx="58" cy="13.2" r="1.4" fill="#ffffff" fill-opacity=".88" stroke="none"/>
+      <circle cx="182" cy="13.6" r="1.2" fill="#ffffff" fill-opacity=".82" stroke="none"/>
+      <circle cx="338" cy="13.4" r="1.5" fill="#ffffff" fill-opacity=".88" stroke="none"/>
+      <circle cx="446" cy="13.1" r="1.3" fill="#ffffff" fill-opacity=".84" stroke="none"/>
+    </svg>
+  </div>
   <img id="miniCover" alt="" referrerpolicy="no-referrer">
   <div class="miniSwipeClip">
     <div class="meta" id="miniMeta">
@@ -3866,6 +3886,23 @@ function activityUpdatedMs(act) {
   if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000;
   return 0;
 }
+function formatTimeAgo(ms) {
+  if (!ms || !Number.isFinite(ms)) return '';
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'gerade eben';
+  if (mins < 60) return `vor ${mins} Min.`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `vor ${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'vor 1 Tag';
+  if (days < 30) return `vor ${days} Tagen`;
+  const months = Math.floor(days / 30);
+  if (months === 1) return 'vor 1 Monat';
+  if (months < 12) return `vor ${months} Monaten`;
+  const years = Math.floor(days / 365);
+  return years <= 1 ? 'vor 1 Jahr' : `vor ${years} Jahren`;
+}
 function isActivityPlaying(act) {
   if (!act?.playing || !act?.track) return false;
   const ms = activityUpdatedMs(act);
@@ -3875,11 +3912,9 @@ function isActivityPlaying(act) {
   return false;
 }
 setInterval(() => {
-  if (document.body.classList.contains('drawer-open')) {
-    renderDrawerFriends();
-    if (openFriendId && openFriendId !== SELF_FRIEND_ID && $('sheet').classList.contains('on')) {
-      openFriendSheet(openFriendId, true);
-    }
+  if (document.body.classList.contains('drawer-open')) renderDrawerFriends();
+  if (openFriendId && openFriendId !== SELF_FRIEND_ID && $('sheet').classList.contains('on')) {
+    openFriendSheet(openFriendId, true);
   }
 }, 15000);
 function getSelfFriendEntry() {
@@ -3916,7 +3951,9 @@ function renderDrawerFriends() {
     const initial = (rawName.trim()[0] || '?').toUpperCase();
     const t = act?.track;
     const isPlaying = f.isSelf ? !!(act?.playing && t) : isActivityPlaying(act);
-    const sub = f.isSelf && f.privateSession ? 'Private Session' : (t ? t.title : 'Gerade ruhig');
+    const lastMs = !f.isSelf && !isPlaying ? (activityUpdatedMs(act) || act?._observedAt || 0) : 0;
+    const ago = lastMs ? formatTimeAgo(lastMs) : '';
+    const sub = f.isSelf && f.privateSession ? 'Private Session' : (t ? t.title : (ago || 'Gerade ruhig'));
     return `<button class="drawerFriend${isPlaying ? ' live' : ''}" data-act="openFriend" data-fid="${esc(f.accountId)}" aria-label="${esc(f.isSelf ? `${rawName} (Du)` : rawName)}">
       <div class="drawerFriendAv${isPlaying ? ' playing' : ''}" style="background:${friendColor(rawName)}">
         <span>${esc(initial)}</span>
@@ -3943,9 +3980,11 @@ function openFriendSheet(fid, refreshOnly = false) {
   const initial = (name.trim()[0] || '?').toUpperCase();
   const t = act?.track || null;
   const isPlaying = isSelf ? !!(act?.playing && t) : isActivityPlaying(act);
+  const lastMs = !isSelf && !isPlaying ? (activityUpdatedMs(act) || act?._observedAt || 0) : 0;
+  const ago = lastMs ? formatTimeAgo(lastMs) : '';
   const statusText = isSelf
     ? (f.privateSession ? 'Private Session' : isPlaying ? 'Hört gerade' : t ? 'Pausiert' : 'Gerade nichts aktiv')
-    : (isPlaying ? 'Hört gerade' : t ? 'Zuletzt gehört' : 'Gerade nichts aktiv');
+    : (isPlaying ? 'Hört gerade' : t ? (ago ? `Zuletzt gehört · ${ago}` : 'Zuletzt gehört') : (ago ? `Zuletzt aktiv · ${ago}` : 'Gerade ruhig'));
   if (t) reg(t);
   const liked = t ? db.liked.some(x => x.id === t.id) : false;
   const subMeta = [username ? `@${username}` : '', statusText].filter(Boolean).join(' · ');
@@ -3964,7 +4003,7 @@ function openFriendSheet(fid, refreshOnly = false) {
     ${item('pickFriendTrack', 'plus', 'Zu Playlist hinzufügen', `data-fid="${esc(fid)}"`)}`
     : `<p class="hint" style="padding:10px 6px 14px">${isSelf
       ? (f.privateSession ? 'Private Session ist aktiv – deine Höraktivität wird nicht geteilt.' : 'Du hörst gerade keinen Song.')
-      : `${esc(name)} hört gerade keinen Song.`}</p>`)
+      : (ago ? `${esc(name)} hört gerade keinen Song · zuletzt ${esc(ago)}.` : `${esc(name)} hört gerade keinen Song.`)}</p>`)
     + (isSelf
       ? item('togglePrivateSelf', 'eyeOff', f.privateSession ? 'Private Session deaktivieren' : 'Private Session aktivieren')
         + item('inviteFriendFromSheet', 'userPlus', 'Freunde einladen')
@@ -5375,10 +5414,12 @@ window.__youfyAppBridge = {
     }
   },
   getActivityState: () => {
-    const t = cur();
-    if (!t || db.settings.privateSession) return { playing: false, track: null };
+    if (db.settings.privateSession) return { playing: false, track: null, privateSession: true };
+    const t = cur() || db.recent[0] || null;
+    if (!t) return { playing: false, track: null, privateSession: false };
     return {
-      playing: Boolean(wantPlay && !userPaused),
+      playing: Boolean(cur() && wantPlay && !userPaused),
+      privateSession: false,
       track: {
         id: String(t.id || '').slice(0, 64),
         title: String(t.title || '').slice(0, 160),
@@ -5504,8 +5545,30 @@ function setupAppOnlyGate() {
     }
   }
 }
+function initMiniSnow() {
+  const snowEl = $('miniSnow');
+  if (!snowEl) return;
+  let timer = 0;
+  const isSeason = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 23 && d.getDate() <= 28;
+  const nextBoundaryMs = (now = new Date()) => {
+    const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+    if (isSeason(now)) return new Date(y, 11, 29, 0, 0, 0, 50).getTime() - now.getTime();
+    const targetYear = (m === 11 && day > 28) ? y + 1 : y;
+    return new Date(targetYear, 11, 23, 0, 0, 0, 50).getTime() - now.getTime();
+  };
+  const sync = () => {
+    clearTimeout(timer);
+    const active = isSeason();
+    snowEl.classList.toggle('on', active);
+    const wait = Math.min(Math.max(250, nextBoundaryMs()), 3600 * 1000);
+    timer = setTimeout(sync, wait);
+  };
+  sync();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  addEventListener('focus', sync);
+}
 window.__youfyStartClassic = () => {
-  modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback();
+  modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback(); initMiniSnow();
   window.YoufyNet?.startMonitor?.(st => {
     const off = st.status === 'offline';
     const slow = st.status === 'slow';
@@ -5871,7 +5934,23 @@ function publishActivity(force = false) {
       return;
     }
     try {
-      await setDoc(doc(fsDb, 'activity', acc.accountId), {
+      const actRef = doc(fsDb, 'activity', acc.accountId);
+      if (!isPlaying && !lastPublishedPlaying && !st.privateSession) {
+        const curSnap = await getDoc(actRef);
+        if (curSnap.exists()) {
+          const prevData = curSnap.data() || {};
+          if (prevData.playing) {
+            await updateDoc(actRef, { playing: false });
+          } else if (!prevData.track && validTrack) {
+            await updateDoc(actRef, { track: validTrack });
+          }
+          lastActivitySig = sig;
+          lastPublishedPlaying = false;
+          scheduleActivityHeartbeat(false);
+          return;
+        }
+      }
+      await setDoc(actRef, {
         accountId: acc.accountId,
         username: acc.username,
         displayName,

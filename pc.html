@@ -264,7 +264,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcQRow.playing b{color:var(--acc)}
 
 /* Bottom Player Bar */
-.pcPlayer{height:84px;flex:none;background:#000;display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.4fr) minmax(220px,1fr);align-items:center;padding:0 14px;gap:14px}
+.pcPlayer{position:relative;height:84px;flex:none;background:#000;display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.4fr) minmax(220px,1fr);align-items:center;padding:0 14px;gap:14px}
+.pcMiniSnow{position:absolute;top:-5px;left:0;right:0;height:14px;pointer-events:none;z-index:4;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
+.pcMiniSnow.on{opacity:1;visibility:visible}
+.pcMiniSnow svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .pcPlayL{display:flex;align-items:center;gap:12px;min-width:0}
 .pcPlayL img{width:54px;height:54px;border-radius:6px;flex:none;cursor:pointer}
 .pcPlayLMeta{min-width:0;flex:1}
@@ -450,6 +453,18 @@ img{display:block;object-fit:cover;background:#1e1e24}
   </div>
 
   <footer class="pcPlayer" aria-label="Wiedergabeleiste">
+    <div class="pcMiniSnow" id="pcMiniSnow" aria-hidden="true">
+      <svg viewBox="0 0 1200 18" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="youfyPcSnowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="68%" stop-color="#eef5ff"/>
+            <stop offset="100%" stop-color="#d7e7ff" stop-opacity=".86"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,7 C32,1 68,0 112,3 C156,6 196,2 248,2 C300,2 342,5 392,3 C446,1 498,1 552,4 C606,6 654,2 710,2 C768,2 818,5 872,3 C926,1 978,1 1034,4 C1086,6 1134,1 1172,2 C1186,2 1194,4 1200,7 C1190,10 1168,12 1136,10 C1102,8 1072,13 1034,11 C996,9 964,14 922,10 C882,7 848,12 806,10 C764,8 726,13 682,9 C638,6 602,12 558,10 C514,8 474,13 430,10 C384,7 346,12 302,10 C258,8 218,13 172,10 C128,7 86,12 46,10 C22,9 8,9 0,7 Z" fill="url(#youfyPcSnowGrad)" stroke="none"/>
+      </svg>
+    </div>
     <div class="pcPlayL">
       <img id="pcMiniCover" src="icon.svg" alt="" data-act="openNowTab">
       <div class="pcPlayLMeta">
@@ -2169,6 +2184,23 @@ const FRIEND_COLORS = ['#1ed760', '#6e6bf5', '#e8590c', '#d6336c', '#0c8599', '#
 const FRIEND_STALE_MS = 3 * 60 * 1000;
 function friendColor(str) { let h = 0; for (const ch of String(str || 'F')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return FRIEND_COLORS[h % FRIEND_COLORS.length]; }
 function actUpdatedMs(act) { if (!act?.updatedAt) return 0; if (typeof act.updatedAt.toMillis === 'function') return act.updatedAt.toMillis(); if (typeof act.updatedAt.seconds === 'number') return act.updatedAt.seconds * 1000; return 0; }
+function formatTimeAgo(ms) {
+  if (!ms || !Number.isFinite(ms)) return '';
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'gerade eben';
+  if (mins < 60) return `vor ${mins} Min.`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `vor ${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'vor 1 Tag';
+  if (days < 30) return `vor ${days} Tagen`;
+  const months = Math.floor(days / 30);
+  if (months === 1) return 'vor 1 Monat';
+  if (months < 12) return `vor ${months} Monaten`;
+  const years = Math.floor(days / 365);
+  return years <= 1 ? 'vor 1 Jahr' : `vor ${years} Jahren`;
+}
 function isActPlaying(act) {
   if (!act?.playing || !act?.track) return false;
   const ms = actUpdatedMs(act);
@@ -2236,7 +2268,9 @@ function renderRightPanel() {
         const label = f.isSelf ? `${rawName} (Du)` : rawName;
         const t = act?.track;
         const isLive = f.isSelf ? !!(act?.playing && t) : isActPlaying(act);
-        const sub = f.isSelf && f.privateSession ? 'Private Session' : t ? `${t.title} · ${t.artist}` : 'Gerade ruhig';
+        const lastMs = !f.isSelf && !isLive ? (actUpdatedMs(act) || act?._observedAt || 0) : 0;
+        const ago = lastMs ? formatTimeAgo(lastMs) : '';
+        const sub = f.isSelf && f.privateSession ? 'Private Session' : isLive ? `${t.title} · ${t.artist}` : t ? `${t.title}${ago ? ` · ${ago}` : ''}` : (ago ? `Zuletzt aktiv · ${ago}` : 'Gerade ruhig');
         if (t) reg(t);
         return `<div class="pcFriendRow${isLive ? ' live' : ''}" role="button" tabindex="0" data-act="playFriend" data-fid="${esc(f.accountId)}">
           <div class="pcFriendAv${isLive ? ' playing' : ''}" style="background:${friendColor(rawName)}">
@@ -2556,10 +2590,12 @@ window.__youfyAppBridge = {
   },
   setFriends: list => { friendsList = Array.isArray(list) ? list : []; renderFriendsUI(); },
   getActivityState: () => {
-    const t = cur();
-    if (!t || db.settings.privateSession) return { playing: false, track: null };
+    if (db.settings.privateSession) return { playing: false, track: null, privateSession: true };
+    const t = cur() || db.recent[0] || null;
+    if (!t) return { playing: false, track: null, privateSession: false };
     return {
-      playing: Boolean(wantPlay && !userPaused),
+      playing: Boolean(cur() && wantPlay && !userPaused),
+      privateSession: false,
       track: {
         id: String(t.id || '').slice(0, 64),
         title: String(t.title || '').slice(0, 160),
@@ -2577,7 +2613,27 @@ window.__youfyAppBridge = {
   onSignedIn: () => { paintModes(); renderLibrary(); renderRightPanel(); handleDeepLink(); }
 };
 
-paintModes(); setPlaying(); restorePlayback(); pushNav({ view:'home' });
+function initPcMiniSnow() {
+  const snowEl = $('pcMiniSnow');
+  if (!snowEl) return;
+  let timer = 0;
+  const isSeason = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 23 && d.getDate() <= 28;
+  const nextBoundaryMs = (now = new Date()) => {
+    const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+    if (isSeason(now)) return new Date(y, 11, 29, 0, 0, 0, 50).getTime() - now.getTime();
+    const targetYear = (m === 11 && day > 28) ? y + 1 : y;
+    return new Date(targetYear, 11, 23, 0, 0, 0, 50).getTime() - now.getTime();
+  };
+  const sync = () => {
+    clearTimeout(timer);
+    snowEl.classList.toggle('on', isSeason());
+    timer = setTimeout(sync, Math.min(Math.max(250, nextBoundaryMs()), 3600 * 1000));
+  };
+  sync();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  addEventListener('focus', sync);
+}
+paintModes(); setPlaying(); restorePlayback(); pushNav({ view:'home' }); initPcMiniSnow();
 window.YoufyNet?.startMonitor?.(st => {
   const off = st.status === 'offline';
   const slow = st.status === 'slow';
@@ -2709,7 +2765,23 @@ function publishActivity(force = false) {
       scheduleHeartbeat(isPlaying); return;
     }
     try {
-      await setDoc(doc(fsDb, 'activity', acc.accountId), {
+      const actRef = doc(fsDb, 'activity', acc.accountId);
+      if (!isPlaying && !lastPublishedPlaying && !st.privateSession) {
+        const curSnap = await getDoc(actRef);
+        if (curSnap.exists()) {
+          const prevData = curSnap.data() || {};
+          if (prevData.playing) {
+            await updateDoc(actRef, { playing: false });
+          } else if (!prevData.track && validTrack) {
+            await updateDoc(actRef, { track: validTrack });
+          }
+          lastActivitySig = sig;
+          lastPublishedPlaying = false;
+          scheduleHeartbeat(false);
+          return;
+        }
+      }
+      await setDoc(actRef, {
         accountId: acc.accountId, username: acc.username, displayName, playing: isPlaying, track: validTrack, updatedAt: serverTimestamp()
       });
       lastActivitySig = sig; lastActivityAt = Date.now(); lastPublishedPlaying = isPlaying;
