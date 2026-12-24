@@ -862,6 +862,9 @@ app.get('/api/health', (_req: Request, res: Response) => {
 const PUBLIC_FILES: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/mobile.css': 'mobile.css',
+  '/mobile.js': 'mobile.js',
+  '/mobile-firebase.js': 'mobile-firebase.js',
   '/pc': 'pc.html',
   '/pc.html': 'pc.html',
   '/youfy-cache.js': 'youfy-cache.js',
