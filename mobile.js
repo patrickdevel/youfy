@@ -3058,6 +3058,14 @@ function renderConnectSheetContent(refreshOnly = false) {
 
   const html = `
     <div class="spConnHead">Connect</div>
+    <button type="button" class="spConnAddCard" data-act="openConnectAdd">
+      <span class="spConnAddCardIc">${ic('plus')}</span>
+      <div class="meta">
+        <b>Gerät hinzufügen</b>
+        <span>Weiteres Android-Gerät oder PC verbinden</span>
+      </div>
+      <span class="spConnAddCardChev">${ic('chev')}</span>
+    </button>
     <div class="spConnHero">
       <div class="spConnHeroTop">
         <div class="spConnHeroMeta">
@@ -3121,6 +3129,33 @@ function renderConnectSheetContent(refreshOnly = false) {
       }
     };
   }
+}
+
+function renderConnectAddSheet() {
+  openSheet(`
+    <div class="spConnAddTop">
+      <button type="button" class="spConnAddBack" data-act="openConnect" aria-label="Zurück zu Connect">${ic('back')}</button>
+      <div class="spConnAddTitle">Gerät hinzufügen</div>
+    </div>
+    <p class="spConnAddIntro">Verbinde ein weiteres Gerät mit deinem Youfy-Konto, um Musik auf jedem Gerät zu sehen und direkt zu steuern.</p>
+    <div class="spConnAddSteps">
+      <div class="spConnAddStep">
+        <span class="spConnAddStepIc">${ic('smartphone')}</span>
+        <div class="spConnAddStepBody">
+          <div class="spConnAddStepTitle">Anderes Smartphone (Android)</div>
+          <div class="spConnAddStepText">Installiere die Youfy-App auf deinem anderen Android-Gerät und melde dich dort mit demselben Konto an.</div>
+        </div>
+      </div>
+      <div class="spConnAddStep">
+        <span class="spConnAddStepIc">${ic('laptop')}</span>
+        <div class="spConnAddStepBody">
+          <div class="spConnAddStepTitle">PC oder Laptop</div>
+          <div class="spConnAddStepText">Rufe am PC im Browser die Website <span class="spConnAddUrl">https://youfymusic.vercel.app</span> auf und melde dich dort ebenfalls mit demselben Konto an.</div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn primary spConnAddDone" data-act="openConnect">Zurück zu Connect</button>
+  `);
 }
 
 function showTrack() {
@@ -3600,6 +3635,7 @@ const A = {
   more: e => trackMenu(items.get(e.dataset.id), e.dataset.list, +e.dataset.i),
   moreNow: () => uiCur() && trackMenu(reg(uiCur()) && uiCur(), '', uiPos(), { fromPlayer: true }),
   openConnect: () => renderConnectSheetContent(false),
+  openConnectAdd: () => renderConnectAddSheet(),
   connectSelfDevice: () => transferConnectToDevice(connectMyUid || window.YoufyFB?.getOwnUid?.() || ''),
   connectSelectDevice: e => transferConnectToDevice(e.dataset.uid),
   openSleepTimer: () => {
