@@ -29,16 +29,18 @@
   </div></section>
 
   <section class="view" id="v-search"><div class="wrap">
-    <div class="spLibHead spSearchHead">
-      <div class="spLibL"><button class="spAvatar" data-act="goLib" aria-label="Bibliothek"><img src="icon.svg" alt="Youfy"></button><h1>Suche</h1></div>
-    </div>
-    <div class="spSearchSticky">
-      <button type="button" class="spSearchBack" data-act="exitSearch" id="qBack" aria-label="Zurück"></button>
-      <form class="spSearchBox" id="searchForm" role="search">
-        <span class="spSearchIc" id="qIc"></span>
-        <input id="q" type="search" placeholder="Was möchtest du hören?" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
-        <button type="button" class="iconBtn" id="qClear" aria-label="Eingabe löschen" hidden></button>
-      </form>
+    <div class="spSearchHeader">
+      <div class="spLibHead spSearchHead">
+        <div class="spLibL"><button class="spAvatar" data-act="goLib" aria-label="Bibliothek"><img src="icon.svg" alt="Youfy"></button><h1>Suche</h1></div>
+      </div>
+      <div class="spSearchSticky">
+        <button type="button" class="spSearchBack" data-act="exitSearch" id="qBack" aria-label="Zurück"></button>
+        <form class="spSearchBox" id="searchForm" role="search">
+          <span class="spSearchIc" id="qIc"></span>
+          <input id="q" type="search" placeholder="Was möchtest du hören?" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
+          <button type="button" class="iconBtn" id="qClear" aria-label="Eingabe löschen" hidden></button>
+        </form>
+      </div>
     </div>
     <div id="searchBody"></div>
   </div></section>
@@ -109,6 +111,7 @@
 </div>
 
 <nav id="tabs" aria-label="Hauptnavigation">
+  <div class="navIndicator" id="navIndicator" aria-hidden="true"><span></span></div>
   <button class="tab on" data-tab="home" aria-label="Start"><span data-icon="home"></span></button>
   <button class="tab" data-tab="search" aria-label="Suchen"><span data-icon="search"></span></button>
   <button class="tab" data-tab="library" aria-label="Bibliothek"><span data-icon="library"></span></button>

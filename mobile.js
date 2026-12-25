@@ -663,6 +663,7 @@ function searchIdle() {
 function enterSearch(focusInput = true) {
   $('v-search').classList.add('searching');
   if (!$('q').value.trim()) renderSearchRecent();
+  syncTopHeadScroll();
   if (focusInput) setTimeout(() => $('q').focus(), 40);
 }
 
@@ -672,7 +673,9 @@ function exitSearch() {
   $('qClear').hidden = true;
   $('q').blur();
   $('v-search').classList.remove('searching');
+  $('v-search').scrollTop = 0;
   searchIdle();
+  syncTopHeadScroll();
 }
 
 async function doSearch(q, remember) {
@@ -1145,6 +1148,7 @@ function closeSheet() {
   $('sheet').classList.remove('on', 'spCreateSheet');
   $('scrim').classList.remove('on');
   document.body.classList.remove('create-open');
+  if (typeof syncNavIndicator === 'function') syncNavIndicator();
 }
 const item = (act, icon, label, data = '', cls = '') => `<button class="item ${cls}" data-act="${act}" ${data}>${ic(icon)}<span>${esc(label)}</span></button>`;
 
@@ -6220,16 +6224,165 @@ let miniSwipeBlockUntil = 0;
 /* ---------- Spotify Navbar ---------- */
 const TABS = ['home', 'search', 'library', 'queue'];
 let tab = 'home';
+const tabsEl = $('tabs');
+const navIndicatorEl = $('navIndicator');
+const navSlotBtns = [...document.querySelectorAll('#tabs .tab')];
 const tabBtns = [...document.querySelectorAll('.tab[data-tab]')];
-const mark = name => tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+function syncNavIndicator(targetBtn, instant = false) {
+  if (!tabsEl || !navIndicatorEl) return;
+  const b = targetBtn || document.querySelector(`.tab[data-tab="${tab}"]`) || navSlotBtns[0];
+  if (!b || !b.offsetWidth) return;
+  if (instant) navIndicatorEl.style.transition = 'none';
+  tabsEl.style.setProperty('--ind-x', `${b.offsetLeft}px`);
+  tabsEl.style.setProperty('--ind-w', `${b.offsetWidth}px`);
+  if (instant) {
+    void navIndicatorEl.offsetWidth;
+    navIndicatorEl.style.transition = '';
+  }
+}
+const mark = name => {
+  tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  syncNavIndicator();
+};
+window.addEventListener('resize', () => syncNavIndicator(null, true));
+window.addEventListener('load', () => syncNavIndicator(null, true));
+requestAnimationFrame(() => syncNavIndicator(null, true));
+
+(() => {
+  if (!tabsEl || !navSlotBtns.length) return;
+  let pressed = false, dragging = false, startX = 0, startY = 0;
+  let baseLeft = 0, indW = 0, minX = 0, maxX = 0, grabOffset = 0, inActive = false;
+  let hoveredBtn = null, holdTimer = 0, suppressClickUntil = 0;
+
+  const setHovered = btn => {
+    if (hoveredBtn === btn) return;
+    hoveredBtn = btn;
+    navSlotBtns.forEach(b => b.classList.toggle('ind-hover', b === btn));
+  };
+
+  const applyPos = clientX => {
+    const r = tabsEl.getBoundingClientRect();
+    let x = (clientX - r.left) - grabOffset;
+    if (x < minX) x = minX + (x - minX) * 0.25;
+    else if (x > maxX) x = maxX + (x - maxX) * 0.25;
+    tabsEl.style.setProperty('--ind-x', `${x.toFixed(1)}px`);
+    tabsEl.style.setProperty('--ind-w', `${indW}px`);
+    const center = x + indW / 2;
+    let best = navSlotBtns[0], bestDist = Infinity;
+    for (const b of navSlotBtns) {
+      const d = Math.abs((b.offsetLeft + b.offsetWidth / 2) - center);
+      if (d < bestDist) { bestDist = d; best = b; }
+    }
+    setHovered(best);
+  };
+
+  const activateDrag = clientX => {
+    if (dragging) return;
+    dragging = true;
+    clearTimeout(holdTimer);
+    holdTimer = 0;
+    const r = tabsEl.getBoundingClientRect();
+    grabOffset = inActive ? Math.max(8, Math.min(indW - 8, startX - (r.left + baseLeft))) : indW / 2;
+    tabsEl.classList.add('dragging');
+    applyPos(clientX);
+  };
+
+  const onStart = (x, y) => {
+    if (document.body.classList.contains('create-open')) return;
+    const curBtn = document.querySelector(`.tab[data-tab="${tab}"]`) || navSlotBtns[0];
+    if (!curBtn || !curBtn.offsetWidth) return;
+    const r = tabsEl.getBoundingClientRect();
+    baseLeft = curBtn.offsetLeft;
+    indW = curBtn.offsetWidth;
+    minX = navSlotBtns[0].offsetLeft;
+    maxX = navSlotBtns[navSlotBtns.length - 1].offsetLeft;
+    startX = x;
+    startY = y;
+    inActive = x >= r.left + baseLeft - 8 && x <= r.left + baseLeft + indW + 8;
+    pressed = true;
+    dragging = false;
+    setHovered(null);
+    clearTimeout(holdTimer);
+    if (inActive) {
+      holdTimer = setTimeout(() => { if (pressed) activateDrag(startX); }, 110);
+    }
+  };
+
+  const onMove = (x, y, prevent) => {
+    if (!pressed) return;
+    const dx = x - startX, dy = y - startY;
+    if (!dragging) {
+      if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx) * 1.4) { onEnd(true); return; }
+      if (Math.abs(dx) >= 5 && Math.abs(dx) >= Math.abs(dy) * 0.75) {
+        activateDrag(x);
+      } else {
+        return;
+      }
+    }
+    prevent?.();
+    applyPos(x);
+  };
+
+  const onEnd = cancel => {
+    clearTimeout(holdTimer);
+    holdTimer = 0;
+    if (!pressed) return;
+    pressed = false;
+    const target = hoveredBtn;
+    const wasDragging = dragging;
+    dragging = false;
+    tabsEl.classList.remove('dragging');
+    setHovered(null);
+    if (!wasDragging) return;
+    suppressClickUntil = Date.now() + 360;
+    if (!cancel && target) {
+      if (target.dataset.tab) {
+        const nextTab = target.dataset.tab;
+        if ($('sheet').classList.contains('on')) closeAllOverlays(() => setTab(nextTab));
+        else if (nextTab !== tab) setTab(nextTab);
+        else syncNavIndicator();
+      } else if (target.id === 'createTabBtn') {
+        syncNavIndicator(target);
+        A.createMenu();
+      } else {
+        syncNavIndicator();
+      }
+    } else {
+      syncNavIndicator();
+    }
+  };
+
+  tabsEl.addEventListener('click', e => {
+    if (Date.now() < suppressClickUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  tabsEl.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  tabsEl.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault()); }, { passive: false });
+  tabsEl.addEventListener('touchend', () => onEnd(false), { passive: true });
+  tabsEl.addEventListener('touchcancel', () => onEnd(true), { passive: true });
+  tabsEl.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => { if (pressed) onMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (pressed) onEnd(false); });
+})();
+
 function syncTopHeadScroll() {
   const vh = $('v-home');
   if (vh) vh.querySelector('.spHomeBar')?.classList.toggle('scrolled', vh.scrollTop > 10);
   const vl = $('v-library');
   if (vl) vl.querySelector('.spLibSticky')?.classList.toggle('scrolled', vl.scrollTop > 10);
+  const vs = $('v-search');
+  if (vs) {
+    const st = vs.scrollTop;
+    const was = vs.classList.contains('scrolled');
+    const canCollapse = vs.classList.contains('searching') || (vs.scrollHeight - vs.clientHeight > 64);
+    vs.classList.toggle('scrolled', was ? st > 3 : (canCollapse && st > 14));
+  }
 }
 $('v-home')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
 $('v-library')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
+$('v-search')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
 
 function setTab(name) {
   const same = tab === name;
@@ -6243,6 +6396,7 @@ function setTab(name) {
     if (name === 'queue') renderQueue();
     if (name === 'search' && !$('q').value.trim()) searchIdle();
     syncTopHeadScroll();
+    syncNavIndicator();
   };
   if (hadDetail || hadSettings) {
     const extra = (hadDetail ? detailStack.length + 1 : 0) + (hadSettings ? 1 : 0);
