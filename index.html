@@ -22,6 +22,7 @@
   <section class="view on" id="v-home"><div class="wrap">
     <div class="spHomeBar">
       <button class="spMenuBtn" data-act="openDrawer" aria-label="Menü öffnen" data-icon="menu"></button>
+      <span class="spAvatar spHeadLogo"><img src="icon.svg" alt="Youfy"></span>
       <h1 class="spHomeTitle">Startseite</h1>
     </div>
     <div id="homeBody"></div>
@@ -43,14 +44,16 @@
   </div></section>
 
   <section class="view" id="v-library"><div class="wrap">
-    <div class="spLibHead">
-      <div class="spLibL"><span class="spAvatar"><img src="icon.svg" alt="Youfy"></span><h1>Bibliothek</h1></div>
-      <div class="spLibR">
-        <button class="iconBtn" data-act="goSearch" id="libSearchBtn" aria-label="Suchen"></button>
-        <button class="iconBtn" data-act="newList" id="newBtn" aria-label="Neue Playlist"></button>
+    <div class="spLibSticky">
+      <div class="spLibHead">
+        <div class="spLibL"><span class="spAvatar spHeadLogo"><img src="icon.svg" alt="Youfy"></span><h1>Bibliothek</h1></div>
+        <div class="spLibR">
+          <button class="iconBtn" data-act="goSearch" id="libSearchBtn" aria-label="Suchen"></button>
+          <button class="iconBtn" data-act="newList" id="newBtn" aria-label="Neue Playlist"></button>
+        </div>
       </div>
+      <div class="scroller spChips" id="libChips"></div>
     </div>
-    <div class="scroller spChips" id="libChips" style="margin:0 -18px;padding:2px 18px"></div>
     <div id="libBody"></div>
   </div></section>
 

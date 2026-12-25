@@ -136,7 +136,16 @@ async function api(params) {
 }
 
 /* ---------- Bausteine ---------- */
-const img = (src, extra = '') => `<img ${extra} src="${esc(src || 'icon.svg')}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+const BLANK_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+const img = (src, extra = '') => `<img ${extra} src="${esc(src || BLANK_COVER)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+window.addEventListener('error', e => {
+  const el = e.target;
+  if (!el || el.tagName !== 'IMG' || el.onerror || el.dataset.covFallback) return;
+  const s = el.getAttribute('src') || '';
+  if (!s || s === 'icon.svg' || s.startsWith('data:')) return;
+  el.dataset.covFallback = '1';
+  el.src = BLANK_COVER;
+}, true);
 function trackRow(t, listName, i) {
   reg(t);
   const liked = db.liked.some(x => x.id === t.id);
@@ -2345,20 +2354,24 @@ function hqCover(url, size = 1200, square = true) {
 }
 function setImgHQ(el, url, size = 1200, square = true) {
   if (!el) return;
-  const orig = url || 'icon.svg';
+  const orig = url || BLANK_COVER;
   const covKey = `${orig}|${size}|${square ? 1 : 0}`;
   if (el.dataset.covKey === covKey && el.getAttribute('src')) return;
   el.dataset.covKey = covKey;
+  if (!url) { el.onerror = null; el.src = BLANK_COVER; return; }
   const yt = String(orig).match(/i\.ytimg\.com\/vi\/([^/?#]+)\//i);
   if (yt && size >= 512) {
     const vid = yt[1];
     const tries = [`https://i.ytimg.com/vi/${vid}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${vid}/sddefault.jpg`, orig];
     let step = 0;
-    el.onerror = () => { step++; if (step < tries.length) el.src = tries[step]; else el.onerror = null; };
+    el.onerror = () => { step++; if (step < tries.length) el.src = tries[step]; else { el.onerror = null; el.src = BLANK_COVER; } };
     el.src = tries[0];
     return;
   }
-  el.onerror = () => { if (el.src !== orig) el.src = orig; el.onerror = null; };
+  el.onerror = () => {
+    if (el.src !== orig) el.src = orig;
+    else { el.onerror = null; el.src = BLANK_COVER; }
+  };
   el.src = hqCover(orig, size, square);
 }
 function splitArtists(str) {
@@ -6209,6 +6222,15 @@ const TABS = ['home', 'search', 'library', 'queue'];
 let tab = 'home';
 const tabBtns = [...document.querySelectorAll('.tab[data-tab]')];
 const mark = name => tabBtns.forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+function syncTopHeadScroll() {
+  const vh = $('v-home');
+  if (vh) vh.querySelector('.spHomeBar')?.classList.toggle('scrolled', vh.scrollTop > 10);
+  const vl = $('v-library');
+  if (vl) vl.querySelector('.spLibSticky')?.classList.toggle('scrolled', vl.scrollTop > 10);
+}
+$('v-home')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
+$('v-library')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
+
 function setTab(name) {
   const same = tab === name;
   const hadDetail = $('detail').classList.contains('on');
@@ -6220,6 +6242,7 @@ function setTab(name) {
     if (name === 'library') renderLibrary();
     if (name === 'queue') renderQueue();
     if (name === 'search' && !$('q').value.trim()) searchIdle();
+    syncTopHeadScroll();
   };
   if (hadDetail || hadSettings) {
     const extra = (hadDetail ? detailStack.length + 1 : 0) + (hadSettings ? 1 : 0);
