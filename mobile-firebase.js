@@ -440,11 +440,29 @@ function stopListeners(clearFriendModal = false) {
   window.__youfyAppBridge?.setJamList?.([], '');
   window.__youfyAppBridge?.setListeningStats?.(null);
   stopFriendsListeners();
-  $('loginAlertModal').hidden = true;
+  setLoginAlertOpen(false);
   currentAlertReqId = null;
   if (clearFriendModal) {
     $('friendReqModal').hidden = true;
     pendingFriendReq = null;
+  }
+}
+
+function setLoginAlertOpen(open) {
+  const on = !!open;
+  if (on && document.body.classList.contains('create-open')) {
+    document.body.classList.remove('create-open');
+    $('navCreatePanel')?.setAttribute('aria-hidden', 'true');
+    $('createTabBtn')?.setAttribute('aria-expanded', 'false');
+  }
+  const was = document.body.classList.contains('login-alert-open');
+  if (was === on) return;
+  document.body.classList.toggle('login-alert-open', on);
+  $('navLoginAlertPanel')?.setAttribute('aria-hidden', on ? 'false' : 'true');
+  if (on) {
+    $('scrim')?.classList.add('on');
+  } else if (!$('sheet')?.classList.contains('on') && !document.body.classList.contains('create-open')) {
+    $('scrim')?.classList.remove('on');
   }
 }
 
@@ -1810,9 +1828,9 @@ function attachAccountListeners(acc) {
       currentAlertReqId = activeReq.id;
       $('loginAlertDevice').textContent = `Ein anderes Gerät (${activeReq.deviceLabel || 'Unbekannt'}) möchte sich bei deinem Konto anmelden.`;
       $('loginAlertCode').textContent = `${activeReq.code.slice(0, 3)} ${activeReq.code.slice(3)}`;
-      $('loginAlertModal').hidden = false;
+      setLoginAlertOpen(true);
     } else {
-      $('loginAlertModal').hidden = true;
+      setLoginAlertOpen(false);
       currentAlertReqId = null;
     }
   }, (err) => {
@@ -2221,7 +2239,7 @@ $('loginAlertIgnoreBtn').onclick = async () => {
   const reqId = currentAlertReqId;
   if (!reqId || !currentAccount) return;
   dismissedReqIds.add(reqId);
-  $('loginAlertModal').hidden = true;
+  setLoginAlertOpen(false);
   currentAlertReqId = null;
   try {
     await updateDoc(doc(fsDb, 'accounts', currentAccount.accountId, 'loginRequests', reqId), {
@@ -2235,7 +2253,7 @@ $('loginAlertIgnoreBtn').onclick = async () => {
 
 $('loginAlertCloseBtn').onclick = () => {
   if (currentAlertReqId) dismissedReqIds.add(currentAlertReqId);
-  $('loginAlertModal').hidden = true;
+  setLoginAlertOpen(false);
   currentAlertReqId = null;
 };
 

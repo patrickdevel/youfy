@@ -449,15 +449,31 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
   display:flex;flex-direction:column;justify-content:flex-end;user-select:none;-webkit-user-select:none;
   background:rgba(20,20,24,.48);border:0;backdrop-filter:blur(13px) saturate(1.4);-webkit-backdrop-filter:blur(13px) saturate(1.4);
   box-shadow:0 12px 34px rgba(0,0,0,.46),inset 0 0 0 .5px rgba(255,255,255,.18)}
-.navCreatePanel{display:grid;grid-template-rows:0fr;opacity:0;transform:translate3d(0,10px,0) scale(.97);transform-origin:bottom center;pointer-events:none;margin-bottom:0;
+.navCreatePanel,.navLoginAlertPanel{display:grid;grid-template-rows:0fr;opacity:0;transform:translate3d(0,10px,0) scale(.97);transform-origin:bottom center;pointer-events:none;margin-bottom:0;
   transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),opacity .18s ease,transform .36s cubic-bezier(.22,1,.36,1),margin-bottom .36s cubic-bezier(.22,1,.36,1)}
-body.create-open .navCreatePanel{grid-template-rows:1fr;opacity:1;transform:none;pointer-events:auto;margin-bottom:6px;
+body.create-open .navCreatePanel,body.login-alert-open .navLoginAlertPanel{grid-template-rows:1fr;opacity:1;transform:none;pointer-events:auto;margin-bottom:6px;
   transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),opacity .24s ease .07s,transform .42s cubic-bezier(.22,1,.36,1),margin-bottom .42s cubic-bezier(.22,1,.36,1)}
-.navCreateClip{min-height:0;overflow:hidden}
+.navCreateClip,.navLoginAlertClip{min-height:0;overflow:hidden}
 .navCreateInner{padding:6px 8px 9px;border-bottom:1px solid rgba(255,255,255,.1)}
 .navCreateRow{padding:6px 8px;border-radius:16px;transition:background .16s ease,transform .16s ease}
 .navCreateRow:active{opacity:1;background:rgba(255,255,255,.08);transform:scale(.985)}
 .navCreateRow .spCreateIc{background:rgba(255,255,255,.12)}
+.navLoginAlertInner{padding:12px 12px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:10px}
+.navLoginHead{display:flex;align-items:center;gap:11px}
+.navLoginBadge{width:40px;height:40px;border-radius:50%;flex:none;background:rgba(30,215,96,.16);box-shadow:inset 0 0 0 .5px rgba(30,215,96,.35);color:#1ed760;display:grid;place-items:center}
+.navLoginBadge svg{width:19px;height:19px}
+.navLoginHeadMeta{min-width:0;flex:1}
+.navLoginHeadMeta h2{font-size:16.5px;font-weight:800;letter-spacing:-.3px;line-height:1.2;color:#fff}
+.navLoginHeadMeta p{font-size:12.5px;color:#b8b8c4;line-height:1.35;margin-top:2px}
+.navLoginCode{padding:10px 12px 10px 19px;border-radius:14px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);
+  text-align:center;font-size:28px;font-weight:850;letter-spacing:7px;color:#fff;font-variant-numeric:tabular-nums}
+.navLoginWarn{font-size:12px;color:rgba(255,255,255,.64);line-height:1.35;text-align:center;padding:0 4px}
+.navLoginBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.navLoginIgnore,.navLoginClose{height:40px;border-radius:99px;font-size:14px;transition:transform .14s,background .15s,filter .15s}
+.navLoginIgnore{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);color:#fff;font-weight:700}
+.navLoginIgnore:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+.navLoginClose{background:#1ed760;color:#000;font-weight:800}
+.navLoginClose:active{transform:scale(.96)}
 .navBarRow{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:stretch;height:50px;flex:none;touch-action:none}
 .navIndicator{position:absolute;top:0;bottom:0;left:0;width:var(--ind-w,calc((100% - 12px)/4));z-index:0;pointer-events:none;
   display:flex;align-items:center;justify-content:center;
@@ -489,8 +505,9 @@ body.net-jam-msg #netBar{background:#18181d;border-top:1px solid rgba(255,255,25
 .netBarBtn{flex:none;height:24px;padding:0 11px;border-radius:99px;background:#fff;color:#000;font-size:11.5px;font-weight:750;
   cursor:pointer;transition:transform .12s,opacity .15s}
 .netBarBtn:active{transform:scale(.94);opacity:.88}
-body.create-open #tabs{z-index:32;border-radius:26px;background:rgba(24,24,30,.74);box-shadow:0 18px 46px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.22)}
-body.create-open #mini.on{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(-50%,10px,0) scale(.97)}
+body.create-open #tabs,body.login-alert-open #tabs{z-index:32;border-radius:26px;background:rgba(24,24,30,.74);box-shadow:0 18px 46px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.22)}
+body.login-alert-open #tabs{transform:translateX(-50%);pointer-events:auto}
+body.create-open #mini.on,body.login-alert-open #mini.on{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(-50%,10px,0) scale(.97)}
 body.create-open #createTabBtn .tabCreateIc{opacity:0;transform:rotate(45deg) scale(.7);pointer-events:none}
 body.create-open #createTabBtn .tabCreateClose{opacity:1;transform:rotate(0) scale(1);pointer-events:auto}
 body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
@@ -890,8 +907,6 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 .appOnlyPreviewBtn{margin-top:22px;font-size:12.5px;font-weight:600;color:#7e7e88;text-decoration:underline;text-underline-offset:3px;padding:6px 10px}
 .appOnlyPreviewBtn:active{color:#fff}
 
-#loginAlertModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.64);display:flex;align-items:center;justify-content:center;padding:24px}
-#loginAlertModal[hidden]{display:none!important}
 .loginAlertCard{width:min(334px,100%);background:#fff;color:#121212;border-radius:16px;padding:28px 24px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center}
 .loginAlertCard h2{font-size:19.5px;font-weight:800;letter-spacing:-.3px;line-height:1.25;color:#121212}
 .loginAlertCard p{font-size:13.5px;color:#535353;line-height:1.45;margin-top:10px}
@@ -1143,9 +1158,16 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   /* Kompakte Navigation & Mini-Player */
   #fade{height:calc(var(--sab) + var(--netH,0px) + 102px)}
   #tabs{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 8px);min-height:46px;padding:4px;border-radius:23px}
-  body.create-open #tabs{border-radius:20px}
+  body.create-open #tabs,body.login-alert-open #tabs{border-radius:20px}
   .navBarRow{height:38px}
   .navCreateInner{padding:4px 8px 6px}
+  .navLoginAlertInner{padding:8px 10px 8px;gap:7px}
+  .navLoginBadge{width:34px;height:34px}
+  .navLoginHeadMeta h2{font-size:15px}
+  .navLoginHeadMeta p{font-size:12px}
+  .navLoginCode{padding:6px 10px 6px 16px;font-size:23px;letter-spacing:6px}
+  .navLoginBtns{gap:6px}
+  .navLoginIgnore,.navLoginClose{height:36px;font-size:13.5px}
   .navCreateRow{padding:4px 6px}
   .navCreateRow .spCreateIc{width:40px;height:40px}
   .navCreateRow .spCreateIc svg{width:20px;height:20px}
@@ -1235,7 +1257,7 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   .connectPromoBtn{height:40px;margin-top:12px;font-size:14px}
   .connectPromoClose{margin-top:0;flex:none}
 
-  #loginAlertModal,#friendReqModal,#jamInviteModal,#jamHostReadyModal{overflow-y:auto;padding:14px max(20px,var(--sar)) 14px max(20px,var(--sal))}
+  #friendReqModal,#jamInviteModal,#jamHostReadyModal{overflow-y:auto;padding:14px max(20px,var(--sar)) 14px max(20px,var(--sal))}
   .loginAlertCard{margin:auto 0;padding:18px 20px 14px}
   .loginAlertCode{margin:10px 0 6px;padding:8px 12px;font-size:26px}
   .loginAlertBtns{margin-top:12px}

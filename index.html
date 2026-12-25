@@ -123,6 +123,25 @@
       </div>
     </div>
   </div>
+  <div class="navLoginAlertPanel" id="navLoginAlertPanel" role="dialog" aria-modal="false" aria-labelledby="loginAlertTitle" aria-hidden="true">
+    <div class="navLoginAlertClip">
+      <div class="navLoginAlertInner">
+        <div class="navLoginHead">
+          <span class="navLoginBadge" aria-hidden="true" data-icon="lock"></span>
+          <div class="navLoginHeadMeta">
+            <h2 id="loginAlertTitle">Neue Anmeldung</h2>
+            <p id="loginAlertDevice">Ein anderes Gerät möchte sich mit deinem Konto anmelden.</p>
+          </div>
+        </div>
+        <div class="navLoginCode" id="loginAlertCode">000 000</div>
+        <p class="navLoginWarn">Gib diesen Code auf dem neuen Gerät ein. Wenn du das nicht bist, kannst du diese Meldung einfach ignorieren.</p>
+        <div class="navLoginBtns">
+          <button type="button" class="navLoginIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
+          <button type="button" class="navLoginClose" id="loginAlertCloseBtn">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="navBarRow" id="navBarRow">
     <div class="navIndicator" id="navIndicator" aria-hidden="true"><span></span></div>
     <button class="tab on" data-tab="home" aria-label="Start"><span data-icon="home"></span></button>
@@ -412,19 +431,6 @@
   <span class="featureBannerIc" data-icon="info" aria-hidden="true"></span>
   <span class="featureBannerTxt">Neu: Mit einem Youfy-Konto schützt du deine Daten besser und nutzt deine Musik nahtlos auf mehreren Geräten.</span>
   <button type="button" class="featureBannerClose" id="featureBannerClose" aria-label="Hinweis schließen" data-icon="close"></button>
-</div>
-
-<div id="loginAlertModal" role="dialog" aria-modal="true" hidden>
-  <div class="loginAlertCard">
-    <h2>Neue Anmeldung</h2>
-    <p id="loginAlertDevice">Ein anderes Gerät möchte sich mit deinem Konto anmelden.</p>
-    <div class="loginAlertCode" id="loginAlertCode">000 000</div>
-    <p class="loginAlertWarn">Gib diesen Code auf dem neuen Gerät ein. Wenn du das nicht bist, kannst du diese Meldung einfach ignorieren.</p>
-    <div class="loginAlertBtns">
-      <button type="button" class="loginAlertClose" id="loginAlertCloseBtn">OK</button>
-      <button type="button" class="loginAlertIgnore" id="loginAlertIgnoreBtn">Ignorieren</button>
-    </div>
-  </div>
 </div>
 
 <div id="friendReqModal" role="dialog" aria-modal="true" hidden>
