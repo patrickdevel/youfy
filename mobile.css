@@ -273,14 +273,25 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #detailMorphCover .detailMorphColor{width:100%;height:100%}
 #detailMorphCover .detailMorphEmpty{width:100%;height:100%;display:grid;place-items:center;background:#23232a;color:#9b9ba4}
 #detailMorphCover .detailMorphEmpty svg{width:38%;height:38%}
-.spTop{position:fixed;z-index:6;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 10px) max(14px,calc(50% - 364px)) 10px;transition:background .25s,border-color .25s;pointer-events:none}
-.spTop>*{pointer-events:auto}
-.spTop.scrolled{background:rgba(18,18,18,.88);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);border-bottom:1px solid rgba(255,255,255,.06)}
+.spTop{position:fixed;z-index:6;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 10px) max(14px,calc(50% - 364px)) 10px;background:transparent;pointer-events:none}
+.spTop>*{position:relative;z-index:2;pointer-events:auto}
+.spTop::before,.spTop::after{content:"";position:absolute;left:0;right:0;top:0;pointer-events:none;opacity:0;transition:opacity .26s ease}
+.spTop::before{bottom:-48px;z-index:0;
+  background:linear-gradient(to bottom,rgba(18,18,18,.56) 0%,rgba(18,18,18,.34) 36%,rgba(18,18,18,.12) 68%,rgba(18,18,18,.03) 86%,rgba(18,18,18,0) 100%);
+  backdrop-filter:blur(5px) saturate(1.18);-webkit-backdrop-filter:blur(5px) saturate(1.18);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%)}
+.spTop::after{bottom:-12px;z-index:1;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%)}
+.spTop.scrolled::before,.spTop.scrolled::after{opacity:1}
 .spTopBtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(18,18,24,.56);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;flex:none;transition:transform .15s,background .2s}
-.spTop.scrolled .spTopBtn{background:transparent}
+.spTop.scrolled .spTopBtn{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .spTopBtn:active{transform:scale(.88)}
 .spTopBtn svg{width:22px;height:22px}
-.spTopTitle{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .22s,transform .22s;pointer-events:none}
+.spTop.scrolled .spTopBtn svg{filter:drop-shadow(0 1px 6px rgba(0,0,0,.38))}
+.spTopTitle{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.38);opacity:0;transform:translateY(6px);transition:opacity .22s,transform .22s;pointer-events:none}
 .spTop.scrolled .spTopTitle{opacity:1;transform:none}
 
 .spHero{position:relative;margin:0 -18px;height:min(44vh,340px);display:flex;align-items:flex-end;padding:20px 18px 14px;overflow:hidden}
