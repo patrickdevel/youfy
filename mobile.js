@@ -1850,20 +1850,6 @@ function scheduleBgResume() {
     bgTimers.push(setTimeout(() => { if (wantPlay && !userPaused) kickPlayback(); }, delay));
   }
 }
-let youfyAppBlurred = false;
-window.__youfySetAppBackground = (bg) => {
-  window.__youfyAppInBackground = Boolean(bg);
-};
-function isMobileAppInBackground() {
-  if (typeof window.__youfyAppInBackground === 'boolean') return window.__youfyAppInBackground;
-  if (document.hidden || (document.visibilityState && document.visibilityState !== 'visible')) return true;
-  if (IN_APP) {
-    const activeEl = document.activeElement;
-    if (youfyAppBlurred) return true;
-    if (typeof document.hasFocus === 'function' && !document.hasFocus() && activeEl?.tagName !== 'IFRAME') return true;
-  }
-  return false;
-}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     savePlayback();
@@ -1876,13 +1862,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => { savePlayback(); if (wantPlay && !userPaused) scheduleBgResume(); });
 addEventListener('beforeunload', () => { savePlayback(); });
 addEventListener('pageshow', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
-addEventListener('blur', () => {
-  if (document.activeElement?.tagName !== 'IFRAME') youfyAppBlurred = true;
-});
-addEventListener('focus', () => {
-  youfyAppBlurred = false;
-  if (wantPlay && !userPaused) scheduleBgResume();
-});
+addEventListener('focus', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 
 function setNowFrom(from, src) {
   $('nowFrom').textContent = from || 'Youfy';
@@ -6418,7 +6398,7 @@ window.__youfyAppBridge = {
   onJamEnded: (jamId, data) => {
     if (activeJamData?.jamId !== jamId && !activeJamData) return;
     const endedHost = data?.lastActorName || activeJamData?.hostDisplayName || '';
-    const shouldPlayEndAudio = Boolean(data?.status === 'ended' && isMobileAppInBackground());
+    const shouldPlayEndAudio = Boolean(data?.status === 'ended');
     activeJamData = null;
     jamApplyingSync = false;
     clearTimeout(jamPublishTimer);
@@ -6433,7 +6413,7 @@ window.__youfyAppBridge = {
     renderQueue();
     if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
     if (shouldPlayEndAudio) playJamEndSound();
-    if (data?.status === 'ended' && endedHost) toast(`${endedHost} hat den Jam beendet`);
+    if (data?.status === 'ended' && !data?.manualLocal && endedHost) toast(`${endedHost} hat den Jam beendet`);
   },
   onJamChatMessages: (list, jamId) => {
     handleJamChatMessages(list, jamId);

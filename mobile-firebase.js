@@ -1530,14 +1530,14 @@ async function cancelOrLeaveJam(jamId) {
   const acc = currentAccount;
   const me = getJamActorMeta(acc);
   const uid = getJamDeviceId();
-  manuallyLeftJams.add(jamId);
-  if (activeJamId === jamId) {
-    saveActiveJamId('');
-    window.__youfyAppBridge?.onJamEnded?.(jamId);
-  }
   const jDoc = jamDocsMap.get(jamId);
   const invDoc = jamInvitesMap.get(jamId);
   const isHost = (jDoc?.hostAccountId === acc.accountId) || (invDoc?.role === 'host');
+  manuallyLeftJams.add(jamId);
+  if (activeJamId === jamId) {
+    saveActiveJamId('');
+    window.__youfyAppBridge?.onJamEnded?.(jamId, isHost ? { status: 'ended', manualLocal: true } : undefined);
+  }
   try {
     await ensureAnonUser();
     await ensureUidMap(acc.accountId);
