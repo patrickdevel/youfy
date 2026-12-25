@@ -376,7 +376,8 @@ function renderHome() {
   const taste = buildTasteProfile();
   lastHomeTasteSig = getTasteSignature();
   const orderedGenres = taste.rankedGenres;
-  $('chips').innerHTML = ['Alle', ...orderedGenres.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  const chipsEl = $('chips');
+  if (chipsEl) chipsEl.innerHTML = ['Alle', ...orderedGenres.map(g => g.n)].map(n => `<button class="chip${n === genre ? ' on' : ''}" data-act="genre" data-name="${esc(n)}">${esc(n)}</button>`).join('');
   homeObs?.disconnect();
   lastHomeExtra = [];
   const shown = genre === 'Alle' ? orderedGenres : orderedGenres.filter(g => g.n === genre);
