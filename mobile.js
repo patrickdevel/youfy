@@ -1744,20 +1744,31 @@ let openFriendId = null;
 let connectSheetOpen = false;
 function openSheet(html, opts = {}) {
   const s = $('sheet');
-  const isCreate = !!opts.create;
   openFriendId = opts.friendId || null;
   connectSheetOpen = !!opts.connect;
-  s.classList.toggle('spCreateSheet', isCreate);
-  document.body.classList.toggle('create-open', isCreate);
-  s.innerHTML = (isCreate ? '' : '<div class="grab"></div>') + html;
+  s.innerHTML = '<div class="grab"></div>' + html;
   if (!s.classList.contains('on')) { s.classList.add('on'); $('scrim').classList.add('on'); pushLayer(closeSheet); }
 }
 function closeSheet() {
   openFriendId = null;
   connectSheetOpen = false;
-  $('sheet').classList.remove('on', 'spCreateSheet');
-  $('scrim').classList.remove('on');
+  $('sheet').classList.remove('on');
+  if (!document.body.classList.contains('create-open')) $('scrim').classList.remove('on');
+}
+function openCreateNav() {
+  if (document.body.classList.contains('create-open')) return;
+  document.body.classList.add('create-open');
+  $('navCreatePanel')?.setAttribute('aria-hidden', 'false');
+  $('createTabBtn')?.setAttribute('aria-expanded', 'true');
+  $('scrim')?.classList.add('on');
+  pushLayer(closeCreateNav);
+}
+function closeCreateNav() {
+  if (!document.body.classList.contains('create-open')) return;
   document.body.classList.remove('create-open');
+  $('navCreatePanel')?.setAttribute('aria-hidden', 'true');
+  $('createTabBtn')?.setAttribute('aria-expanded', 'false');
+  if (!$('sheet')?.classList.contains('on')) $('scrim')?.classList.remove('on');
   if (typeof syncNavIndicator === 'function') syncNavIndicator();
 }
 const item = (act, icon, label, data = '', cls = '') => `<button class="item ${cls}" data-act="${act}" ${data}>${ic(icon)}<span>${esc(label)}</span></button>`;
@@ -6156,7 +6167,7 @@ const A = {
       refresh();
       if (!t) openDetail('own', pl.id);
     });
-    if ($('sheet').classList.contains('on')) closeAllOverlays(openPrompt);
+    if ($('sheet').classList.contains('on') || document.body.classList.contains('create-open')) closeAllOverlays(openPrompt);
     else openPrompt();
   },
   listMenu: e => {
@@ -6384,7 +6395,8 @@ const A = {
   },
   createMenu: () => {
     if (document.body.classList.contains('create-open')) { goBack(); return; }
-    openSheet(`<button class="spCreateRow" data-act="newList"><span class="spCreateIc">${ic('music')}</span><div class="meta"><b>Playlist</b><span>Erstelle eine Playlist mit deinen Songs.</span></div></button>`, { create: true });
+    if ($('sheet').classList.contains('on')) { closeAllOverlays(openCreateNav); return; }
+    openCreateNav();
   },
   openLikedFromSheet: () => closeAllOverlays(() => openDetail('liked', 'liked')),
   openQueueFromSheet: () => closeAllOverlays(() => setTab('queue')),
@@ -6835,7 +6847,7 @@ async function gotoArtist(t) {
   });
 }
 function closeAllOverlays(done) {
-  const open = $('createModal').classList.contains('on') || $('sheet').classList.contains('on') || $('lyricsModal').classList.contains('on') || $('now').classList.contains('on') || document.body.classList.contains('drawer-open');
+  const open = $('createModal').classList.contains('on') || $('sheet').classList.contains('on') || $('lyricsModal').classList.contains('on') || $('now').classList.contains('on') || document.body.classList.contains('drawer-open') || document.body.classList.contains('create-open');
   if (!open || !layers.length) return done();
   addEventListener('popstate', () => closeAllOverlays(done), { once: true });
   history.back();
@@ -7195,6 +7207,7 @@ let miniSwipeBlockUntil = 0;
 const TABS = ['home', 'search', 'library', 'queue'];
 let tab = 'home';
 const tabsEl = $('tabs');
+const navBarRowEl = $('navBarRow');
 const navIndicatorEl = $('navIndicator');
 const navSlotBtns = [...document.querySelectorAll('#tabs .tab')];
 const tabBtns = [...document.querySelectorAll('.tab[data-tab]')];
@@ -7220,6 +7233,7 @@ requestAnimationFrame(() => syncNavIndicator(null, true));
 
 (() => {
   if (!tabsEl || !navSlotBtns.length) return;
+  const rowEl = navBarRowEl || tabsEl;
   let pressed = false, dragging = false, startX = 0, startY = 0;
   let baseLeft = 0, indW = 0, minX = 0, maxX = 0, grabOffset = 0, inActive = false;
   let hoveredBtn = null, holdTimer = 0, suppressClickUntil = 0;
@@ -7231,7 +7245,7 @@ requestAnimationFrame(() => syncNavIndicator(null, true));
   };
 
   const applyPos = clientX => {
-    const r = tabsEl.getBoundingClientRect();
+    const r = rowEl.getBoundingClientRect();
     let x = (clientX - r.left) - grabOffset;
     if (x < minX) x = minX + (x - minX) * 0.25;
     else if (x > maxX) x = maxX + (x - maxX) * 0.25;
@@ -7251,17 +7265,17 @@ requestAnimationFrame(() => syncNavIndicator(null, true));
     dragging = true;
     clearTimeout(holdTimer);
     holdTimer = 0;
-    const r = tabsEl.getBoundingClientRect();
+    const r = rowEl.getBoundingClientRect();
     grabOffset = inActive ? Math.max(8, Math.min(indW - 8, startX - (r.left + baseLeft))) : indW / 2;
     tabsEl.classList.add('dragging');
     applyPos(clientX);
   };
 
-  const onStart = (x, y) => {
-    if (document.body.classList.contains('create-open')) return;
+  const onStart = (x, y, target) => {
+    if (document.body.classList.contains('create-open') || !target?.closest?.('#navBarRow')) return;
     const curBtn = document.querySelector(`.tab[data-tab="${tab}"]`) || navSlotBtns[0];
     if (!curBtn || !curBtn.offsetWidth) return;
-    const r = tabsEl.getBoundingClientRect();
+    const r = rowEl.getBoundingClientRect();
     baseLeft = curBtn.offsetLeft;
     indW = curBtn.offsetWidth;
     minX = navSlotBtns[0].offsetLeft;
@@ -7308,7 +7322,7 @@ requestAnimationFrame(() => syncNavIndicator(null, true));
     if (!cancel && target) {
       if (target.dataset.tab) {
         const nextTab = target.dataset.tab;
-        if ($('sheet').classList.contains('on')) closeAllOverlays(() => setTab(nextTab));
+        if ($('sheet').classList.contains('on') || document.body.classList.contains('create-open')) closeAllOverlays(() => setTab(nextTab));
         else if (nextTab !== tab) setTab(nextTab);
         else syncNavIndicator();
       } else if (target.id === 'createTabBtn') {
@@ -7328,11 +7342,11 @@ requestAnimationFrame(() => syncNavIndicator(null, true));
       e.stopImmediatePropagation();
     }
   }, true);
-  tabsEl.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  tabsEl.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault()); }, { passive: false });
-  tabsEl.addEventListener('touchend', () => onEnd(false), { passive: true });
-  tabsEl.addEventListener('touchcancel', () => onEnd(true), { passive: true });
-  tabsEl.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY); });
+  rowEl.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+  rowEl.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault()); }, { passive: false });
+  rowEl.addEventListener('touchend', () => onEnd(false), { passive: true });
+  rowEl.addEventListener('touchcancel', () => onEnd(true), { passive: true });
+  rowEl.addEventListener('mousedown', e => { if (e.button === 0) onStart(e.clientX, e.clientY, e.target); });
   window.addEventListener('mousemove', e => { if (pressed) onMove(e.clientX, e.clientY); });
   window.addEventListener('mouseup', () => { if (pressed) onEnd(false); });
 })();
@@ -7383,7 +7397,7 @@ function setTab(name) {
   else swapScreen(applyTab);
 }
 tabBtns.forEach(b => b.addEventListener('click', () => {
-  if ($('sheet').classList.contains('on')) closeAllOverlays(() => setTab(b.dataset.tab));
+  if ($('sheet').classList.contains('on') || document.body.classList.contains('create-open')) closeAllOverlays(() => setTab(b.dataset.tab));
   else setTab(b.dataset.tab);
 }));
 
@@ -7669,6 +7683,8 @@ window.__youfyAppBridge = {
     cancelDetailMorph(false);
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
+    $('navCreatePanel')?.setAttribute('aria-hidden', 'true');
+    $('createTabBtn')?.setAttribute('aria-expanded', 'false');
     if ($('connectPromoModal')) $('connectPromoModal').hidden = true;
     renderDrawerJams();
     detail = null; detailStack = []; layers.length = 0;

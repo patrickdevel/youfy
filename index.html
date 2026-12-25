@@ -113,11 +113,23 @@
 </div>
 
 <nav id="tabs" aria-label="Hauptnavigation">
-  <div class="navIndicator" id="navIndicator" aria-hidden="true"><span></span></div>
-  <button class="tab on" data-tab="home" aria-label="Start"><span data-icon="home"></span></button>
-  <button class="tab" data-tab="search" aria-label="Suchen"><span data-icon="search"></span></button>
-  <button class="tab" data-tab="library" aria-label="Bibliothek"><span data-icon="library"></span></button>
-  <button class="tab" id="createTabBtn" data-act="createMenu" aria-label="Erstellen"><span class="tabCreateIc" data-icon="plus"></span><span class="tabCreateClose" data-icon="close" aria-hidden="true"></span></button>
+  <div class="navCreatePanel" id="navCreatePanel" aria-hidden="true">
+    <div class="navCreateClip">
+      <div class="navCreateInner">
+        <button class="spCreateRow navCreateRow" data-act="newList">
+          <span class="spCreateIc" data-icon="music"></span>
+          <div class="meta"><b>Playlist</b><span>Erstelle eine Playlist mit deinen Songs.</span></div>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="navBarRow" id="navBarRow">
+    <div class="navIndicator" id="navIndicator" aria-hidden="true"><span></span></div>
+    <button class="tab on" data-tab="home" aria-label="Start"><span data-icon="home"></span></button>
+    <button class="tab" data-tab="search" aria-label="Suchen"><span data-icon="search"></span></button>
+    <button class="tab" data-tab="library" aria-label="Bibliothek"><span data-icon="library"></span></button>
+    <button class="tab" id="createTabBtn" data-act="createMenu" aria-expanded="false" aria-controls="navCreatePanel" aria-label="Erstellen"><span class="tabCreateIc" data-icon="plus"></span><span class="tabCreateClose" data-icon="close" aria-hidden="true"></span></button>
+  </div>
 </nav>
 <div id="netBar" role="status" aria-live="polite"></div>
 

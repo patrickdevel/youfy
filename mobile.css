@@ -434,13 +434,23 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 #mini i{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;z-index:2}
 #mini i::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
 
-#tabs{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 28px));bottom:calc(var(--sab) + var(--netH,0px) + 10px);height:60px;padding:5px;border-radius:999px;
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;
+#tabs{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 28px));bottom:calc(var(--sab) + var(--netH,0px) + 10px);min-height:60px;padding:5px;border-radius:30px;
+  display:flex;flex-direction:column;justify-content:flex-end;user-select:none;-webkit-user-select:none;
   background:rgba(20,20,24,.48);border:0;backdrop-filter:blur(13px) saturate(1.4);-webkit-backdrop-filter:blur(13px) saturate(1.4);
   box-shadow:0 12px 34px rgba(0,0,0,.46),inset 0 0 0 .5px rgba(255,255,255,.18)}
-.navIndicator{position:absolute;top:5px;bottom:5px;left:0;width:var(--ind-w,calc((100% - 22px)/4));z-index:0;pointer-events:none;
+.navCreatePanel{display:grid;grid-template-rows:0fr;opacity:0;transform:translate3d(0,10px,0) scale(.97);transform-origin:bottom center;pointer-events:none;margin-bottom:0;
+  transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),opacity .18s ease,transform .36s cubic-bezier(.22,1,.36,1),margin-bottom .36s cubic-bezier(.22,1,.36,1)}
+body.create-open .navCreatePanel{grid-template-rows:1fr;opacity:1;transform:none;pointer-events:auto;margin-bottom:6px;
+  transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),opacity .24s ease .07s,transform .42s cubic-bezier(.22,1,.36,1),margin-bottom .42s cubic-bezier(.22,1,.36,1)}
+.navCreateClip{min-height:0;overflow:hidden}
+.navCreateInner{padding:6px 8px 9px;border-bottom:1px solid rgba(255,255,255,.1)}
+.navCreateRow{padding:6px 8px;border-radius:16px;transition:background .16s ease,transform .16s ease}
+.navCreateRow:active{opacity:1;background:rgba(255,255,255,.08);transform:scale(.985)}
+.navCreateRow .spCreateIc{background:rgba(255,255,255,.12)}
+.navBarRow{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:stretch;height:50px;flex:none;touch-action:none}
+.navIndicator{position:absolute;top:0;bottom:0;left:0;width:var(--ind-w,calc((100% - 12px)/4));z-index:0;pointer-events:none;
   display:flex;align-items:center;justify-content:center;
-  transform:translate3d(var(--ind-x,5px),0,0);transition:transform .38s var(--spring),width .28s var(--ease),opacity .18s ease;will-change:transform}
+  transform:translate3d(var(--ind-x,0px),0,0);transition:transform .38s var(--spring),width .28s var(--ease),opacity .18s ease;will-change:transform}
 .navIndicator>span{display:block;width:calc(100% - 12px);height:calc(100% - 6px);border-radius:999px;background:rgba(255,255,255,.15);
   transform:scale(1);transition:transform .24s var(--spring),background .2s ease}
 #tabs.dragging .navIndicator{transition:opacity .18s ease}
@@ -453,7 +463,10 @@ body.create-open .navIndicator{opacity:0}
 #tabs.dragging .tab.on:not(.ind-hover){color:rgba(255,255,255,.68)}
 .tab.on[data-tab="home"] svg{fill:currentColor}
 .tab:active svg{transform:scale(.9)}
-.tabCreateClose{display:none}
+.tabCreateIc{display:grid;place-items:center;transition:transform .28s var(--ease),opacity .18s ease}
+.tabCreateClose{position:absolute;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#000;box-shadow:0 4px 16px rgba(0,0,0,.38);
+  opacity:0;transform:rotate(-45deg) scale(.72);pointer-events:none;transition:transform .3s var(--spring),opacity .18s ease}
+.tabCreateClose svg{width:22px;height:22px;stroke-width:2.3}
 #netBar{position:fixed;z-index:9;left:0;right:0;bottom:0;height:calc(var(--netH,0px) + var(--sab));padding:0 16px var(--sab);
   background:#000;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;font-weight:650;letter-spacing:-.1px;
   overflow:hidden;pointer-events:none;opacity:0;transform:translate3d(0,100%,0);transition:opacity .26s ease,transform .32s var(--ease)}
@@ -465,10 +478,10 @@ body.net-jam-msg #netBar{background:#18181d;border-top:1px solid rgba(255,255,25
 .netBarBtn{flex:none;height:24px;padding:0 11px;border-radius:99px;background:#fff;color:#000;font-size:11.5px;font-weight:750;
   cursor:pointer;transition:transform .12s,opacity .15s}
 .netBarBtn:active{transform:scale(.94);opacity:.88}
-body.create-open #tabs{z-index:32}
-body.create-open #createTabBtn .tabCreateIc{display:none}
-body.create-open #createTabBtn .tabCreateClose{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;box-shadow:0 4px 16px rgba(0,0,0,.38);transition:transform .15s}
-body.create-open #createTabBtn .tabCreateClose svg{width:22px;height:22px;stroke-width:2.3}
+body.create-open #tabs{z-index:32;border-radius:26px;background:rgba(24,24,30,.74);box-shadow:0 18px 46px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.22)}
+body.create-open #mini.on{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(-50%,10px,0) scale(.97)}
+body.create-open #createTabBtn .tabCreateIc{opacity:0;transform:rotate(45deg) scale(.7);pointer-events:none}
+body.create-open #createTabBtn .tabCreateClose{opacity:1;transform:rotate(0) scale(1);pointer-events:auto}
 body.create-open #createTabBtn:active .tabCreateClose{transform:scale(.9)}
 
 /* Now Playing (Spotify-Design, scrollbar mit Next, LRCLIB Songtexten & Künstlerinfo) */
@@ -734,8 +747,6 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 #sheet::-webkit-scrollbar{display:none}
 #sheet.on{transform:translate(-50%,0);visibility:visible}
 #sheet .grab{width:min(104px,30%);height:4px;border-radius:99px;background:rgba(255,255,255,.72);margin:4px auto 18px;flex:none}
-#sheet.spCreateSheet{bottom:calc(var(--sab) + 80px);width:min(500px,calc(100% - 24px));border-radius:22px;padding:14px 16px;background:#141418;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 46px rgba(0,0,0,.62);backdrop-filter:none;-webkit-backdrop-filter:none;transform:translate(-50%,18px);opacity:0;transition:transform .26s var(--ease),opacity .2s ease,visibility .26s}
-#sheet.spCreateSheet.on{transform:translate(-50%,0);opacity:1}
 #sheet h2{font-size:20px;font-weight:800;letter-spacing:-.3px;margin:4px 2px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheetGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 #sheet .item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:15px 18px;margin-bottom:10px;border:0;border-radius:18px;background:#141418;color:#fff;font-size:15.5px;font-weight:600;transition:transform .14s,background .16s}
@@ -887,7 +898,9 @@ html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important
 /* Seitenleiste (Warteschlange + Einstellungen) */
 body{transition:background .34s cubic-bezier(.22,1,.36,1)}
 body.drawer-open{background:#1f1f1f}
-main,#veil,#fade,#tabs,#mini{transition:transform .34s cubic-bezier(.22,1,.36,1),border-radius .34s cubic-bezier(.22,1,.36,1)}
+main,#veil,#fade{transition:transform .34s cubic-bezier(.22,1,.36,1),border-radius .34s cubic-bezier(.22,1,.36,1)}
+#tabs{transition:transform .34s cubic-bezier(.22,1,.36,1),border-radius .4s cubic-bezier(.22,1,.36,1),background .28s ease,box-shadow .28s ease}
+#mini{transition:transform .34s cubic-bezier(.22,1,.36,1),border-radius .34s cubic-bezier(.22,1,.36,1),opacity .24s ease,visibility .24s}
 body.drawer-open main,body.drawer-open #veil{transform:translate3d(var(--drawer-w),0,0);border-radius:26px;overflow:hidden;pointer-events:none}
 body.drawer-open main{box-shadow:inset 1px 0 0 rgba(255,255,255,.07)}
 body.drawer-open #fade{transform:translate3d(var(--drawer-w),0,0);border-radius:0 0 0 26px;pointer-events:none}
@@ -1073,12 +1086,20 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 
   /* Kompakte Navigation & Mini-Player */
   #fade{height:calc(var(--sab) + var(--netH,0px) + 102px)}
-  #tabs{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 8px);height:46px;padding:4px}
-  .navIndicator{top:4px;bottom:4px}
+  #tabs{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 8px);min-height:46px;padding:4px;border-radius:23px}
+  body.create-open #tabs{border-radius:20px}
+  .navBarRow{height:38px}
+  .navCreateInner{padding:4px 8px 6px}
+  .navCreateRow{padding:4px 6px}
+  .navCreateRow .spCreateIc{width:40px;height:40px}
+  .navCreateRow .spCreateIc svg{width:20px;height:20px}
+  .navCreateRow .meta b{font-size:15px}
+  .navCreateRow .meta span{font-size:12.5px}
+  .navIndicator{top:0;bottom:0}
   .navIndicator>span{width:calc(100% - 10px);height:calc(100% - 4px)}
   .tab svg{width:20px;height:20px}
-  body.create-open #createTabBtn .tabCreateClose{width:36px;height:36px}
-  body.create-open #createTabBtn .tabCreateClose svg{width:18px;height:18px}
+  .tabCreateClose{width:34px;height:34px}
+  .tabCreateClose svg{width:18px;height:18px}
   #mini{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 62px);height:50px;padding:0 10px 0 8px;border-radius:13px}
   #mini img{width:34px;height:34px;border-radius:5px}
   #mini i{left:13px;right:13px}
@@ -1139,7 +1160,6 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   .drawerSettingsBtn svg{width:18px;height:18px}
 
   #sheet{width:min(560px,calc(100% - var(--sal) - var(--sar) - 16px));max-height:88%;border-radius:24px 24px 0 0;padding:10px 18px calc(var(--sab) + 14px)}
-  #sheet.spCreateSheet{bottom:calc(var(--sab) + 62px);width:min(520px,calc(100% - var(--sal) - var(--sar) - 24px))}
   #sheet .item{padding:13px 16px;font-size:15px}
   #sheet .sheetGrid .item{min-height:82px;padding:13px 14px}
 
