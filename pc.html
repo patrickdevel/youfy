@@ -279,6 +279,12 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcJamChatHistoryClip{min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .jamChatSheetHead{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
 .jamChatSheetHead span{font-size:17px;font-weight:750;color:#fff;letter-spacing:-.2px}
+.jamChatHeadBtns{display:flex;align-items:center;gap:4px}
+.jamChatLeaveBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#ff6b6b;
+  transition:background .15s,color .15s,transform .12s}
+.jamChatLeaveBtn:hover{background:rgba(255,107,107,.16);color:#ff8787}
+.jamChatLeaveBtn:active{transform:scale(.9)}
+.jamChatLeaveBtn svg{width:17px;height:17px}
 .jamChatCloseBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;
   transition:background .15s,color .15s,transform .12s}
 .jamChatCloseBtn:hover{background:rgba(255,255,255,.1);color:#fff}
@@ -293,8 +299,12 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcJamChatLatestRow{width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;text-align:left;cursor:pointer;transition:background .15s}
 .pcJamChatLatestRow:hover{background:rgba(255,255,255,.06)}
 .pcJamChatLatestMain{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jamChatExpandIc{width:22px;height:22px;flex:none;display:grid;place-items:center;color:#b3b3bc;border-radius:50%;transition:color .15s}
+.jamChatExpandIc svg{width:16px;height:16px}
+.pcJamChatLatestRow:hover .jamChatExpandIc{color:#fff}
 
-.jamChatMsg{display:flex;align-items:baseline;gap:7px;font-size:14px;line-height:1.4;word-break:break-word;animation:pcJamMsgIn .2s cubic-bezier(.22,1,.36,1)}
+.jamChatMsg{display:flex;align-items:baseline;gap:7px;font-size:14px;line-height:1.4;word-break:break-word}
+.jamChatMsg.is-new{animation:pcJamMsgIn .2s cubic-bezier(.22,1,.36,1)}
 @keyframes pcJamMsgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .jamChatUser{font-weight:700;color:#a7a7b3;flex:none}
 .jamChatUser.self{color:#fff}
@@ -322,9 +332,12 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcJamChatSoundsRow::-webkit-scrollbar{display:none}
 .jamSoundBtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;
   background:#28282d;border:1px solid rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:700;
-  transition:transform .14s,background .15s}
+  transition:transform .14s,background .15s,opacity .18s}
 .jamSoundBtn:hover{background:#34343b}
 .jamSoundBtn:active,.jamSoundBtn.pop{transform:scale(.93);background:#3d3d46}
+.pcJamChatSoundsRow.is-cooldown .jamSoundBtn{opacity:.44;filter:grayscale(.25)}
+.pcJamChatSoundsRow.is-cooldown .jamSoundBtn:hover{background:#28282d}
+.pcJamChatSoundsRow.is-cooldown .jamSoundBtn:active{transform:none;background:#28282d}
 
 .pcJamChatInputRow{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 8px;border-radius:99px;
   background:#26262b;border:1px solid rgba(255,255,255,.1);pointer-events:auto;
@@ -493,12 +506,18 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcCacheChip.on{background:var(--acc);border-color:var(--acc);color:#000}
 
 /* Network Status Banner smoothly below top bar */
-.pcNetBar{flex:none;height:0;opacity:0;overflow:hidden;margin-top:-8px;display:flex;align-items:center;justify-content:center;
+.pcNetBar{flex:none;height:0;opacity:0;overflow:hidden;margin-top:-8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;
   border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.15px;color:#fff;background:#1c1c21;
   transition:height .28s var(--ease),opacity .22s ease,margin-top .28s var(--ease),background .24s ease,color .24s ease}
 .pcNetBar.on{height:28px;opacity:1;margin-top:0}
 .pcNetBar.offline{background:#232329;color:#f4f4f8;border:1px solid rgba(255,255,255,.07)}
 .pcNetBar.slow{background:#523b08;color:#ffd43b;border:1px solid rgba(255,212,59,.22)}
+.pcNetBar.on.jam-msg{height:34px;background:#232329;color:#f4f4f8;border:1px solid rgba(255,255,255,.1)}
+body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:68;width:min(480px,calc(100% - 140px));margin-top:0;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+.pcNetBarTxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcNetBarBtn{flex:none;height:22px;padding:0 11px;border-radius:99px;background:#fff;color:#000;font-size:11.5px;font-weight:750;cursor:pointer;transition:transform .12s,opacity .15s}
+.pcNetBarBtn:hover{opacity:.92}
+.pcNetBarBtn:active{transform:scale(.94)}
 
 /* Play Button Loading Spinner */
 @keyframes youfyPlaySpin{to{transform:rotate(360deg)}}
@@ -631,7 +650,10 @@ img{display:block;object-fit:cover;background:#1e1e24}
                   <div class="pcJamChatHistoryClip">
                     <div class="jamChatSheetHead">
                       <span>Chat</span>
-                      <button type="button" class="jamChatCloseBtn" id="pcJamChatCollapseBtn" aria-label="Chat schließen"></button>
+                      <div class="jamChatHeadBtns">
+                        <button type="button" class="jamChatLeaveBtn" id="pcJamChatLeaveBtn" aria-label="Jam verlassen" title="Jam verlassen"></button>
+                        <button type="button" class="jamChatCloseBtn" id="pcJamChatCollapseBtn" aria-label="Chat schließen"></button>
+                      </div>
                     </div>
                     <div class="pcJamChatHistoryList" id="pcJamChatHistoryList"></div>
                   </div>
@@ -981,7 +1003,9 @@ const P = {
   translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
   jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>',
   speaker:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
-  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>'
+  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
+  up:'<path d="m6 15 6-6 6 6"/>',
+  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
@@ -3618,9 +3642,141 @@ let jamChatSoundsOpen = false;
 let jamChatCurJamId = '';
 let jamChatInitJamIds = new Set();
 let jamChatPlayedSoundIds = new Set();
+let pcJamChatNotifiedIds = new Set();
 let jamChatTypingSweepTimer = 0;
+let pcJamChatLastHistSig = '';
+let pcJamChatRenderedIds = [];
+let pcJamChatLastLatestSig = '';
+let pcJamChatLastTypSig = '';
+let pcJamUnreadCount = 0;
+let pcJamUnreadSenders = new Set();
+let pcJamUnreadLastSender = '';
+let pcNetBannerState = { status: 'online', label: '' };
 
-function formatPcJamMsgRowHtml(m, isLatest = false) {
+const PC_JAM_SOUND_MIN_GAP_MS = 2500;
+const PC_JAM_SOUND_WINDOW_MS = 15000;
+const PC_JAM_SOUND_MAX_IN_WINDOW = 3;
+const PC_JAM_SOUND_LOCK_MS = 10000;
+let pcJamSoundSentTimes = [];
+let pcJamSoundLockUntil = 0;
+let pcJamSoundCooldownUntil = 0;
+let pcJamSoundCooldownTimer = 0;
+let pcJamSoundSpamToastAt = 0;
+let pcJamLastRemoteSoundAt = 0;
+
+function syncPcJamSoundCooldownUI() {
+  const row = $('pcJamChatSoundsRow');
+  const until = Math.max(pcJamSoundCooldownUntil, pcJamSoundLockUntil);
+  const active = until > Date.now();
+  if (row) row.classList.toggle('is-cooldown', active);
+  clearTimeout(pcJamSoundCooldownTimer);
+  pcJamSoundCooldownTimer = 0;
+  if (active) {
+    pcJamSoundCooldownTimer = setTimeout(syncPcJamSoundCooldownUI, Math.max(60, until - Date.now() + 30));
+  }
+}
+function resetPcJamSoundCooldown() {
+  pcJamSoundSentTimes = [];
+  pcJamSoundLockUntil = 0;
+  pcJamSoundCooldownUntil = 0;
+  clearTimeout(pcJamSoundCooldownTimer);
+  pcJamSoundCooldownTimer = 0;
+  syncPcJamSoundCooldownUI();
+}
+function tryConsumePcJamSoundSlot() {
+  const now = Date.now();
+  pcJamSoundSentTimes = pcJamSoundSentTimes.filter(ts => (now - ts) < PC_JAM_SOUND_WINDOW_MS);
+  if (now < pcJamSoundLockUntil) {
+    const sec = Math.max(1, Math.ceil((pcJamSoundLockUntil - now) / 1000));
+    if (now - pcJamSoundSpamToastAt > 1600) {
+      pcJamSoundSpamToastAt = now;
+      toast(`Zu viele Sounds – warte noch ${sec} s`);
+    }
+    syncPcJamSoundCooldownUI();
+    return false;
+  }
+  const last = pcJamSoundSentTimes[pcJamSoundSentTimes.length - 1] || 0;
+  if (last && (now - last) < PC_JAM_SOUND_MIN_GAP_MS) {
+    const sec = Math.max(1, Math.ceil((PC_JAM_SOUND_MIN_GAP_MS - (now - last)) / 1000));
+    if (now - pcJamSoundSpamToastAt > 1600) {
+      pcJamSoundSpamToastAt = now;
+      toast(`Kurz warten (${sec} s)`);
+    }
+    syncPcJamSoundCooldownUI();
+    return false;
+  }
+  if (pcJamSoundSentTimes.length >= PC_JAM_SOUND_MAX_IN_WINDOW) {
+    pcJamSoundLockUntil = now + PC_JAM_SOUND_LOCK_MS;
+    const sec = Math.ceil(PC_JAM_SOUND_LOCK_MS / 1000);
+    if (now - pcJamSoundSpamToastAt > 1600) {
+      pcJamSoundSpamToastAt = now;
+      toast(`Zu viele Sounds – warte noch ${sec} s`);
+    }
+    syncPcJamSoundCooldownUI();
+    return false;
+  }
+  pcJamSoundSentTimes.push(now);
+  pcJamSoundCooldownUntil = now + PC_JAM_SOUND_MIN_GAP_MS;
+  syncPcJamSoundCooldownUI();
+  return true;
+}
+
+function isPcViewingJamChatPanel() {
+  const fullOpen = $('pcFull')?.classList.contains('on');
+  const sideHidden = $('pcSideR')?.classList.contains('hidden');
+  return !fullOpen && !sideHidden && rightTab === 'now';
+}
+function clearPcJamUnread() {
+  if (!pcJamUnreadCount && !pcJamUnreadLastSender && !pcJamUnreadSenders.size) return;
+  pcJamUnreadCount = 0;
+  pcJamUnreadSenders.clear();
+  pcJamUnreadLastSender = '';
+  renderPcNetBar();
+}
+function openPcPlayerAndJamChat() {
+  clearPcJamUnread();
+  if ($('pcFull')?.classList.contains('on')) A.closeFull();
+  $('pcSideR')?.classList.remove('hidden');
+  rightTab = 'now';
+  jamChatExpanded = true;
+  if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
+  renderRightPanel();
+  refreshPcAnimatedCover();
+}
+function renderPcNetBar() {
+  const bar = $('pcNetBar');
+  if (!bar) return;
+  const off = pcNetBannerState.status === 'offline';
+  const slow = pcNetBannerState.status === 'slow';
+  const hasUnread = !off && pcJamUnreadCount > 0 && isJamActive() && Boolean(uiCur());
+  bar.classList.toggle('on', off || slow || hasUnread);
+  bar.classList.toggle('offline', off);
+  bar.classList.toggle('jam-msg', hasUnread);
+  bar.classList.toggle('slow', slow && !hasUnread);
+  if (off) {
+    bar.textContent = pcNetBannerState.label || 'Du bist offline.';
+    return;
+  }
+  if (hasUnread) {
+    const who = pcJamUnreadLastSender || 'Jemand';
+    const txt = pcJamUnreadCount === 1
+      ? `1 neue Nachricht von ${who}`
+      : (pcJamUnreadSenders.size <= 1
+        ? `${pcJamUnreadCount} neue Nachrichten von ${who}`
+        : `${pcJamUnreadCount} neue Nachrichten · zuletzt von ${who}`);
+    bar.innerHTML = `<span class="pcNetBarTxt">${esc(txt)}</span><button type="button" class="pcNetBarBtn" id="pcNetBarShowJamBtn">Anzeigen</button>`;
+    const btn = $('pcNetBarShowJamBtn');
+    if (btn) btn.onclick = e => { e.stopPropagation(); openPcPlayerAndJamChat(); };
+    return;
+  }
+  if (slow) {
+    bar.textContent = pcNetBannerState.label || 'Langsame Verbindung';
+    return;
+  }
+  bar.textContent = '';
+}
+
+function formatPcJamMsgRowHtml(m, isLatest = false, isNew = false) {
   const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
   const isSelf = Boolean(myAccId && m.accountId === myAccId);
   const uname = esc(m.username || m.displayName || 'User');
@@ -3632,9 +3788,9 @@ function formatPcJamMsgRowHtml(m, isLatest = false) {
     body = `<span class="jamChatText">${esc(m.text)}</span>`;
   }
   if (isLatest) {
-    return `<div class="pcJamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+    return `<div class="pcJamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div><span class="jamChatExpandIc" aria-hidden="true">${ic('up')}</span>`;
   }
-  return `<div class="jamChatMsg"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+  return `<div class="jamChatMsg${isNew ? ' is-new' : ''}"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
 }
 function getActivePcJamTypers() {
   const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
@@ -3663,9 +3819,18 @@ function renderPcJamChatUI() {
   if (!live) {
     jamChatExpanded = false;
     jamChatSoundsOpen = false;
+    pcJamChatLastHistSig = '';
+    pcJamChatRenderedIds = [];
+    pcJamChatLastLatestSig = '';
+    pcJamChatLastTypSig = '';
     dock.classList.remove('expanded', 'sounds-open', 'has-msgs', 'has-typing', 'has-feed');
+    if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').innerHTML = '';
+    if ($('pcJamChatLatestRow')) $('pcJamChatLatestRow').innerHTML = '';
+    if ($('pcJamChatTypingRow')) $('pcJamChatTypingRow').innerHTML = '';
+    renderPcNetBar();
     return;
   }
+  if (isPcViewingJamChatPanel()) clearPcJamUnread();
   const msgs = jamChatMessages;
   const typers = getActivePcJamTypers();
   const hasMsgs = msgs.length > 0;
@@ -3677,29 +3842,66 @@ function renderPcJamChatUI() {
   dock.classList.toggle('expanded', jamChatExpanded && hasMsgs);
   dock.classList.toggle('sounds-open', jamChatSoundsOpen);
 
+  const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const amHost = Boolean(myAccId && activeJamData?.hostAccountId === myAccId);
+  const leaveBtn = $('pcJamChatLeaveBtn');
+  if (leaveBtn) {
+    if (!leaveBtn.innerHTML) leaveBtn.innerHTML = ic('logOut');
+    const lbl = amHost ? 'Jam beenden' : 'Jam verlassen';
+    leaveBtn.title = lbl;
+    leaveBtn.setAttribute('aria-label', lbl);
+  }
+
   const histList = $('pcJamChatHistoryList');
   if (histList) {
+    const histSig = msgs.map(m => `${m.msgId || ''}|${m.type}|${m.text || ''}|${m.soundId || ''}|${m.username || ''}`).join('\n') + '::' + myAccId;
+    const histChanged = histSig !== pcJamChatLastHistSig;
+    const forceBottom = histList.dataset.forceBottom === '1';
     const atBottom = (histList.scrollHeight - histList.scrollTop - histList.clientHeight) < 40;
-    histList.innerHTML = msgs.map(m => formatPcJamMsgRowHtml(m, false)).join('');
-    if (jamChatExpanded && (atBottom || histList.dataset.forceBottom === '1')) {
+    if (histChanged) {
+      const nextIds = msgs.map(m => m.msgId || '');
+      const isAppendOnly = pcJamChatRenderedIds.length > 0
+        && nextIds.length >= pcJamChatRenderedIds.length
+        && pcJamChatRenderedIds.every((id, i) => id && id === nextIds[i]);
+      if (isAppendOnly) {
+        const added = msgs.slice(pcJamChatRenderedIds.length);
+        if (added.length) histList.insertAdjacentHTML('beforeend', added.map(m => formatPcJamMsgRowHtml(m, false, true)).join(''));
+      } else {
+        histList.innerHTML = msgs.map(m => formatPcJamMsgRowHtml(m, false, false)).join('');
+      }
+      pcJamChatLastHistSig = histSig;
+      pcJamChatRenderedIds = nextIds;
+    }
+    if (jamChatExpanded && (forceBottom || (histChanged && atBottom))) {
       delete histList.dataset.forceBottom;
       requestAnimationFrame(() => { histList.scrollTop = histList.scrollHeight; });
+    } else if (forceBottom) {
+      delete histList.dataset.forceBottom;
     }
   }
   const latestRow = $('pcJamChatLatestRow');
   if (latestRow) {
-    latestRow.innerHTML = hasMsgs ? formatPcJamMsgRowHtml(msgs[msgs.length - 1], true) : '';
+    const lm = hasMsgs ? msgs[msgs.length - 1] : null;
+    const latestSig = lm ? `${lm.msgId || ''}|${lm.type}|${lm.text || ''}|${lm.soundId || ''}|${lm.username || ''}|${myAccId}` : '';
+    if (latestSig !== pcJamChatLastLatestSig) {
+      pcJamChatLastLatestSig = latestSig;
+      latestRow.innerHTML = lm ? formatPcJamMsgRowHtml(lm, true) : '';
+    }
   }
   const typRow = $('pcJamChatTypingRow');
   if (typRow) {
-    if (hasTyping) {
-      let txt = '';
-      if (typers.length === 1) txt = `@${typers[0]} tippt`;
-      else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
-      else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
-      typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
-    } else {
-      typRow.innerHTML = '';
+    const typSig = hasTyping ? typers.join('\n') : '';
+    if (typSig !== pcJamChatLastTypSig) {
+      pcJamChatLastTypSig = typSig;
+      if (hasTyping) {
+        let txt = '';
+        if (typers.length === 1) txt = `@${typers[0]} tippt`;
+        else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
+        else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
+        typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
+      } else {
+        typRow.innerHTML = '';
+      }
     }
   }
   const inp = $('pcJamChatInput');
@@ -3717,29 +3919,62 @@ function handlePcJamChatMessages(list, jamId) {
     jamChatCurJamId = '';
     jamChatInitJamIds.clear();
     jamChatPlayedSoundIds.clear();
+    pcJamChatNotifiedIds.clear();
+    resetPcJamSoundCooldown();
+    clearPcJamUnread();
     renderPcJamChatUI();
     return;
   }
   if (jamChatCurJamId !== jamId) {
     jamChatCurJamId = jamId;
     jamChatMessages = [];
+    pcJamChatLastHistSig = '';
+    pcJamChatRenderedIds = [];
+    pcJamChatLastLatestSig = '';
+    resetPcJamSoundCooldown();
   }
   preloadJamReactionSounds();
   const arr = Array.isArray(list) ? list : [];
   const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
   if (!jamChatInitJamIds.has(jamId)) {
     jamChatInitJamIds.add(jamId);
-    for (const m of arr) if (m?.msgId) jamChatPlayedSoundIds.add(m.msgId);
-  } else {
     for (const m of arr) {
-      if (!m?.msgId || jamChatPlayedSoundIds.has(m.msgId)) continue;
-      jamChatPlayedSoundIds.add(m.msgId);
-      if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
-        if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
-          playJamReactionSound(m.soundId);
+      if (m?.msgId) {
+        jamChatPlayedSoundIds.add(m.msgId);
+        pcJamChatNotifiedIds.add(m.msgId);
+      }
+    }
+  } else {
+    const viewingPanel = isPcViewingJamChatPanel();
+    let unreadAdded = false;
+    for (const m of arr) {
+      if (!m?.msgId) continue;
+      if (!jamChatPlayedSoundIds.has(m.msgId)) {
+        jamChatPlayedSoundIds.add(m.msgId);
+        if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
+          if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
+            const nowMs = Date.now();
+            if (nowMs - pcJamLastRemoteSoundAt >= 2200) {
+              pcJamLastRemoteSoundAt = nowMs;
+              playJamReactionSound(m.soundId);
+            }
+          }
+        }
+      }
+      if (!pcJamChatNotifiedIds.has(m.msgId)) {
+        pcJamChatNotifiedIds.add(m.msgId);
+        if ((!myDevId || m.deviceId !== myDevId) && (!m.createdMs || (Date.now() - m.createdMs) < 60000)) {
+          if (!viewingPanel) {
+            const who = String(m.username || m.displayName || 'Jemand').replace(/^@/, '');
+            pcJamUnreadCount += 1;
+            pcJamUnreadLastSender = who;
+            pcJamUnreadSenders.add(who);
+            unreadAdded = true;
+          }
         }
       }
     }
+    if (unreadAdded) renderPcNetBar();
   }
   jamChatMessages = arr;
   if ($('pcJamChatHistoryList')) $('pcJamChatHistoryList').dataset.forceBottom = '1';
@@ -3766,11 +4001,13 @@ function handlePcJamTypingList(list) {
   const inp = $('pcJamChatInput');
   const latestRow = $('pcJamChatLatestRow');
   const collapseBtn = $('pcJamChatCollapseBtn');
+  const leaveBtn = $('pcJamChatLeaveBtn');
   const sndToggle = $('pcJamChatSoundToggle');
   if (!dock || !form || !inp) return;
 
   if (sndToggle) sndToggle.innerHTML = ic('speaker');
   if (collapseBtn) collapseBtn.innerHTML = ic('close');
+  if (leaveBtn) leaveBtn.innerHTML = ic('logOut');
   if ($('pcJamChatSendBtn')) $('pcJamChatSendBtn').innerHTML = ic('send');
 
   inp.addEventListener('focus', () => {
@@ -3827,6 +4064,16 @@ function handlePcJamTypingList(list) {
     renderPcJamChatUI();
   });
 
+  leaveBtn?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const jid = activeJamData?.jamId || window.YoufyFB?.getActiveJamId?.();
+    if (!jid) return;
+    jamChatExpanded = false;
+    jamChatSoundsOpen = false;
+    renderPcJamChatUI();
+    await window.YoufyFB?.cancelOrLeaveJam?.(jid);
+  });
+
   dock.querySelectorAll('[data-pc-jam-sound]').forEach(btn => {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -3836,6 +4083,7 @@ function handlePcJamTypingList(list) {
       const soundId = btn.dataset.pcJamSound;
       const snd = JAM_SOUNDS[soundId];
       if (!soundId || !snd) return;
+      if (!tryConsumePcJamSoundSlot()) return;
       btn.classList.remove('pop');
       void btn.offsetWidth;
       btn.classList.add('pop');
@@ -4223,19 +4471,24 @@ const A = {
   },
   connectSelfDevice: () => transferConnectToDevice(connectMyUid || window.YoufyFB?.getOwnUid?.() || ''),
   connectSelectDevice: e => transferConnectToDevice(e.dataset.uid),
-  toggleRightPanel: () => { $('pcSideR').classList.toggle('hidden'); paintConnectIndicators(); refreshPcAnimatedCover(); },
+  toggleRightPanel: () => { $('pcSideR').classList.toggle('hidden'); paintConnectIndicators(); refreshPcAnimatedCover(); renderPcJamChatUI(); },
   openFull: () => {
     if (!uiCur()) return;
     $('pcFull').classList.add('on');
     $('pcFull').setAttribute('aria-hidden', 'false');
+    document.body.classList.add('pc-full-open');
     paintConnectIndicators();
     renderFullLyrics();
     refreshPcAnimatedCover();
+    renderPcNetBar();
   },
   closeFull: () => {
     $('pcFull').classList.remove('on');
     $('pcFull').setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('pc-full-open');
     refreshPcAnimatedCover();
+    if (isPcViewingJamChatPanel()) clearPcJamUnread();
+    else renderPcNetBar();
   },
   openSleep: openSleepModal,
   setSleepOpt: e => { setSleepTimerOption(e.dataset.val); $('pcSleepModal').hidden = true; },
@@ -4529,6 +4782,7 @@ window.__youfyAppBridge = {
     clearTimeout(jamPublishTimer);
     jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
     jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
+    pcJamChatNotifiedIds.clear(); clearPcJamUnread();
     if (playSrc?.type === 'jam') playSrc = null;
     renderPcJamChatUI();
     showTrack();
@@ -4541,6 +4795,7 @@ window.__youfyAppBridge = {
     activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false;
     jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
     jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
+    pcJamChatNotifiedIds.clear(); clearPcJamUnread();
     if (playSrc?.type === 'jam') playSrc = null;
     renderPcJamChatUI();
     paintConnectIndicators();
@@ -4645,15 +4900,9 @@ function initPcMiniSnow() {
 }
 paintModes(); setPlaying(); restorePlayback(); pushNav({ view:'home' }); initPcMiniSnow();
 window.YoufyNet?.startMonitor?.(st => {
+  pcNetBannerState = { status: st.status || 'online', label: st.label || '' };
+  renderPcNetBar();
   const off = st.status === 'offline';
-  const slow = st.status === 'slow';
-  const bar = $('pcNetBar');
-  if (bar) {
-    bar.classList.toggle('on', off || slow);
-    bar.classList.toggle('offline', off);
-    bar.classList.toggle('slow', slow);
-    bar.textContent = st.label || '';
-  }
   renderLibrary();
   if (!off && !pcHomeLoadedWhenOnline && navCur()?.view === 'home') renderHome();
 });
@@ -5187,6 +5436,9 @@ async function setJamTyping(isTyping, force = false) {
     return false;
   }
 }
+let pcJamFbLastSoundAt = 0;
+let pcJamFbSoundTimes = [];
+let pcJamFbSoundLockUntil = 0;
 async function sendJamChatMessage(opts = {}) {
   const jamId = activeJamId;
   const acc = currentAccount;
@@ -5196,6 +5448,17 @@ async function sendJamChatMessage(opts = {}) {
   const cleanText = String(opts?.text || '').trim().slice(0, 300);
   if (type === 'text' && !cleanText) return null;
   if (type === 'sound' && !['boo', 'like', 'clap', 'fire', 'laugh'].includes(soundId)) return null;
+  if (type === 'sound') {
+    const now = Date.now();
+    pcJamFbSoundTimes = pcJamFbSoundTimes.filter(ts => (now - ts) < 15000);
+    if (now < pcJamFbSoundLockUntil || (now - pcJamFbLastSoundAt) < 2200) return null;
+    if (pcJamFbSoundTimes.length >= 3) {
+      pcJamFbSoundLockUntil = now + 10000;
+      return null;
+    }
+    pcJamFbLastSoundAt = now;
+    pcJamFbSoundTimes.push(now);
+  }
   try {
     await ensureAnonUser();
     await ensureUidMap(acc.accountId);

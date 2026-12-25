@@ -1008,6 +1008,9 @@ async function setJamTyping(isTyping, force = false) {
   }
 }
 
+let jamFbLastSoundAt = 0;
+let jamFbSoundTimes = [];
+let jamFbSoundLockUntil = 0;
 async function sendJamChatMessage(opts = {}) {
   const jamId = activeJamId;
   const acc = currentAccount;
@@ -1017,6 +1020,17 @@ async function sendJamChatMessage(opts = {}) {
   const cleanText = String(opts?.text || '').trim().slice(0, 300);
   if (type === 'text' && !cleanText) return null;
   if (type === 'sound' && !['boo', 'like', 'clap', 'fire', 'laugh'].includes(soundId)) return null;
+  if (type === 'sound') {
+    const now = Date.now();
+    jamFbSoundTimes = jamFbSoundTimes.filter(ts => (now - ts) < 15000);
+    if (now < jamFbSoundLockUntil || (now - jamFbLastSoundAt) < 2200) return null;
+    if (jamFbSoundTimes.length >= 3) {
+      jamFbSoundLockUntil = now + 10000;
+      return null;
+    }
+    jamFbLastSoundAt = now;
+    jamFbSoundTimes.push(now);
+  }
   try {
     await ensureAnonUser();
     await ensureUidMap(acc.accountId);

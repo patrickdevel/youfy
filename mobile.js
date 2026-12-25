@@ -79,7 +79,9 @@ const P = {
   speakerBadge:'<circle cx="12" cy="12" r="9.5"/><path d="M10.2 9 7.8 11H6v2h1.8l2.4 2z" fill="currentColor" stroke="none"/><path d="M13.3 9.6a3.4 3.4 0 0 1 0 4.8M15.4 7.8a6 6 0 0 1 0 8.4"/>',
   translate:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/>',
   jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>',
-  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>'
+  send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
+  up:'<path d="m6 15 6-6 6 6"/>',
+  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -3337,6 +3339,34 @@ function renderConnectSheetContent(refreshOnly = false) {
 
   const jamLive = isJamActive();
   const jamCount = jamLive ? Math.max(1, (activeJamData.participants || []).length || 1) : 0;
+  const jamCardHtml = (() => {
+    if (!jamLive) {
+      return `<button type="button" class="spConnAddCard" data-act="startJamLink">
+        <span class="spConnAddCardIc">${ic('jam')}</span>
+        <div class="meta">
+          <b>Jam per Link starten</b>
+          <span>Gemeinsam live hören &amp; Warteschlange teilen</span>
+        </div>
+        <span class="spConnAddCardChev">${ic('chev')}</span>
+      </button>`;
+    }
+    const myId = window.YoufyFB?.getAccount?.()?.accountId || '';
+    const hostName = activeJamData.hostDisplayName || activeJamData.hostUsername || 'Youfy';
+    const parts = (Array.isArray(activeJamData.participants) ? activeJamData.participants : []).map(p => p.displayName || p.username).filter(Boolean);
+    const whoTxt = parts.length > 1 ? parts.join(', ') : (parts[0] || hostName);
+    const amHost = Boolean(myId && activeJamData.hostAccountId === myId);
+    return `<div class="drawerJamLive spConnJamLive">
+      <div class="drawerJamLiveTop">
+        <div class="drawerJamLiveTitle">${ic('jam')}<span>Youfy Jam · Live</span></div>
+        <span style="font-size:11px;font-weight:750;color:#b8f7cd">${jamCount} Live</span>
+      </div>
+      <div class="drawerJamLiveSub">Mit ${esc(whoTxt)} · Alle können Songs zur Warteschlange hinzufügen</div>
+      <div class="drawerJamLiveBtns">
+        <button type="button" class="drawerJamBtn acc" data-act="shareActiveJam">${ic('share')}<span>Link teilen</span></button>
+        <button type="button" class="drawerJamBtn" data-act="leaveOrEndJam" data-jid="${esc(activeJamData.jamId)}">${amHost ? 'Jam beenden' : 'Verlassen'}</button>
+      </div>
+    </div>`;
+  })();
   const html = `
     <div class="spConnHead">Connect</div>
     <button type="button" class="spConnAddCard" data-act="openConnectAdd">
@@ -3347,21 +3377,7 @@ function renderConnectSheetContent(refreshOnly = false) {
       </div>
       <span class="spConnAddCardChev">${ic('chev')}</span>
     </button>
-    ${jamLive ? `<button type="button" class="spConnAddCard" data-act="shareActiveJam">
-      <span class="spConnAddCardIc">${ic('jam')}</span>
-      <div class="meta">
-        <b>Youfy Jam aktiv (${jamCount} Live)</b>
-        <span>Einladungslink teilen</span>
-      </div>
-      <span class="spConnAddCardChev">${ic('share')}</span>
-    </button>` : `<button type="button" class="spConnAddCard" data-act="startJamLink">
-      <span class="spConnAddCardIc">${ic('jam')}</span>
-      <div class="meta">
-        <b>Jam per Link starten</b>
-        <span>Gemeinsam live hören &amp; Warteschlange teilen</span>
-      </div>
-      <span class="spConnAddCardChev">${ic('chev')}</span>
-    </button>`}
+    ${jamCardHtml}
     <div class="spConnHero">
       <div class="spConnHeroTop">
         <div class="spConnHeroMeta">
@@ -4248,9 +4264,143 @@ let jamChatSoundsOpen = false;
 let jamChatCurJamId = '';
 let jamChatInitJamIds = new Set();
 let jamChatPlayedSoundIds = new Set();
+let jamChatNotifiedIds = new Set();
 let jamChatTypingSweepTimer = 0;
+let jamChatLastHistSig = '';
+let jamChatRenderedIds = [];
+let jamChatLastLatestSig = '';
+let jamChatLastTypSig = '';
+let jamUnreadCount = 0;
+let jamUnreadSenders = new Set();
+let jamUnreadLastSender = '';
+let netBannerState = { status: 'online', label: '' };
 
-function formatJamMsgRowHtml(m, isLatest = false) {
+const JAM_SOUND_MIN_GAP_MS = 2500;
+const JAM_SOUND_WINDOW_MS = 15000;
+const JAM_SOUND_MAX_IN_WINDOW = 3;
+const JAM_SOUND_LOCK_MS = 10000;
+let jamSoundSentTimes = [];
+let jamSoundLockUntil = 0;
+let jamSoundCooldownUntil = 0;
+let jamSoundCooldownTimer = 0;
+let jamSoundSpamToastAt = 0;
+let jamLastRemoteSoundAt = 0;
+
+function syncJamSoundCooldownUI() {
+  const row = $('jamChatSoundsRow');
+  const until = Math.max(jamSoundCooldownUntil, jamSoundLockUntil);
+  const active = until > Date.now();
+  if (row) row.classList.toggle('is-cooldown', active);
+  clearTimeout(jamSoundCooldownTimer);
+  jamSoundCooldownTimer = 0;
+  if (active) {
+    jamSoundCooldownTimer = setTimeout(syncJamSoundCooldownUI, Math.max(60, until - Date.now() + 30));
+  }
+}
+function resetJamSoundCooldown() {
+  jamSoundSentTimes = [];
+  jamSoundLockUntil = 0;
+  jamSoundCooldownUntil = 0;
+  clearTimeout(jamSoundCooldownTimer);
+  jamSoundCooldownTimer = 0;
+  syncJamSoundCooldownUI();
+}
+function tryConsumeJamSoundSlot() {
+  const now = Date.now();
+  jamSoundSentTimes = jamSoundSentTimes.filter(ts => (now - ts) < JAM_SOUND_WINDOW_MS);
+  if (now < jamSoundLockUntil) {
+    const sec = Math.max(1, Math.ceil((jamSoundLockUntil - now) / 1000));
+    if (now - jamSoundSpamToastAt > 1600) {
+      jamSoundSpamToastAt = now;
+      toast(`Zu viele Sounds – warte noch ${sec} s`);
+    }
+    syncJamSoundCooldownUI();
+    return false;
+  }
+  const last = jamSoundSentTimes[jamSoundSentTimes.length - 1] || 0;
+  if (last && (now - last) < JAM_SOUND_MIN_GAP_MS) {
+    const sec = Math.max(1, Math.ceil((JAM_SOUND_MIN_GAP_MS - (now - last)) / 1000));
+    if (now - jamSoundSpamToastAt > 1600) {
+      jamSoundSpamToastAt = now;
+      toast(`Kurz warten (${sec} s)`);
+    }
+    syncJamSoundCooldownUI();
+    return false;
+  }
+  if (jamSoundSentTimes.length >= JAM_SOUND_MAX_IN_WINDOW) {
+    jamSoundLockUntil = now + JAM_SOUND_LOCK_MS;
+    const sec = Math.ceil(JAM_SOUND_LOCK_MS / 1000);
+    if (now - jamSoundSpamToastAt > 1600) {
+      jamSoundSpamToastAt = now;
+      toast(`Zu viele Sounds – warte noch ${sec} s`);
+    }
+    syncJamSoundCooldownUI();
+    return false;
+  }
+  jamSoundSentTimes.push(now);
+  jamSoundCooldownUntil = now + JAM_SOUND_MIN_GAP_MS;
+  syncJamSoundCooldownUI();
+  return true;
+}
+
+function clearJamUnread() {
+  if (!jamUnreadCount && !jamUnreadLastSender && !jamUnreadSenders.size) return;
+  jamUnreadCount = 0;
+  jamUnreadSenders.clear();
+  jamUnreadLastSender = '';
+  renderMobileBottomBanner();
+}
+
+function openPlayerAndJamChat() {
+  clearJamUnread();
+  const open = () => {
+    if (!uiCur()) return;
+    jamChatExpanded = true;
+    if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
+    A.openNow();
+    renderJamChatUI();
+  };
+  if ($('drawer')?.classList.contains('on') || $('sheet')?.classList.contains('on') || $('lyricsModal')?.classList.contains('on')) {
+    closeAllOverlays(open);
+  } else {
+    open();
+  }
+}
+
+function renderMobileBottomBanner() {
+  const bar = $('netBar');
+  const off = netBannerState.status === 'offline';
+  const slow = netBannerState.status === 'slow';
+  const hasUnread = !off && jamUnreadCount > 0 && isJamActive() && Boolean(uiCur());
+  document.body.classList.toggle('net-banner-on', off || slow || hasUnread);
+  document.body.classList.toggle('net-offline', off);
+  document.body.classList.toggle('net-jam-msg', hasUnread);
+  document.body.classList.toggle('net-slow', slow && !hasUnread);
+  if (!bar) return;
+  if (off) {
+    bar.textContent = netBannerState.label || 'Du bist offline.';
+    return;
+  }
+  if (hasUnread) {
+    const who = jamUnreadLastSender || 'Jemand';
+    const txt = jamUnreadCount === 1
+      ? `1 neue Nachricht von ${who}`
+      : (jamUnreadSenders.size <= 1
+        ? `${jamUnreadCount} neue Nachrichten von ${who}`
+        : `${jamUnreadCount} neue Nachrichten · zuletzt von ${who}`);
+    bar.innerHTML = `<span class="netBarTxt">${esc(txt)}</span><button type="button" class="netBarBtn" id="netBarShowJamChatBtn">Anzeigen</button>`;
+    const btn = $('netBarShowJamChatBtn');
+    if (btn) btn.onclick = e => { e.stopPropagation(); openPlayerAndJamChat(); };
+    return;
+  }
+  if (slow) {
+    bar.textContent = netBannerState.label || 'Langsame Verbindung';
+    return;
+  }
+  bar.textContent = '';
+}
+
+function formatJamMsgRowHtml(m, isLatest = false, isNew = false) {
   const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
   const isSelf = Boolean(myAccId && m.accountId === myAccId);
   const uname = esc(m.username || m.displayName || 'User');
@@ -4262,9 +4412,9 @@ function formatJamMsgRowHtml(m, isLatest = false) {
     body = `<span class="jamChatText">${esc(m.text)}</span>`;
   }
   if (isLatest) {
-    return `<div class="jamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+    return `<div class="jamChatLatestMain"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div><span class="jamChatExpandIc" aria-hidden="true">${ic('up')}</span>`;
   }
-  return `<div class="jamChatMsg"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
+  return `<div class="jamChatMsg${isNew ? ' is-new' : ''}"><span class="jamChatUser${isSelf ? ' self' : ''}">@${uname}</span>${body}</div>`;
 }
 
 function getActiveJamTypers() {
@@ -4295,7 +4445,15 @@ function renderJamChatUI() {
   if (!live) {
     jamChatExpanded = false;
     jamChatSoundsOpen = false;
+    jamChatLastHistSig = '';
+    jamChatRenderedIds = [];
+    jamChatLastLatestSig = '';
+    jamChatLastTypSig = '';
     dock.classList.remove('expanded', 'sounds-open', 'has-msgs', 'has-typing', 'has-feed');
+    if ($('jamChatHistoryList')) $('jamChatHistoryList').innerHTML = '';
+    if ($('jamChatLatestRow')) $('jamChatLatestRow').innerHTML = '';
+    if ($('jamChatTypingRow')) $('jamChatTypingRow').innerHTML = '';
+    renderMobileBottomBanner();
     return;
   }
 
@@ -4310,29 +4468,66 @@ function renderJamChatUI() {
   dock.classList.toggle('expanded', jamChatExpanded && hasMsgs);
   dock.classList.toggle('sounds-open', jamChatSoundsOpen);
 
+  const myAccId = window.YoufyFB?.getAccount?.()?.accountId || '';
+  const amHost = Boolean(myAccId && activeJamData?.hostAccountId === myAccId);
+  const leaveBtn = $('jamChatLeaveBtn');
+  if (leaveBtn) {
+    if (!leaveBtn.innerHTML) leaveBtn.innerHTML = ic('logOut');
+    const lbl = amHost ? 'Jam beenden' : 'Jam verlassen';
+    leaveBtn.title = lbl;
+    leaveBtn.setAttribute('aria-label', lbl);
+  }
+
   const histList = $('jamChatHistoryList');
   if (histList) {
+    const histSig = msgs.map(m => `${m.msgId || ''}|${m.type}|${m.text || ''}|${m.soundId || ''}|${m.username || ''}`).join('\n') + '::' + myAccId;
+    const histChanged = histSig !== jamChatLastHistSig;
+    const forceBottom = histList.dataset.forceBottom === '1';
     const atBottom = (histList.scrollHeight - histList.scrollTop - histList.clientHeight) < 40;
-    histList.innerHTML = msgs.map(m => formatJamMsgRowHtml(m, false)).join('');
-    if (jamChatExpanded && (atBottom || histList.dataset.forceBottom === '1')) {
+    if (histChanged) {
+      const nextIds = msgs.map(m => m.msgId || '');
+      const isAppendOnly = jamChatRenderedIds.length > 0
+        && nextIds.length >= jamChatRenderedIds.length
+        && jamChatRenderedIds.every((id, i) => id && id === nextIds[i]);
+      if (isAppendOnly) {
+        const added = msgs.slice(jamChatRenderedIds.length);
+        if (added.length) histList.insertAdjacentHTML('beforeend', added.map(m => formatJamMsgRowHtml(m, false, true)).join(''));
+      } else {
+        histList.innerHTML = msgs.map(m => formatJamMsgRowHtml(m, false, false)).join('');
+      }
+      jamChatLastHistSig = histSig;
+      jamChatRenderedIds = nextIds;
+    }
+    if (jamChatExpanded && (forceBottom || (histChanged && atBottom))) {
       delete histList.dataset.forceBottom;
       requestAnimationFrame(() => { histList.scrollTop = histList.scrollHeight; });
+    } else if (forceBottom) {
+      delete histList.dataset.forceBottom;
     }
   }
   const latestRow = $('jamChatLatestRow');
   if (latestRow) {
-    latestRow.innerHTML = hasMsgs ? formatJamMsgRowHtml(msgs[msgs.length - 1], true) : '';
+    const lm = hasMsgs ? msgs[msgs.length - 1] : null;
+    const latestSig = lm ? `${lm.msgId || ''}|${lm.type}|${lm.text || ''}|${lm.soundId || ''}|${lm.username || ''}|${myAccId}` : '';
+    if (latestSig !== jamChatLastLatestSig) {
+      jamChatLastLatestSig = latestSig;
+      latestRow.innerHTML = lm ? formatJamMsgRowHtml(lm, true) : '';
+    }
   }
   const typRow = $('jamChatTypingRow');
   if (typRow) {
-    if (hasTyping) {
-      let txt = '';
-      if (typers.length === 1) txt = `@${typers[0]} tippt`;
-      else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
-      else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
-      typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
-    } else {
-      typRow.innerHTML = '';
+    const typSig = hasTyping ? typers.join('\n') : '';
+    if (typSig !== jamChatLastTypSig) {
+      jamChatLastTypSig = typSig;
+      if (hasTyping) {
+        let txt = '';
+        if (typers.length === 1) txt = `@${typers[0]} tippt`;
+        else if (typers.length === 2) txt = `@${typers[0]} und @${typers[1]} tippen`;
+        else txt = `@${typers[0]}, @${typers[1]} und ${typers.length - 2} weitere tippen`;
+        typRow.innerHTML = `<span class="jamTypingDots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(txt)}</span>`;
+      } else {
+        typRow.innerHTML = '';
+      }
     }
   }
   const inp = $('jamChatInput');
@@ -4351,29 +4546,62 @@ function handleJamChatMessages(list, jamId) {
     jamChatCurJamId = '';
     jamChatInitJamIds.clear();
     jamChatPlayedSoundIds.clear();
+    jamChatNotifiedIds.clear();
+    resetJamSoundCooldown();
+    clearJamUnread();
     renderJamChatUI();
     return;
   }
   if (jamChatCurJamId !== jamId) {
     jamChatCurJamId = jamId;
     jamChatMessages = [];
+    jamChatLastHistSig = '';
+    jamChatRenderedIds = [];
+    jamChatLastLatestSig = '';
+    resetJamSoundCooldown();
   }
   preloadJamReactionSounds();
   const arr = Array.isArray(list) ? list : [];
   const myDevId = window.YoufyFB?.getJamDeviceId?.() || '';
   if (!jamChatInitJamIds.has(jamId)) {
     jamChatInitJamIds.add(jamId);
-    for (const m of arr) if (m?.msgId) jamChatPlayedSoundIds.add(m.msgId);
-  } else {
     for (const m of arr) {
-      if (!m?.msgId || jamChatPlayedSoundIds.has(m.msgId)) continue;
-      jamChatPlayedSoundIds.add(m.msgId);
-      if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
-        if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
-          playJamReactionSound(m.soundId);
+      if (m?.msgId) {
+        jamChatPlayedSoundIds.add(m.msgId);
+        jamChatNotifiedIds.add(m.msgId);
+      }
+    }
+  } else {
+    const playerVisible = Boolean($('now')?.classList.contains('on') && !$('lyricsModal')?.classList.contains('on'));
+    let unreadAdded = false;
+    for (const m of arr) {
+      if (!m?.msgId) continue;
+      if (!jamChatPlayedSoundIds.has(m.msgId)) {
+        jamChatPlayedSoundIds.add(m.msgId);
+        if (m.type === 'sound' && m.soundId && (!myDevId || m.deviceId !== myDevId)) {
+          if (!m.createdMs || (Date.now() - m.createdMs) < 15000) {
+            const nowMs = Date.now();
+            if (nowMs - jamLastRemoteSoundAt >= 2200) {
+              jamLastRemoteSoundAt = nowMs;
+              playJamReactionSound(m.soundId);
+            }
+          }
+        }
+      }
+      if (!jamChatNotifiedIds.has(m.msgId)) {
+        jamChatNotifiedIds.add(m.msgId);
+        if ((!myDevId || m.deviceId !== myDevId) && (!m.createdMs || (Date.now() - m.createdMs) < 60000)) {
+          if (!playerVisible) {
+            const who = String(m.username || m.displayName || 'Jemand').replace(/^@/, '');
+            jamUnreadCount += 1;
+            jamUnreadLastSender = who;
+            jamUnreadSenders.add(who);
+            unreadAdded = true;
+          }
         }
       }
     }
+    if (unreadAdded) renderMobileBottomBanner();
   }
   jamChatMessages = arr;
   if ($('jamChatHistoryList')) $('jamChatHistoryList').dataset.forceBottom = '1';
@@ -4402,11 +4630,13 @@ function handleJamTypingList(list, jamId) {
   const inp = $('jamChatInput');
   const latestRow = $('jamChatLatestRow');
   const collapseBtn = $('jamChatCollapseBtn');
+  const leaveBtn = $('jamChatLeaveBtn');
   const sndToggle = $('jamChatSoundToggle');
   if (!dock || !form || !inp) return;
 
   if (sndToggle) sndToggle.innerHTML = ic('speaker');
   if (collapseBtn) collapseBtn.innerHTML = ic('close');
+  if (leaveBtn) leaveBtn.innerHTML = ic('logOut');
   if ($('jamChatSendBtn')) $('jamChatSendBtn').innerHTML = ic('send');
 
   inp.addEventListener('focus', () => {
@@ -4463,6 +4693,16 @@ function handleJamTypingList(list, jamId) {
     renderJamChatUI();
   });
 
+  leaveBtn?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const jid = activeJamData?.jamId || window.YoufyFB?.getActiveJamId?.();
+    if (!jid) return;
+    jamChatExpanded = false;
+    jamChatSoundsOpen = false;
+    renderJamChatUI();
+    await window.YoufyFB?.cancelOrLeaveJam?.(jid);
+  });
+
   dock.querySelectorAll('[data-jam-sound]').forEach(btn => {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -4472,6 +4712,7 @@ function handleJamTypingList(list, jamId) {
       const soundId = btn.dataset.jamSound;
       const snd = JAM_SOUNDS[soundId];
       if (!soundId || !snd) return;
+      if (!tryConsumeJamSoundSlot()) return;
       btn.classList.remove('pop');
       void btn.offsetWidth;
       btn.classList.add('pop');
@@ -4905,7 +5146,7 @@ const A = {
   },
   shareTrack: e => { if (e.closest('#sheet')) goBack(); const t = items.get(e.dataset.id); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
   shareNow: () => { const t = uiCur(); if (t) shareLinkUrl(buildShareUrl('song', t.id, t)); },
-  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !uiCur()) return; const n = $('now'), sc = $('nowScroll') || n; sc.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(uiCur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
+  openNow: () => { if (Date.now() < miniSwipeBlockUntil || !uiCur()) return; clearJamUnread(); const n = $('now'), sc = $('nowScroll') || n; sc.scrollTop = 0; n.style.transition = ''; n.style.transform = ''; n.style.borderRadius = ''; n.classList.remove('scrolled'); n.classList.add('on'); pushLayer(() => { $('now').classList.remove('on'); pauseAnimatedCover(); }); if (!$('nowArtistSlot')?.childElementCount && db.settings.artistCard !== false) loadNowCards(uiCur()); updateAdjacentCovers(); refreshAnimatedCoverForCurrent(); requestAnimationFrame(() => { updateMarquees(); updateNowGradientStop(); }); },
   openNowSource: async () => {
     const t = uiCur();
     if (isJamActive()) { A.openDrawer(); return; }
@@ -5977,6 +6218,7 @@ window.__youfyAppBridge = {
     activeJamData = null; jamItemsList = []; jamApplyingSync = false; jamSyncSuppressUntil = 0; jamSkipNextPublish = false; markSeekHold(0);
     jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
     jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
+    jamChatNotifiedIds.clear(); clearJamUnread();
     renderJamChatUI();
     connectState = null; connectDevices = []; connectOwner = false; connectMyUid = '';
     lastHandledCommandId = ''; connectFirstCommandSnap = true;
@@ -6021,6 +6263,7 @@ window.__youfyAppBridge = {
     clearTimeout(jamPublishTimer);
     jamChatMessages = []; jamChatTypingList = []; jamChatExpanded = false; jamChatSoundsOpen = false;
     jamChatCurJamId = ''; clearInterval(jamChatTypingSweepTimer); jamChatTypingSweepTimer = 0;
+    jamChatNotifiedIds.clear(); clearJamUnread();
     if (playSrc?.type === 'jam') playSrc = null;
     setNowFrom('Youfy', null);
     renderDrawerJams();
@@ -6265,13 +6508,9 @@ function initMiniSnow() {
 window.__youfyStartClassic = () => {
   modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback(); initMiniSnow();
   window.YoufyNet?.startMonitor?.(st => {
+    netBannerState = { status: st.status || 'online', label: st.label || '' };
+    renderMobileBottomBanner();
     const off = st.status === 'offline';
-    const slow = st.status === 'slow';
-    document.body.classList.toggle('net-banner-on', off || slow);
-    document.body.classList.toggle('net-offline', off);
-    document.body.classList.toggle('net-slow', slow);
-    const bar = $('netBar');
-    if (bar) bar.textContent = st.label || '';
     if (tab === 'library') renderLibrary();
     if (!off && !homeOfflineLoadedWhenOnline && tab === 'home') renderHome();
   });
