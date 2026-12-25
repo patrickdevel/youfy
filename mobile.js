@@ -7834,10 +7834,18 @@ window.__youfyAppBridge = {
     renderDrawerFriends();
     renderDrawerJams();
     renderQueue();
+    handleDeepLink();
+    const authGate = $('authGate');
+    if (!authGate || authGate.hidden) {
+      const hasFriendInv = Boolean(new URLSearchParams(location.search).get('friend') || (() => { try { return sessionStorage.getItem('youfy.pendingFriendInvite'); } catch (_) { return ''; } })());
+      const hasJamInv = Boolean(new URLSearchParams(location.search).get('jam') || (() => { try { return sessionStorage.getItem('youfy.pendingJamInvite'); } catch (_) { return ''; } })());
+      if (!hasFriendInv && !hasJamInv) setTimeout(maybeShowConnectPromo, 320);
+    }
+  },
+  afterAuthReveal: () => {
     const hasFriendInv = Boolean(new URLSearchParams(location.search).get('friend') || (() => { try { return sessionStorage.getItem('youfy.pendingFriendInvite'); } catch (_) { return ''; } })());
     const hasJamInv = Boolean(new URLSearchParams(location.search).get('jam') || (() => { try { return sessionStorage.getItem('youfy.pendingJamInvite'); } catch (_) { return ''; } })());
-    handleDeepLink();
-    if (!hasFriendInv && !hasJamInv) setTimeout(maybeShowConnectPromo, 320);
+    if (!hasFriendInv && !hasJamInv) setTimeout(maybeShowConnectPromo, 260);
   }
 };
 

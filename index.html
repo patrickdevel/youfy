@@ -315,13 +315,20 @@
     </div>
   </form>
 </div>
-<div id="authGate">
-  <div class="authBox">
-    <div id="authLoadingView" class="authLoading">
-      <div class="authBrand" style="margin-bottom:4px"><img src="icon.svg" alt="Youfy"></div>
-      <div class="authSpin"></div>
-      <span>Konto wird geladen …</span>
+<div id="authGate" class="is-splash">
+  <div class="authSplashBg" id="authSplashBg" aria-hidden="true"></div>
+  <div id="authLoadingView" class="authLoading">
+    <div class="authSplashStage">
+      <div class="authSplashLogoWrap" id="authSplashLogoWrap">
+        <div class="authSplashLogo" id="authSplashLogo"><img src="icon.svg" alt="Youfy"></div>
+      </div>
+      <div class="authDotsWrap" id="authDotsWrap">
+        <div class="authDots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="authLoadTxt">Konto wird abgerufen …</span>
+      </div>
     </div>
+  </div>
+  <div class="authBox">
 
     <div id="authRegisterView" hidden>
       <div class="authBrand">

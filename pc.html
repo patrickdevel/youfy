@@ -535,7 +535,14 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
 /* Auth Gate (matching Youfy account system) */
 #authGate{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;
   background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto}
-.authBox{width:min(400px,100%);display:flex;flex-direction:column}
+#authGate.is-splash{background:transparent;padding:0;overflow:hidden}
+#authGate.is-splash .authBox{display:none}
+#authGate.is-leaving{pointer-events:none}
+#authGate[hidden]{display:none!important}
+.authSplashBg{display:none;position:fixed;inset:0;z-index:0;background:#000;opacity:1;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
+#authGate.is-splash .authSplashBg{display:block}
+#authGate.is-leaving .authSplashBg{opacity:0}
+.authBox{position:relative;z-index:1;width:min(400px,100%);display:flex;flex-direction:column}
 .authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px}
 .authBrand img{width:64px;height:64px;border-radius:50%;background:transparent}
 .authBrand h1{font-size:27px;font-weight:850;margin-top:12px}
@@ -550,9 +557,28 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
 .authSwitch{margin-top:14px;text-align:center;font-size:13.5px;color:var(--sub)}
 .authSwitch button,.authAltBtn{color:#fff;font-weight:750;text-decoration:underline}
 .authAltBtn{display:block;margin:10px auto 0;font-size:13px;color:var(--acc);text-decoration:none}
-.authLoading{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--sub)}
-.authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.authLoading{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.authLoading[hidden]{display:none!important}
+.authSplashStage{position:relative;display:flex;align-items:center;justify-content:center}
+.authSplashLogoWrap{transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.16,1,.3,1);will-change:transform}
+#authGate.is-loading-dots .authSplashLogoWrap{transform:translate3d(0,-24px,0)}
+.authSplashLogo{width:84px;height:84px;border-radius:50%;transform-origin:center center;box-shadow:0 14px 36px rgba(0,0,0,.55);
+  transition:transform .92s cubic-bezier(.16,1,.3,1),opacity .5s ease,box-shadow .92s cubic-bezier(.16,1,.3,1);will-change:transform,opacity}
+.authSplashLogo img{width:100%;height:100%;display:block;border-radius:50%}
+#authGate.is-leaving .authSplashLogo{box-shadow:none}
+.authDotsWrap{position:absolute;left:50%;top:calc(50% + 34px);transform:translate3d(-50%,10px,0) scale(.86);filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:14px;white-space:nowrap;opacity:0;
+  transition:opacity .48s ease .1s,transform .58s cubic-bezier(.16,1,.3,1) .06s,filter .52s ease .08s}
+#authGate.is-loading-dots .authDotsWrap{opacity:1;filter:blur(0);transform:translate3d(-50%,0,0) scale(1)}
+#authGate.is-leaving .authDotsWrap{opacity:0;filter:blur(7px);transform:translate3d(-50%,6px,0) scale(.82);transition:opacity .28s ease,transform .32s ease,filter .28s ease}
+.authDots{display:flex;align-items:center;justify-content:center;gap:9px;height:16px}
+.authDots span{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.35;transform:scale(.52);animation:authDotPulse 1.28s ease-in-out infinite}
+.authDots span:nth-child(2){animation-delay:.2s}
+.authDots span:nth-child(3){animation-delay:.4s}
+@keyframes authDotPulse{0%,80%,100%{transform:scale(.52);opacity:.35}40%{transform:scale(1.26);opacity:1}}
+.authLoadTxt{font-size:13px;font-weight:600;color:rgba(255,255,255,.64);letter-spacing:-.1px}
+html.splash-prep .pcApp{filter:blur(18px) brightness(.72);transition:none!important}
+html.splash-revealing .pcApp{filter:blur(0) brightness(1);transition:filter .9s cubic-bezier(.16,1,.3,1)}
+html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!important;transition:none!important}
 .authTopRow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .authBack{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
 
@@ -833,13 +859,20 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
   </div>
 </div>
 
-<div id="authGate">
-  <div class="authBox">
-    <div id="authLoadingView" class="authLoading">
-      <div class="authBrand" style="margin-bottom:4px"><img src="icon.svg" alt="Youfy"></div>
-      <div class="authSpin"></div>
-      <span>Konto wird geladen …</span>
+<div id="authGate" class="is-splash">
+  <div class="authSplashBg" id="authSplashBg" aria-hidden="true"></div>
+  <div id="authLoadingView" class="authLoading">
+    <div class="authSplashStage">
+      <div class="authSplashLogoWrap" id="authSplashLogoWrap">
+        <div class="authSplashLogo" id="authSplashLogo"><img src="icon.svg" alt="Youfy"></div>
+      </div>
+      <div class="authDotsWrap" id="authDotsWrap">
+        <div class="authDots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="authLoadTxt">Konto wird abgerufen …</span>
+      </div>
     </div>
+  </div>
+  <div class="authBox">
     <div id="authRegisterView" hidden>
       <div class="authBrand">
         <img src="icon.svg" alt="Youfy">
@@ -5275,9 +5308,113 @@ async function pbkdf2Hex(password, saltHex) {
 }
 const normalizeUsername = s => String(s || '').trim().toLowerCase();
 
+let splashShownAt = Date.now();
+let splashDotsTimer = 0;
+let splashWaitTimer = 0;
+let splashDoneTimer = 0;
+let authRevealStarted = false;
+
+function resetSplashTimers() {
+  clearTimeout(splashDotsTimer); splashDotsTimer = 0;
+  clearTimeout(splashWaitTimer); splashWaitTimer = 0;
+  clearTimeout(splashDoneTimer); splashDoneTimer = 0;
+}
+
+function finishHideAuthGate() {
+  const gate = $('authGate');
+  const logo = $('authSplashLogo');
+  document.documentElement.classList.remove('splash-prep', 'splash-revealing');
+  if (gate) {
+    gate.hidden = true;
+    gate.classList.remove('is-splash', 'is-loading-dots', 'is-leaving');
+  }
+  if (logo) {
+    logo.style.transform = '';
+    logo.style.opacity = '';
+  }
+}
+
+function revealAppFromAuthGate() {
+  if (authRevealStarted) return;
+  authRevealStarted = true;
+  const gate = $('authGate');
+  const loadingView = $('authLoadingView');
+  const fromSplash = Boolean(gate && !gate.hidden && loadingView && !loadingView.hidden && gate.classList.contains('is-splash'));
+
+  if (fromSplash) document.documentElement.classList.add('splash-prep');
+  if (!appEntered) {
+    appEntered = true;
+    window.__youfyAppBridge.onSignedIn();
+  }
+  if (!fromSplash) {
+    finishHideAuthGate();
+    return;
+  }
+
+  const elapsed = Date.now() - splashShownAt;
+  const minWait = Math.max(0, 960 - elapsed);
+  const launchFlight = () => {
+    if (!gate || gate.hidden || !gate.classList.contains('is-splash')) {
+      finishHideAuthGate();
+      return;
+    }
+    if (!gate.classList.contains('is-loading-dots')) {
+      clearTimeout(splashDotsTimer);
+      gate.classList.add('is-loading-dots');
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const srcEl = $('authSplashLogo');
+      const dstEl = document.querySelector('.pcBrand img');
+      const src = srcEl?.getBoundingClientRect();
+      const dst = dstEl?.getBoundingClientRect();
+      document.documentElement.classList.remove('splash-prep');
+      document.documentElement.classList.add('splash-revealing');
+      gate.classList.add('is-leaving');
+      const canFly = Boolean(
+        srcEl && src && src.width > 0 &&
+        dst && dst.width >= 16 && dst.height >= 16
+      );
+      if (canFly) {
+        const dx = (dst.left + dst.width / 2) - (src.left + src.width / 2);
+        const dy = (dst.top + dst.height / 2) - (src.top + src.height / 2);
+        const scale = dst.width / src.width;
+        srcEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      } else if (srcEl) {
+        srcEl.style.opacity = '0';
+        srcEl.style.transform = 'translate3d(0, -30px, 0) scale(.62)';
+      }
+      splashDoneTimer = setTimeout(finishHideAuthGate, 950);
+    }));
+  };
+
+  if (minWait > 0) splashWaitTimer = setTimeout(launchFlight, minWait);
+  else launchFlight();
+}
+
 function showAuthView(id) {
+  resetSplashTimers();
+  authRevealStarted = false;
+  document.documentElement.classList.remove('splash-prep', 'splash-revealing');
+  const gate = $('authGate');
+  const logo = $('authSplashLogo');
+  if (logo) {
+    logo.style.transform = '';
+    logo.style.opacity = '';
+  }
+  gate.hidden = false;
   for (const v of ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView']) {
     $(v).hidden = v !== id;
+  }
+  const isSplash = id === 'authLoadingView';
+  gate.classList.toggle('is-splash', isSplash);
+  gate.classList.remove('is-loading-dots', 'is-leaving');
+  if (isSplash) {
+    splashShownAt = Date.now();
+    splashDotsTimer = setTimeout(() => {
+      if (!$('authLoadingView').hidden && !gate.classList.contains('is-leaving')) {
+        gate.classList.add('is-loading-dots');
+      }
+    }, 280);
   }
 }
 
@@ -6403,9 +6540,8 @@ $('loginAlertIgnoreBtn').onclick = () => { $('loginAlertModal').hidden = true; }
 
 function enterApp(acc, { offline = false } = {}) {
   saveLocalAccount(acc);
-  $('authGate').hidden = true;
+  revealAppFromAuthGate();
   if (!offline && auth.currentUser) attachAccountListeners(acc);
-  if (!appEntered) { appEntered = true; window.__youfyAppBridge.onSignedIn(); }
 }
 
 async function pushToCloud() {
@@ -6541,7 +6677,7 @@ $('backToLoginUserFromCode').onclick = () => showAuthView('authLoginUserView');
 $('backToLoginUserFromPass').onclick = () => showAuthView('authLoginUserView');
 $('switchToPassBtn').onclick = () => showAuthView('authLoginPassView');
 $('switchToCodeBtn').onclick = () => showAuthView('authLoginCodeView');
-$('authOfflineBtn').onclick = () => { $('authGate').hidden = true; if (!appEntered) { appEntered = true; window.__youfyAppBridge.onSignedIn(); } };
+$('authOfflineBtn').onclick = () => { revealAppFromAuthGate(); };
 
 $('regForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -6610,9 +6746,7 @@ if (!navigator.onLine) {
   setTimeout(() => {
     if (!appEntered && !navigator.onLine) {
       $('authOfflineBtn').hidden = false;
-      $('authGate').hidden = true;
-      appEntered = true;
-      window.__youfyAppBridge.onSignedIn();
+      revealAppFromAuthGate();
     }
   }, 900);
 }

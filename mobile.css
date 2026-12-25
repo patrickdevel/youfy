@@ -781,8 +781,14 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 /* Auth Gate & Cross-Device Login Alert */
 #authGate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(var(--sat) + 24px) 22px calc(var(--sab) + 94px);
   background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto;overscroll-behavior:none}
+#authGate.is-splash{background:transparent;padding:0;overflow:hidden}
+#authGate.is-splash .authBox{display:none}
+#authGate.is-leaving{pointer-events:none}
 #authGate[hidden]{display:none!important}
-.authBox{width:min(400px,100%);display:flex;flex-direction:column;margin:auto 0}
+.authSplashBg{display:none;position:fixed;inset:0;z-index:0;background:#000;opacity:1;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
+#authGate.is-splash .authSplashBg{display:block}
+#authGate.is-leaving .authSplashBg{opacity:0}
+.authBox{position:relative;z-index:1;width:min(400px,100%);display:flex;flex-direction:column;margin:auto 0}
 .authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:24px}
 .authBrand img{width:64px;height:64px;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.45);background:transparent}
 .authBrand h1{font-size:28px;font-weight:850;letter-spacing:-.6px;margin-top:14px}
@@ -811,9 +817,30 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .authSwitch{margin-top:16px;text-align:center;font-size:14px;color:#a7a7b0}
 .authSwitch button,.authAltBtn{color:#fff;font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .authAltBtn{display:block;margin:10px auto 0;font-size:13.5px;color:#1ed760;text-decoration:none}
-.authLoading{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#b3b3bc;font-size:14px}
-.authSpin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#1ed760;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.authLoading{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.authLoading[hidden]{display:none!important}
+.authSplashStage{position:relative;display:flex;align-items:center;justify-content:center}
+.authSplashLogoWrap{transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.16,1,.3,1);will-change:transform}
+#authGate.is-loading-dots .authSplashLogoWrap{transform:translate3d(0,-24px,0)}
+.authSplashLogo{width:84px;height:84px;border-radius:50%;transform-origin:center center;box-shadow:0 14px 36px rgba(0,0,0,.55);
+  transition:transform .92s cubic-bezier(.16,1,.3,1),opacity .5s ease,box-shadow .92s cubic-bezier(.16,1,.3,1);will-change:transform,opacity}
+.authSplashLogo img{width:100%;height:100%;display:block;border-radius:50%}
+#authGate.is-leaving .authSplashLogo{box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.authDotsWrap{position:absolute;left:50%;top:calc(50% + 34px);transform:translate3d(-50%,10px,0) scale(.86);filter:blur(6px);display:flex;flex-direction:column;align-items:center;gap:14px;white-space:nowrap;opacity:0;
+  transition:opacity .48s ease .1s,transform .58s cubic-bezier(.16,1,.3,1) .06s,filter .52s ease .08s}
+#authGate.is-loading-dots .authDotsWrap{opacity:1;filter:blur(0);transform:translate3d(-50%,0,0) scale(1)}
+#authGate.is-leaving .authDotsWrap{opacity:0;filter:blur(7px);transform:translate3d(-50%,6px,0) scale(.82);transition:opacity .28s ease,transform .32s ease,filter .28s ease}
+.authDots{display:flex;align-items:center;justify-content:center;gap:9px;height:16px}
+.authDots span{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.35;transform:scale(.52);animation:authDotPulse 1.28s ease-in-out infinite}
+.authDots span:nth-child(2){animation-delay:.2s}
+.authDots span:nth-child(3){animation-delay:.4s}
+@keyframes authDotPulse{0%,80%,100%{transform:scale(.52);opacity:.35}40%{transform:scale(1.26);opacity:1}}
+.authLoadTxt{font-size:13px;font-weight:600;color:rgba(255,255,255,.64);letter-spacing:-.1px}
+html.splash-prep main{filter:blur(18px) brightness(.72);transition:none!important}
+html.splash-prep #tabs,html.splash-prep #mini{opacity:0!important;filter:blur(12px);transition:none!important}
+html.splash-revealing main{filter:blur(0) brightness(1);transition:filter .9s cubic-bezier(.16,1,.3,1)}
+html.splash-revealing #tabs,html.splash-revealing #mini{opacity:1;filter:blur(0);transition:filter .86s cubic-bezier(.16,1,.3,1),opacity .86s ease}
+html.splash-prep #v-home .spHeadLogo,html.splash-revealing #v-home .spHeadLogo{opacity:0!important;transition:none!important}
 
 html.app-only-locked body>*:not(#appOnlyGate):not(#toast){display:none!important}
 #appOnlyGate{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 28px) 22px calc(var(--sab) + 28px);
@@ -1185,6 +1212,10 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   .loginAlertBtns{margin-top:12px}
 
   #authGate{padding:calc(var(--sat) + 14px) max(20px,var(--sar)) calc(var(--sab) + 74px) max(20px,var(--sal))}
+  #authGate.is-splash{padding:0}
+  .authSplashLogo{width:70px;height:70px}
+  #authGate.is-loading-dots .authSplashLogoWrap{transform:translate3d(0,-20px,0)}
+  .authDotsWrap{top:calc(50% + 28px);gap:10px}
   .authBox{width:min(440px,100%)}
   .authBrand{margin-bottom:14px}
   .authBrand img{width:48px;height:48px}

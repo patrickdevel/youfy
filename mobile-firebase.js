@@ -85,11 +85,125 @@ document.querySelectorAll('.authEye[data-toggle-pass]').forEach(btn => {
 });
 
 const views = ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView'];
+let splashShownAt = Date.now();
+let splashDotsTimer = 0;
+let splashWaitTimer = 0;
+let splashDoneTimer = 0;
+let authRevealStarted = false;
+
+function resetSplashTimers() {
+  clearTimeout(splashDotsTimer); splashDotsTimer = 0;
+  clearTimeout(splashWaitTimer); splashWaitTimer = 0;
+  clearTimeout(splashDoneTimer); splashDoneTimer = 0;
+}
+
+function finishHideAuthGate() {
+  const gate = $('authGate');
+  const logo = $('authSplashLogo');
+  document.documentElement.classList.remove('splash-prep', 'splash-revealing');
+  if (gate) {
+    gate.hidden = true;
+    gate.classList.remove('is-splash', 'is-loading-dots', 'is-leaving');
+  }
+  if (logo) {
+    logo.style.transform = '';
+    logo.style.opacity = '';
+  }
+  syncFeatureBanner(true);
+  window.__youfyAppBridge?.afterAuthReveal?.();
+}
+
+function revealAppFromAuthGate() {
+  if (authRevealStarted) return;
+  authRevealStarted = true;
+  const gate = $('authGate');
+  const loadingView = $('authLoadingView');
+  const fromSplash = Boolean(gate && !gate.hidden && loadingView && !loadingView.hidden && gate.classList.contains('is-splash'));
+
+  if (fromSplash) {
+    document.documentElement.classList.add('splash-prep');
+  }
+  if (!appEntered) {
+    appEntered = true;
+    window.__youfyAppBridge.onSignedIn();
+  }
+  if (!fromSplash) {
+    finishHideAuthGate();
+    return;
+  }
+
+  const elapsed = Date.now() - splashShownAt;
+  const minWait = Math.max(0, 960 - elapsed);
+  const launchFlight = () => {
+    if (!gate || gate.hidden || !gate.classList.contains('is-splash')) {
+      finishHideAuthGate();
+      return;
+    }
+    if (!gate.classList.contains('is-loading-dots')) {
+      clearTimeout(splashDotsTimer);
+      gate.classList.add('is-loading-dots');
+    }
+    const homeView = $('v-home');
+    if (homeView) {
+      homeView.scrollTop = 0;
+      homeView.querySelector('.spHomeBar')?.classList.remove('scrolled');
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const srcEl = $('authSplashLogo');
+      const dstEl = homeView?.querySelector('.spHeadLogo');
+      const src = srcEl?.getBoundingClientRect();
+      const dst = dstEl?.getBoundingClientRect();
+      document.documentElement.classList.remove('splash-prep');
+      document.documentElement.classList.add('splash-revealing');
+      gate.classList.add('is-leaving');
+      const canFly = Boolean(
+        srcEl && src && src.width > 0 &&
+        homeView?.classList.contains('on') &&
+        dst && dst.width >= 16 && dst.height >= 16 &&
+        dst.bottom > 0 && dst.top < window.innerHeight
+      );
+      if (canFly) {
+        const dx = (dst.left + dst.width / 2) - (src.left + src.width / 2);
+        const dy = (dst.top + dst.height / 2) - (src.top + src.height / 2);
+        const scale = dst.width / src.width;
+        srcEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      } else if (srcEl) {
+        srcEl.style.opacity = '0';
+        srcEl.style.transform = 'translate3d(0, -30px, 0) scale(.62)';
+      }
+      splashDoneTimer = setTimeout(finishHideAuthGate, 950);
+    }));
+  };
+
+  if (minWait > 0) splashWaitTimer = setTimeout(launchFlight, minWait);
+  else launchFlight();
+}
+
 function showAuthView(id) {
-  $('authGate').hidden = false;
+  resetSplashTimers();
+  authRevealStarted = false;
+  document.documentElement.classList.remove('splash-prep', 'splash-revealing');
+  const gate = $('authGate');
+  const logo = $('authSplashLogo');
+  if (logo) {
+    logo.style.transform = '';
+    logo.style.opacity = '';
+  }
+  gate.hidden = false;
   for (const v of views) $(v).hidden = v !== id;
   for (const e of ['regErr', 'loginUserErr', 'loginCodeErr', 'loginPassErr']) $(e).textContent = '';
   resetPasswordVisibility();
+  const isSplash = id === 'authLoadingView';
+  gate.classList.toggle('is-splash', isSplash);
+  gate.classList.remove('is-loading-dots', 'is-leaving');
+  if (isSplash) {
+    splashShownAt = Date.now();
+    splashDotsTimer = setTimeout(() => {
+      if (!$('authLoadingView').hidden && !gate.classList.contains('is-leaving')) {
+        gate.classList.add('is-loading-dots');
+      }
+    }, 280);
+  }
   syncFeatureBanner(id !== 'authLoadingView');
 }
 
@@ -1907,12 +2021,7 @@ async function pushToCloud() {
 
 async function enterApp(acc, opts = {}) {
   saveLocalAccount(acc);
-  $('authGate').hidden = true;
-  syncFeatureBanner(true);
-  if (!appEntered) {
-    appEntered = true;
-    window.__youfyAppBridge.onSignedIn();
-  }
+  revealAppFromAuthGate();
   if (auth.currentUser && !opts.offline) {
     await ensureUidMap(acc.accountId);
     if (currentAccount?.accountId !== acc.accountId) return;
@@ -2425,12 +2534,7 @@ let savedAccBoot = null;
 try { savedAccBoot = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); } catch (_) {}
 
 $('authOfflineBtn').onclick = () => {
-  $('authGate').hidden = true;
-  syncFeatureBanner(true);
-  if (!appEntered) {
-    appEntered = true;
-    window.__youfyAppBridge.onSignedIn();
-  }
+  revealAppFromAuthGate();
   window.__youfyAppBridge.toast('Offline-Modus (lokaler Speicher aktiv)');
 };
 
@@ -2452,10 +2556,7 @@ function startFirebaseBoot() {
           enterApp(savedAccBoot, { offline: true });
         } else {
           $('authOfflineBtn').hidden = false;
-          $('authGate').hidden = true;
-          syncFeatureBanner(true);
-          appEntered = true;
-          window.__youfyAppBridge.onSignedIn();
+          revealAppFromAuthGate();
         }
       }
     }, 900);
