@@ -1502,6 +1502,21 @@ function duckMusicForJamSound(durationMs) {
     animateJamDuck(1, 650);
   }, waitMs);
 }
+function beginJamEndDuck(maxHoldMs = 10000) {
+  const targetUntil = Date.now() + Math.max(1200, Number(maxHoldMs || 0));
+  if (targetUntil > jamDuckHoldUntil) jamDuckHoldUntil = targetUntil;
+  clearTimeout(jamDuckHoldTimer);
+  if (!sleepFadeTimer) animateJamDuck(0.2, 200);
+  jamDuckHoldTimer = setTimeout(() => {
+    finishJamEndDuck();
+  }, Math.max(1200, jamDuckHoldUntil - Date.now()));
+}
+function finishJamEndDuck() {
+  jamDuckHoldUntil = 0;
+  clearTimeout(jamDuckHoldTimer);
+  jamDuckHoldTimer = 0;
+  if (!sleepFadeTimer) animateJamDuck(1, 650);
+}
 function setAppVolume(v) {
   appVol = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
   sleepFadeRestoreVol = appVol;
@@ -1835,6 +1850,20 @@ function scheduleBgResume() {
     bgTimers.push(setTimeout(() => { if (wantPlay && !userPaused) kickPlayback(); }, delay));
   }
 }
+let youfyAppBlurred = false;
+window.__youfySetAppBackground = (bg) => {
+  window.__youfyAppInBackground = Boolean(bg);
+};
+function isMobileAppInBackground() {
+  if (typeof window.__youfyAppInBackground === 'boolean') return window.__youfyAppInBackground;
+  if (document.hidden || (document.visibilityState && document.visibilityState !== 'visible')) return true;
+  if (IN_APP) {
+    const activeEl = document.activeElement;
+    if (youfyAppBlurred) return true;
+    if (typeof document.hasFocus === 'function' && !document.hasFocus() && activeEl?.tagName !== 'IFRAME') return true;
+  }
+  return false;
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     savePlayback();
@@ -1847,7 +1876,13 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => { savePlayback(); if (wantPlay && !userPaused) scheduleBgResume(); });
 addEventListener('beforeunload', () => { savePlayback(); });
 addEventListener('pageshow', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
-addEventListener('focus', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
+addEventListener('blur', () => {
+  if (document.activeElement?.tagName !== 'IFRAME') youfyAppBlurred = true;
+});
+addEventListener('focus', () => {
+  youfyAppBlurred = false;
+  if (wantPlay && !userPaused) scheduleBgResume();
+});
 
 function setNowFrom(from, src) {
   $('nowFrom').textContent = from || 'Youfy';
@@ -4084,8 +4119,10 @@ const JAM_SOUNDS = {
     gain: 0.82
   }
 };
+const JAM_END_SOUND_URL = '/src/assets/audio/end_session.mp3';
 let jamAudioCtx = null;
 const jamSoundCache = Object.create(null);
+let jamEndSoundEntry = null;
 function getJamAudioCtx() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
@@ -4094,6 +4131,32 @@ function getJamAudioCtx() {
     try { jamAudioCtx.resume(); } catch (_) {}
   }
   return jamAudioCtx;
+}
+function ensureJamEndSoundPreloaded() {
+  if (jamEndSoundEntry?.promise) return jamEndSoundEntry.promise;
+  const entry = jamEndSoundEntry = { arrayBuf: null, audioBuf: null, blobUrl: '', durationMs: 0, promise: null };
+  entry.promise = (async () => {
+    try {
+      const res = await fetch(JAM_END_SOUND_URL, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const buf = await res.arrayBuffer();
+      entry.arrayBuf = buf;
+      try {
+        const blob = new Blob([buf], { type: 'audio/mpeg' });
+        entry.blobUrl = URL.createObjectURL(blob);
+      } catch (_) {}
+      if (jamAudioCtx && !entry.audioBuf) {
+        try {
+          entry.audioBuf = await jamAudioCtx.decodeAudioData(buf.slice(0));
+          if (entry.audioBuf?.duration) entry.durationMs = Math.round(entry.audioBuf.duration * 1000);
+        } catch (_) {}
+      }
+      return entry;
+    } catch (_) {
+      return entry;
+    }
+  })();
+  return entry.promise;
 }
 function ensureJamSoundPreloaded(soundId) {
   const snd = JAM_SOUNDS[soundId];
@@ -4124,6 +4187,7 @@ function ensureJamSoundPreloaded(soundId) {
   return entry.promise;
 }
 function preloadJamReactionSounds() {
+  ensureJamEndSoundPreloaded();
   for (const id of Object.keys(JAM_SOUNDS)) {
     ensureJamSoundPreloaded(id);
   }
@@ -4255,6 +4319,99 @@ async function playJamReactionSound(soundId) {
   }
   const ok = await playJamHtmlAudio(entry?.blobUrl || snd.url, snd);
   if (!ok) playJamFallbackSynth(soundId);
+}
+function playJamEndHtmlAudio(srcUrl) {
+  return new Promise((resolve) => {
+    try {
+      const a = new Audio(srcUrl);
+      a.preload = 'auto';
+      a.volume = 0.88;
+      let settled = false;
+      let safetyTimer = 0;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        finishJamEndDuck();
+        resolve(ok);
+      };
+      a.addEventListener('ended', () => done(true), { once: true });
+      a.addEventListener('error', () => done(false), { once: true });
+      const syncSafety = () => {
+        if (a.duration && isFinite(a.duration) && a.duration > 0) {
+          const ms = Math.round(a.duration * 1000);
+          beginJamEndDuck(ms + 400);
+          clearTimeout(safetyTimer);
+          safetyTimer = setTimeout(() => done(true), ms + 450);
+        }
+      };
+      a.addEventListener('loadedmetadata', syncSafety, { once: true });
+      beginJamEndDuck(6500);
+      setTimeout(() => {
+        if (settled) return;
+        const p = a.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            syncSafety();
+            if (!safetyTimer) safetyTimer = setTimeout(() => done(true), 6500);
+          }).catch(() => done(false));
+        } else {
+          syncSafety();
+          if (!safetyTimer) safetyTimer = setTimeout(() => done(true), 6500);
+        }
+      }, 190);
+    } catch (_) {
+      finishJamEndDuck();
+      resolve(false);
+    }
+  });
+}
+async function playJamEndSound() {
+  const loadPromise = ensureJamEndSoundPreloaded();
+  let entry = jamEndSoundEntry;
+  if (loadPromise && !entry?.arrayBuf && !entry?.audioBuf) {
+    try { await Promise.race([loadPromise, new Promise(r => setTimeout(r, 1200))]); } catch (_) {}
+    entry = jamEndSoundEntry;
+  }
+  const ctx = getJamAudioCtx();
+  if (ctx) {
+    if (ctx.state === 'suspended') {
+      try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 180))]); } catch (_) {}
+    }
+    if (!entry?.audioBuf && entry?.arrayBuf) {
+      try {
+        entry.audioBuf = await ctx.decodeAudioData(entry.arrayBuf.slice(0));
+      } catch (_) {}
+    }
+    if (ctx.state === 'running' && entry?.audioBuf) {
+      const dur = Math.max(0.25, entry.audioBuf.duration);
+      const durMs = Math.round(dur * 1000);
+      const delaySec = 0.19;
+      beginJamEndDuck(durMs + 250);
+      const startAt = ctx.currentTime + delaySec;
+      const g = ctx.createGain();
+      const fadeOut = Math.min(0.18, dur * 0.15);
+      g.gain.setValueAtTime(0.001, startAt);
+      g.gain.linearRampToValueAtTime(0.9, startAt + 0.025);
+      g.gain.setValueAtTime(0.9, startAt + Math.max(0.03, dur - fadeOut));
+      g.gain.linearRampToValueAtTime(0.001, startAt + dur);
+      g.connect(ctx.destination);
+      const src = ctx.createBufferSource();
+      src.buffer = entry.audioBuf;
+      src.connect(g);
+      let done = false;
+      const endFinish = () => {
+        if (done) return;
+        done = true;
+        finishJamEndDuck();
+      };
+      src.onended = endFinish;
+      setTimeout(endFinish, durMs + 350);
+      src.start(startAt);
+      return;
+    }
+  }
+  await playJamEndHtmlAudio(entry?.blobUrl || JAM_END_SOUND_URL);
 }
 
 let jamChatMessages = [];
@@ -6245,7 +6402,10 @@ window.__youfyAppBridge = {
     jamItemsList = Array.isArray(list) ? list : [];
     if (activeId) {
       const hit = jamItemsList.find(x => x.jamId === activeId)?.jam;
-      if (hit && hit.status === 'live') activeJamData = hit;
+      if (hit && hit.status === 'live') {
+        activeJamData = hit;
+        preloadJamReactionSounds();
+      }
     } else if (activeJamData && activeJamData.jamId !== activeId) {
       activeJamData = null;
     }
@@ -6258,6 +6418,7 @@ window.__youfyAppBridge = {
   onJamEnded: (jamId, data) => {
     if (activeJamData?.jamId !== jamId && !activeJamData) return;
     const endedHost = data?.lastActorName || activeJamData?.hostDisplayName || '';
+    const shouldPlayEndAudio = Boolean(data?.status === 'ended' && isMobileAppInBackground());
     activeJamData = null;
     jamApplyingSync = false;
     clearTimeout(jamPublishTimer);
@@ -6271,6 +6432,7 @@ window.__youfyAppBridge = {
     showTrack();
     renderQueue();
     if (connectSheetOpen && $('sheet').classList.contains('on')) renderConnectSheetContent(true);
+    if (shouldPlayEndAudio) playJamEndSound();
     if (data?.status === 'ended' && endedHost) toast(`${endedHost} hat den Jam beendet`);
   },
   onJamChatMessages: (list, jamId) => {

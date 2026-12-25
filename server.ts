@@ -963,6 +963,7 @@ const PUBLIC_FILES: Record<string, string> = {
   '/icon-512.png': 'icon-512.png',
   '/manifest.webmanifest': 'manifest.webmanifest',
   '/src/assets/images/connect_promo_card_1798117953270.jpg': 'src/assets/images/connect_promo_card_1798117953270.jpg',
+  '/src/assets/audio/end_session.mp3': 'src/assets/audio/end_session.mp3',
 };
 
 app.get(Object.keys(PUBLIC_FILES), (req: Request, res: Response) => {
