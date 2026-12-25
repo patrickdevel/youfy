@@ -532,9 +532,10 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
 .pcBtnGhost:hover{background:rgba(255,255,255,.08)}
 .pcBtnAcc{height:38px;padding:0 18px;border-radius:99px;background:var(--acc);color:#000;font-weight:800}
 
-/* Auth Gate (matching Youfy account system) */
-#authGate{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;
-  background:radial-gradient(85% 55% at 50% 0%,rgba(30,215,96,.18),transparent 65%),#121212;overflow-y:auto}
+/* Auth Gate (Mobile UI liquid-glass aesthetic) */
+#authGate{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;
+  background:radial-gradient(78% 48% at 15% 0%,rgba(125,122,255,.24),transparent 70%),radial-gradient(66% 42% at 92% 4%,rgba(255,106,136,.15),transparent 70%),#121212;
+  overflow-y:auto;overscroll-behavior:contain}
 #authGate.is-splash{background:transparent;padding:0;overflow:hidden}
 #authGate.is-splash .authBox{display:none}
 #authGate.is-leaving{pointer-events:none}
@@ -542,21 +543,58 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
 .authSplashBg{display:none;position:fixed;inset:0;z-index:0;background:#000;opacity:1;pointer-events:none;transition:opacity .9s cubic-bezier(.16,1,.3,1)}
 #authGate.is-splash .authSplashBg{display:block}
 #authGate.is-leaving .authSplashBg{opacity:0}
-.authBox{position:relative;z-index:1;width:min(400px,100%);display:flex;flex-direction:column}
+.authBox{position:relative;z-index:1;flex:none;width:min(408px,100%);display:flex;flex-direction:column;margin:auto 0;padding:28px 24px 24px;border-radius:28px;
+  background:rgba(24,24,30,.66);backdrop-filter:blur(22px) saturate(1.55);-webkit-backdrop-filter:blur(22px) saturate(1.55);
+  box-shadow:0 24px 64px rgba(0,0,0,.58),inset 0 0 0 .5px rgba(255,255,255,.18);overflow:hidden}
+.authBox::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.075) 0%,transparent 38%);pointer-events:none}
+.authBox>div{position:relative;z-index:1}
+#authGate:not(.is-splash) .authBox>div:not([hidden]){animation:authViewIn .34s cubic-bezier(.16,1,.3,1) both}
+@keyframes authViewIn{from{opacity:0;transform:translate3d(0,10px,0) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 .authBrand{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px}
-.authBrand img{width:64px;height:64px;border-radius:50%;background:transparent}
-.authBrand h1{font-size:27px;font-weight:850;margin-top:12px}
-.authBrand p{font-size:14px;color:var(--sub);line-height:1.45;margin-top:8px}
-.authForm{display:flex;flex-direction:column;gap:10px}
-.authLbl{font-size:12.5px;font-weight:700;color:#d0d0d8}
-.authIn{width:100%;height:46px;border-radius:10px;background:#222229;border:1px solid rgba(255,255,255,.12);padding:0 14px;font-size:15px}
-.authIn:focus{border-color:var(--acc)}
-.authIn.code{height:56px;font-size:26px;font-weight:850;letter-spacing:9px;text-align:center}
-.authErr{min-height:18px;font-size:13px;font-weight:600;color:#ff6b6b;text-align:center}
-.authPrimary{height:48px;border-radius:99px;background:var(--acc);color:#000;font-size:15px;font-weight:800}
-.authSwitch{margin-top:14px;text-align:center;font-size:13.5px;color:var(--sub)}
-.authSwitch button,.authAltBtn{color:#fff;font-weight:750;text-decoration:underline}
-.authAltBtn{display:block;margin:10px auto 0;font-size:13px;color:var(--acc);text-decoration:none}
+.authBrand img{width:64px;height:64px;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.48),0 0 22px rgba(255,0,0,.16);background:transparent}
+.authBrand h1{font-size:26px;font-weight:850;letter-spacing:-.55px;line-height:1.15;margin-top:14px}
+.authBrand p{font-size:13.5px;color:#a8a8b3;line-height:1.45;margin-top:7px;max-width:330px}
+.authTopRow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.authTopRow h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.authBack{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.15);display:grid;place-items:center;color:#fff;flex:none;
+  transition:transform .14s,background .15s}
+.authBack:hover{background:rgba(255,255,255,.16)}
+.authBack:active{transform:scale(.92)}
+.authBack svg{width:20px;height:20px}
+.authHint{font-size:13.5px;color:#a8a8b3;line-height:1.45;margin-bottom:18px}
+.authForm{display:flex;flex-direction:column;gap:11px}
+.authLbl{font-size:12.5px;font-weight:700;color:#d4d4dc;margin-bottom:-5px;padding-left:3px}
+.authIn{width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.09);padding:0 15px;font-size:15px;color:#fff;
+  transition:border-color .18s,background .18s,box-shadow .18s}
+.authIn::placeholder{color:rgba(255,255,255,.36)}
+.authIn:hover{background:rgba(255,255,255,.095)}
+.authIn:focus{background:rgba(255,255,255,.1);border-color:rgba(30,215,96,.72);box-shadow:0 0 0 3px rgba(30,215,96,.16);outline:none}
+.authPassWrap{position:relative;display:flex;align-items:center}
+.authPassWrap .authIn{padding-right:48px}
+.authEye{position:absolute;right:6px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#9b9ba4;transition:color .15s,background .15s}
+.authEye:hover{background:rgba(255,255,255,.08);color:#fff}
+.authEye:active{background:rgba(255,255,255,.12);color:#fff}
+.authEye svg{width:19px;height:19px}
+.authEye .eyeOff{display:none}
+.authEye.shown{color:#fff}
+.authEye.shown .eyeOn{display:none}
+.authEye.shown .eyeOff{display:block}
+.authIn.code{height:60px;font-size:28px;font-weight:850;letter-spacing:10px;text-align:center;font-variant-numeric:tabular-nums;padding:0 10px}
+.authErr{min-height:18px;font-size:13px;font-weight:600;color:#ff6b6b;line-height:1.35;text-align:center}
+.authPrimary{height:50px;border-radius:99px;background:#1ed760;color:#000;font-size:15.5px;font-weight:800;letter-spacing:-.15px;margin-top:4px;
+  box-shadow:0 8px 24px rgba(30,215,96,.22);transition:transform .15s,opacity .15s,filter .15s}
+.authPrimary:hover{filter:brightness(1.06)}
+.authPrimary:active{transform:scale(.97)}
+.authPrimary:disabled{opacity:.55;box-shadow:none}
+.authSwitch{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);text-align:center;font-size:13.5px;color:#a7a7b2}
+.authSwitch button{color:#fff;font-weight:750;margin-left:4px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.09);text-decoration:none;transition:background .15s,transform .14s}
+.authSwitch button:hover{background:rgba(255,255,255,.16)}
+.authSwitch button:active{transform:scale(.95)}
+.authAltBtn{display:flex;align-items:center;justify-content:center;width:100%;height:42px;margin-top:12px;padding:0 16px;border-radius:99px;
+  background:rgba(255,255,255,.075);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);color:#e2e2ea;font-size:13.5px;font-weight:700;text-decoration:none;
+  transition:transform .14s,background .15s}
+.authAltBtn:hover{background:rgba(255,255,255,.14)}
+.authAltBtn:active{transform:scale(.97)}
 .authLoading{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .authLoading[hidden]{display:none!important}
 .authSplashStage{position:relative;display:flex;align-items:center;justify-content:center}
@@ -579,8 +617,6 @@ body.pc-full-open .pcNetBar.on.jam-msg{position:fixed;top:18px;left:50%;transfor
 html.splash-prep .pcApp{filter:blur(18px) brightness(.72);transition:none!important}
 html.splash-revealing .pcApp{filter:blur(0) brightness(1);transition:filter .9s cubic-bezier(.16,1,.3,1)}
 html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!important;transition:none!important}
-.authTopRow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.authBack{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
 
 #loginAlertModal,#friendReqModal,#jamInviteModal,#jamHostReadyModal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:24px}
 #loginAlertModal[hidden],#friendReqModal[hidden],#jamInviteModal[hidden],#jamHostReadyModal[hidden]{display:none!important}
@@ -881,13 +917,19 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
       </div>
       <form class="authForm" id="regForm">
         <label class="authLbl" for="regName">Name</label>
-        <input class="authIn" id="regName" maxlength="50" placeholder="z. B. Max" required>
+        <input class="authIn" id="regName" maxlength="50" placeholder="z. B. Max" autocomplete="name" required>
         <label class="authLbl" for="regUser">Benutzername</label>
-        <input class="authIn" id="regUser" maxlength="30" placeholder="z. B. max.music" autocapitalize="none" spellcheck="false" required>
+        <input class="authIn" id="regUser" maxlength="30" placeholder="z. B. max.music" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label class="authLbl" for="regPass">Passwort</label>
-        <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" required>
+        <div class="authPassWrap">
+          <input class="authIn" id="regPass" type="password" minlength="6" maxlength="100" placeholder="Mindestens 6 Zeichen" autocomplete="new-password" required>
+          <button type="button" class="authEye" data-toggle-pass="regPass" aria-label="Passwort anzeigen"><span class="eyeOn" data-ic="eye"></span><span class="eyeOff" data-ic="eyeOff"></span></button>
+        </div>
         <label class="authLbl" for="regPass2">Passwort bestätigen</label>
-        <input class="authIn" id="regPass2" type="password" minlength="6" maxlength="100" placeholder="Passwort wiederholen" required>
+        <div class="authPassWrap">
+          <input class="authIn" id="regPass2" type="password" minlength="6" maxlength="100" placeholder="Passwort wiederholen" autocomplete="new-password" required>
+          <button type="button" class="authEye" data-toggle-pass="regPass2" aria-label="Passwort anzeigen"><span class="eyeOn" data-ic="eye"></span><span class="eyeOff" data-ic="eyeOff"></span></button>
+        </div>
         <div class="authErr" id="regErr"></div>
         <button class="authPrimary" type="submit" id="regBtn">Konto erstellen</button>
       </form>
@@ -899,9 +941,10 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
         <button type="button" class="authBack" id="backToRegBtn" aria-label="Zurück"><span data-ic="back"></span></button>
         <h2>Anmelden</h2>
       </div>
+      <p class="authHint">Gib deinen Benutzernamen ein, um dich auf diesem Gerät anzumelden.</p>
       <form class="authForm" id="loginUserForm">
         <label class="authLbl" for="loginUserIn">Benutzername</label>
-        <input class="authIn" id="loginUserIn" maxlength="30" placeholder="dein.benutzername" autocapitalize="none" spellcheck="false" required>
+        <input class="authIn" id="loginUserIn" maxlength="30" placeholder="dein.benutzername" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <div class="authErr" id="loginUserErr"></div>
         <button class="authPrimary" type="submit" id="loginUserBtn">Weiter</button>
       </form>
@@ -912,10 +955,10 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
         <button type="button" class="authBack" id="backToLoginUserFromCode" aria-label="Zurück"><span data-ic="back"></span></button>
         <h2>Gerät bestätigen</h2>
       </div>
-      <p style="font-size:13.5px;color:var(--sub);margin-bottom:12px" id="loginCodeHint"></p>
+      <p class="authHint" id="loginCodeHint"></p>
       <form class="authForm" id="loginCodeForm">
         <label class="authLbl" for="loginCodeIn">6-stelliger Bestätigungscode</label>
-        <input class="authIn code" id="loginCodeIn" inputmode="numeric" maxlength="7" placeholder="000000" required>
+        <input class="authIn code" id="loginCodeIn" inputmode="numeric" pattern="[0-9\s]{6,8}" maxlength="7" placeholder="000000" autocomplete="one-time-code" required>
         <div class="authErr" id="loginCodeErr"></div>
         <button class="authPrimary" type="submit" id="loginCodeBtn">Anmelden</button>
       </form>
@@ -926,10 +969,13 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
         <button type="button" class="authBack" id="backToLoginUserFromPass" aria-label="Zurück"><span data-ic="back"></span></button>
         <h2>Passwort eingeben</h2>
       </div>
-      <p style="font-size:13.5px;color:var(--sub);margin-bottom:12px" id="loginPassHint"></p>
+      <p class="authHint" id="loginPassHint"></p>
       <form class="authForm" id="loginPassForm">
         <label class="authLbl" for="loginPassIn">Passwort</label>
-        <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" required>
+        <div class="authPassWrap">
+          <input class="authIn" id="loginPassIn" type="password" maxlength="100" placeholder="Dein Passwort" autocomplete="current-password" required>
+          <button type="button" class="authEye" data-toggle-pass="loginPassIn" aria-label="Passwort anzeigen"><span class="eyeOn" data-ic="eye"></span><span class="eyeOff" data-ic="eyeOff"></span></button>
+        </div>
         <div class="authErr" id="loginPassErr"></div>
         <button class="authPrimary" type="submit" id="loginPassBtn">Anmelden</button>
       </form>
@@ -1038,10 +1084,23 @@ const P = {
   speaker:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
   send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
   up:'<path d="m6 15 6-6 6 6"/>',
-  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
+  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-5.5 0-9.5-5-10-8a11.7 11.7 0 0 1 3.74-5.74M9.9 4.24A9.1 9.1 0 0 1 12 4c5.5 0 9.5 5 10 8a11.8 11.8 0 0 1-2.16 3.55M14.12 14.12a3 3 0 1 1-4.24-4.24M3 3l18 18"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${P[n] || ''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
+document.querySelectorAll('.authEye[data-toggle-pass]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const inp = $(btn.dataset.togglePass);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.classList.toggle('shown', show);
+    btn.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+    inp.focus();
+  });
+});
 $('pcBackBtn').innerHTML = ic('back');
 $('pcFwdBtn').innerHTML = ic('fwd');
 $('pcHomeBtn').innerHTML = ic('home');
@@ -5391,6 +5450,15 @@ function revealAppFromAuthGate() {
   else launchFlight();
 }
 
+function resetPasswordVisibility() {
+  document.querySelectorAll('.authEye[data-toggle-pass]').forEach(btn => {
+    const inp = $(btn.dataset.togglePass);
+    if (inp) inp.type = 'password';
+    btn.classList.remove('shown');
+    btn.setAttribute('aria-label', 'Passwort anzeigen');
+  });
+}
+
 function showAuthView(id) {
   resetSplashTimers();
   authRevealStarted = false;
@@ -5405,6 +5473,8 @@ function showAuthView(id) {
   for (const v of ['authLoadingView', 'authRegisterView', 'authLoginUserView', 'authLoginCodeView', 'authLoginPassView']) {
     $(v).hidden = v !== id;
   }
+  for (const e of ['regErr', 'loginUserErr', 'loginCodeErr', 'loginPassErr']) $(e).textContent = '';
+  resetPasswordVisibility();
   const isSplash = id === 'authLoadingView';
   gate.classList.toggle('is-splash', isSplash);
   gate.classList.remove('is-loading-dots', 'is-leaving');

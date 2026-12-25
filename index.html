@@ -361,9 +361,9 @@
     <div id="authLoginUserView" hidden>
       <div class="authTopRow">
         <button type="button" class="authBack" id="backToRegBtn" aria-label="Zurück"><span data-icon="back"></span></button>
-        <h2 style="font-size:22px;font-weight:800">Anmelden</h2>
+        <h2>Anmelden</h2>
       </div>
-      <p class="hint" style="margin-bottom:16px">Gib deinen Benutzernamen ein, um dich auf diesem Gerät anzumelden.</p>
+      <p class="authHint">Gib deinen Benutzernamen ein, um dich auf diesem Gerät anzumelden.</p>
       <form class="authForm" id="loginUserForm">
         <label class="authLbl" for="loginUserIn">Benutzername</label>
         <input class="authIn" id="loginUserIn" maxlength="30" placeholder="dein.benutzername" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -376,9 +376,9 @@
     <div id="authLoginCodeView" hidden>
       <div class="authTopRow">
         <button type="button" class="authBack" id="backToLoginUserFromCode" aria-label="Zurück"><span data-icon="back"></span></button>
-        <h2 style="font-size:22px;font-weight:800">Gerät bestätigen</h2>
+        <h2>Gerät bestätigen</h2>
       </div>
-      <p class="hint" id="loginCodeHint" style="margin-bottom:16px"></p>
+      <p class="authHint" id="loginCodeHint"></p>
       <form class="authForm" id="loginCodeForm">
         <label class="authLbl" for="loginCodeIn">6-stelliger Bestätigungscode</label>
         <input class="authIn code" id="loginCodeIn" inputmode="numeric" pattern="[0-9\s]{6,8}" maxlength="7" placeholder="000000" autocomplete="one-time-code" required>
@@ -391,9 +391,9 @@
     <div id="authLoginPassView" hidden>
       <div class="authTopRow">
         <button type="button" class="authBack" id="backToLoginUserFromPass" aria-label="Zurück"><span data-icon="back"></span></button>
-        <h2 style="font-size:22px;font-weight:800">Passwort eingeben</h2>
+        <h2>Passwort eingeben</h2>
       </div>
-      <p class="hint" id="loginPassHint" style="margin-bottom:16px"></p>
+      <p class="authHint" id="loginPassHint"></p>
       <form class="authForm" id="loginPassForm">
         <label class="authLbl" for="loginPassIn">Passwort</label>
         <div class="authPassWrap">
