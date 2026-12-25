@@ -1582,6 +1582,7 @@ if (localAudioEl) {
     trackLoading = false;
     const t = cur();
     toast(t ? `„${t.title}“ ist offline nicht abspielbar.` : 'Offline-Wiedergabe fehlgeschlagen.');
+    if (isNetOfflineNow()) playNoInternetSound();
     if (++fails < 4 && pos < queue.length - 1) next(false); else pause(true);
   });
 }
@@ -1956,7 +1957,7 @@ function loadCurrent(startAt = 0) {
   markSeekHold(resumeSeek);
   keep(true);
   lastLoadAt = Date.now();
-  const isOffline = Boolean(window.YoufyNet?.isOffline?.());
+  const isOffline = isNetOfflineNow();
   if (isOffline) {
     activeEngine = 'local';
     try { yt?.pauseVideo?.(); } catch (_) {}
@@ -1965,6 +1966,7 @@ function loadCurrent(startAt = 0) {
         trackLoading = false; wantPlay = false; userPaused = true; activeEngine = 'yt';
         setPlaying();
         toast(`„${t.title}“ ist offline nicht verfügbar.`);
+        playNoInternetSound();
       }
     });
   } else {
@@ -2052,6 +2054,11 @@ function resume() {
     window.YoufyFB?.publishConnectPlayback?.(true);
     if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('play', true); }
     return;
+  }
+  if (activeEngine !== 'local' && isNetOfflineNow()) {
+    const s = pendingSeek > 0 ? pendingSeek : (resumeSeek > 0 ? resumeSeek : getCurTime());
+    pendingSeek = 0;
+    return loadCurrent(s);
   }
   if (!yt) { wantPlay = true; userPaused = false; trackLoading = true; setPlaying(); return; }
   wantPlay = true; userPaused = false; keep(true);
@@ -2256,6 +2263,14 @@ async function onError() {
   const seq = localLoadSeq;
   if (await tryPlayLocalAudio(t, resumeSeek || 0, seq)) return;
   if (cur() !== t || seq !== localLoadSeq) return;
+  if (isNetOfflineNow()) {
+    trackLoading = false;
+    toast(`„${t.title}“ ist offline nicht verfügbar.`);
+    playNoInternetSound();
+    pause(true);
+    return;
+  }
+  window.YoufyNet?.probe?.();
   if (!triedAlt && !window.YoufyNet?.isOffline?.()) {
     triedAlt = true;
     try {
@@ -4100,9 +4115,16 @@ const JAM_SOUNDS = {
   }
 };
 const JAM_END_SOUND_URL = '/src/assets/audio/end_session.mp3';
+const NO_INTERNET_SOUND_URL = '/src/assets/audio/no_internet.mp3';
+const SFX_CACHE_NAME = 'youfy-sfx-v1';
 let jamAudioCtx = null;
 const jamSoundCache = Object.create(null);
 let jamEndSoundEntry = null;
+let noInternetSoundEntry = null;
+let lastNoInternetSoundAt = 0;
+function isNetOfflineNow() {
+  return Boolean(window.YoufyNet?.isOffline?.() || (typeof navigator !== 'undefined' && navigator.onLine === false));
+}
 function getJamAudioCtx() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
@@ -4392,6 +4414,113 @@ async function playJamEndSound() {
     }
   }
   await playJamEndHtmlAudio(entry?.blobUrl || JAM_END_SOUND_URL);
+}
+function ensureNoInternetSoundPreloaded() {
+  if (noInternetSoundEntry?.promise) return noInternetSoundEntry.promise;
+  if (noInternetSoundEntry?.arrayBuf || noInternetSoundEntry?.blobUrl) return Promise.resolve(noInternetSoundEntry);
+  const entry = noInternetSoundEntry = { arrayBuf: null, audioBuf: null, blobUrl: '', promise: null };
+  entry.promise = (async () => {
+    try {
+      let buf = null;
+      if (typeof caches !== 'undefined') {
+        try {
+          const cache = await caches.open(SFX_CACHE_NAME);
+          const cachedRes = await cache.match(NO_INTERNET_SOUND_URL);
+          if (cachedRes?.ok) {
+            const ct = (cachedRes.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('text/html')) {
+              const b = await cachedRes.arrayBuffer();
+              if (b.byteLength > 128) buf = b;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!buf && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        const res = await fetch(NO_INTERNET_SOUND_URL, { cache: 'force-cache' });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && !ct.includes('text/html')) {
+          const b = await res.arrayBuffer();
+          if (b.byteLength > 128) {
+            buf = b;
+            if (typeof caches !== 'undefined') {
+              try {
+                const cache = await caches.open(SFX_CACHE_NAME);
+                await cache.put(NO_INTERNET_SOUND_URL, new Response(b.slice(0), {
+                  status: 200,
+                  headers: { 'Content-Type': 'audio/mpeg' }
+                }));
+              } catch (_) {}
+            }
+          }
+        }
+      }
+      if (!buf) {
+        if (noInternetSoundEntry === entry) noInternetSoundEntry = null;
+        return null;
+      }
+      entry.arrayBuf = buf;
+      try {
+        const blob = new Blob([buf], { type: 'audio/mpeg' });
+        entry.blobUrl = URL.createObjectURL(blob);
+      } catch (_) {}
+      if (jamAudioCtx && !entry.audioBuf) {
+        try {
+          entry.audioBuf = await jamAudioCtx.decodeAudioData(buf.slice(0));
+        } catch (_) {}
+      }
+      return entry;
+    } catch (_) {
+      if (noInternetSoundEntry === entry) noInternetSoundEntry = null;
+      return null;
+    } finally {
+      entry.promise = null;
+    }
+  })();
+  return entry.promise;
+}
+async function playNoInternetSound() {
+  const now = Date.now();
+  if (now - lastNoInternetSoundAt < 2200) return;
+  lastNoInternetSoundAt = now;
+  let entry = noInternetSoundEntry;
+  if (!entry?.arrayBuf && !entry?.audioBuf) {
+    try {
+      entry = await Promise.race([ensureNoInternetSoundPreloaded(), new Promise(r => setTimeout(() => r(null), 900))]);
+    } catch (_) { entry = noInternetSoundEntry; }
+  }
+  const ctx = getJamAudioCtx();
+  if (ctx && entry?.arrayBuf) {
+    if (ctx.state === 'suspended') {
+      try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 150))]); } catch (_) {}
+    }
+    if (!entry.audioBuf && entry.arrayBuf) {
+      try { entry.audioBuf = await ctx.decodeAudioData(entry.arrayBuf.slice(0)); } catch (_) {}
+    }
+    if (ctx.state === 'running' && entry.audioBuf) {
+      const dur = Math.max(0.2, entry.audioBuf.duration);
+      const startAt = ctx.currentTime + 0.015;
+      const g = ctx.createGain();
+      const fadeOut = Math.min(0.14, dur * 0.15);
+      g.gain.setValueAtTime(0.001, startAt);
+      g.gain.linearRampToValueAtTime(0.9, startAt + 0.02);
+      g.gain.setValueAtTime(0.9, startAt + Math.max(0.03, dur - fadeOut));
+      g.gain.linearRampToValueAtTime(0.001, startAt + dur);
+      g.connect(ctx.destination);
+      const src = ctx.createBufferSource();
+      src.buffer = entry.audioBuf;
+      src.connect(g);
+      src.start(startAt);
+      return;
+    }
+  }
+  const srcUrl = entry?.blobUrl || (!(typeof navigator !== 'undefined' && navigator.onLine === false) ? NO_INTERNET_SOUND_URL : '');
+  if (!srcUrl) return;
+  try {
+    const a = new Audio(srcUrl);
+    a.preload = 'auto';
+    a.volume = 0.88;
+    a.play().catch(() => {});
+  } catch (_) {}
 }
 
 let jamChatMessages = [];
@@ -6648,11 +6777,13 @@ function initMiniSnow() {
   addEventListener('focus', sync);
 }
 window.__youfyStartClassic = () => {
+  ensureNoInternetSoundPreloaded();
   modes(); setPlaying(); renderHome(); renderDrawerFriends(); renderQueue(); restorePlayback(); initMiniSnow();
   window.YoufyNet?.startMonitor?.(st => {
     netBannerState = { status: st.status || 'online', label: st.label || '' };
     renderMobileBottomBanner();
     const off = st.status === 'offline';
+    if (!off) ensureNoInternetSoundPreloaded();
     if (tab === 'library') renderLibrary();
     if (!off && !homeOfflineLoadedWhenOnline && tab === 'home') renderHome();
   });

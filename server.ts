@@ -964,6 +964,7 @@ const PUBLIC_FILES: Record<string, string> = {
   '/manifest.webmanifest': 'manifest.webmanifest',
   '/src/assets/images/connect_promo_card_1798117953270.jpg': 'src/assets/images/connect_promo_card_1798117953270.jpg',
   '/src/assets/audio/end_session.mp3': 'src/assets/audio/end_session.mp3',
+  '/src/assets/audio/no_internet.mp3': 'src/assets/audio/no_internet.mp3',
 };
 
 app.get(Object.keys(PUBLIC_FILES), (req: Request, res: Response) => {
@@ -975,7 +976,9 @@ app.get(Object.keys(PUBLIC_FILES), (req: Request, res: Response) => {
   if (rel === 'index.html') {
     res.setHeader('Permissions-Policy', 'screen-wake-lock=()');
   }
-  res.sendFile(path.join(__dirname, rel));
+  res.sendFile(path.join(__dirname, rel), (err) => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
 });
 
 app.use((_req: Request, res: Response) => {
