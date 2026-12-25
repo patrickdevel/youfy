@@ -986,7 +986,325 @@ function renderLibrary() {
 }
 
 /* ---------- Detailseiten (Playlist & Künstler im Spotify-Stil) ---------- */
-let detail = null, detailStack = [], veilSeq = 0;    // { type, id, data, tab, expanded, bioOpen }
+let detail = null, detailStack = [], veilSeq = 0;    // { type, id, data, tab, expanded, bioOpen, origin }
+let activeDetailMorph = null;
+const DETAIL_OPEN_MS = 540;
+const DETAIL_CLOSE_MS = 560;
+const detailLerp = (a, b, t) => a + (b - a) * t;
+
+function cubicBezierAt(x, x1, y1, x2, y2) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const ax = 3 * x1 - 3 * x2 + 1, bx = 3 * x2 - 6 * x1, cx = 3 * x1;
+  const ay = 3 * y1 - 3 * y2 + 1, by = 3 * y2 - 6 * y1, cy = 3 * y1;
+  let t = x;
+  for (let i = 0; i < 6; i++) {
+    const dx = ((ax * t + bx) * t + cx) * t - x;
+    const ddx = (3 * ax * t + 2 * bx) * t + cx;
+    if (Math.abs(dx) < 1e-4) break;
+    if (Math.abs(ddx) > 1e-5) t -= dx / ddx;
+    else break;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+  }
+  return ((ay * t + by) * t + cy) * t;
+}
+
+function reduceMotionEnabled() {
+  return Boolean(db?.settings?.reduceMotion) || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function getMainViewportBounds() {
+  const host = $('detail')?.offsetParent || document.querySelector('main');
+  if (host) {
+    const r = host.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return r;
+  }
+  return { left: 0, top: 0, width: innerWidth, height: innerHeight };
+}
+
+function findDetailCoverInfo(el) {
+  if (!el || typeof el.closest !== 'function') return null;
+  const card = el.closest('.spQuick, .spTile, .spSpotTop, .spLibCard, .spLibRow, .circle, .row, .spRelease, .spResArtist, .spCat');
+  if (!card) return null;
+  let target = null, hideEl = null, cover = null;
+  if (card.classList.contains('spCat')) {
+    target = hideEl = card;
+    cover = { kind: 'color', color: getComputedStyle(card).backgroundColor || '#23232a' };
+  } else {
+    const heart = card.querySelector('.spQuickHeart, .spLibHeart');
+    const libArt = card.querySelector('.spLibArt');
+    const emptyArt = card.querySelector('.spLibEmpty');
+    const imgEl = (libArt ? libArt.querySelector('img') : null) || card.querySelector('img');
+    if (heart) {
+      target = hideEl = libArt || heart;
+      cover = { kind: 'heart' };
+    } else if (emptyArt && !imgEl) {
+      target = hideEl = libArt || emptyArt;
+      cover = { kind: 'empty' };
+    } else if (imgEl) {
+      target = hideEl = libArt || imgEl;
+      const src = imgEl.currentSrc || imgEl.getAttribute('src') || '';
+      cover = (src && src !== BLANK_COVER) ? { kind: 'img', src } : { kind: 'empty' };
+    } else {
+      return null;
+    }
+  }
+  return { card, target, hideEl, cover };
+}
+
+function measureDetailRect(el) {
+  if (!el || !el.isConnected) return null;
+  const mr = getMainViewportBounds();
+  const r = el.getBoundingClientRect();
+  if (r.width < 12 || r.height < 12) return null;
+  if (r.right <= mr.left + 2 || r.left >= mr.left + mr.width - 2 || r.bottom <= mr.top + 2 || r.top >= mr.top + mr.height - 2) {
+    return null;
+  }
+  const cs = getComputedStyle(el);
+  let radius = parseFloat(cs.borderTopLeftRadius) || 0;
+  if (String(cs.borderTopLeftRadius).includes('%')) radius = Math.min(r.width, r.height) * (radius / 100);
+  if (el.classList?.contains('round') || radius >= Math.min(r.width, r.height) * 0.45) {
+    radius = Math.min(r.width, r.height) / 2;
+  }
+  return { x: r.left - mr.left, y: r.top - mr.top, w: r.width, h: r.height, radius };
+}
+
+function captureDetailOrigin(originEl, type, id) {
+  const info = findDetailCoverInfo(originEl);
+  if (!info) return null;
+  const rect = measureDetailRect(info.target);
+  if (!rect) return null;
+  return { el: info.target, hideEl: info.hideEl, card: info.card, rect, type, id, cover: info.cover };
+}
+
+function findOriginByMeta(type, id) {
+  const bgView = document.querySelector('main > .view.on:not(#detail):not(#v-settings)');
+  if (!bgView) return null;
+  let card = null;
+  if (type === 'liked') card = bgView.querySelector('[data-act="openLiked"]');
+  else if (type === 'own' && id) card = bgView.querySelector(`[data-act="own"][data-id="${CSS.escape(id)}"]`);
+  else if (type === 'playlist' && id) card = bgView.querySelector(`[data-act="playlist"][data-id="${CSS.escape(id)}"]`);
+  else if (type === 'artist' && id) card = bgView.querySelector(`[data-act="artist"][data-id="${CSS.escape(id)}"]`);
+  else if (type === 'genre' && id) card = bgView.querySelector(`[data-act="browse"][data-name="${CSS.escape(id)}"]`);
+  return card ? captureDetailOrigin(card, type, id) : null;
+}
+
+function detailCached(type, id) {
+  if (type === 'own' || type === 'liked' || type === 'shared') return null;
+  const params = type === 'genre'
+    ? (() => { const g = findGenre(id); return { mode: 'home', q: g.q, artists: g.a }; })()
+    : { mode: type, id };
+  const url = API + '?' + new URLSearchParams(params);
+  const hit = mem.get(url);
+  return (hit && Date.now() - hit.t < 36e5) ? hit.d : null;
+}
+
+function renderDetailMorphCover(cover) {
+  const box = $('detailMorphCover');
+  if (!box) return false;
+  if (!cover) {
+    box.innerHTML = '';
+    box.classList.remove('on');
+    return false;
+  }
+  if (cover.kind === 'heart') {
+    box.innerHTML = `<div class="detailMorphHeart">${ic('heart')}</div>`;
+  } else if (cover.kind === 'color') {
+    box.innerHTML = `<div class="detailMorphColor" style="background:${esc(cover.color || '#23232a')}"></div>`;
+  } else if (cover.kind === 'img' && cover.src) {
+    box.innerHTML = `<img src="${esc(cover.src)}" alt="" referrerpolicy="no-referrer">`;
+  } else {
+    box.innerHTML = `<div class="detailMorphEmpty">${ic('music')}</div>`;
+  }
+  box.classList.add('on');
+  return true;
+}
+
+function restoreDetailMorphHide(morph) {
+  if (!morph || morph.hideRestored) return;
+  morph.hideRestored = true;
+  if (morph.hideEl && morph.hideEl.style) morph.hideEl.style.opacity = '';
+}
+
+function cancelDetailMorph(keepOpen) {
+  const m = activeDetailMorph;
+  if (m) {
+    if (m.raf) cancelAnimationFrame(m.raf);
+    restoreDetailMorphHide(m);
+    activeDetailMorph = null;
+  }
+  const detailEl = $('detail'), scrim = $('detailScrim'), coverEl = $('detailMorphCover'), bodyEl = $('detailBody');
+  if (detailEl) {
+    detailEl.classList.remove('morphing', 'morph-closing');
+    detailEl.style.transform = '';
+    detailEl.style.clipPath = '';
+    detailEl.style.opacity = '';
+    if (!keepOpen) {
+      detailEl.classList.remove('on');
+      $('spTop')?.classList.remove('scrolled');
+      if ($('spTopMore')) $('spTopMore').hidden = false;
+    }
+  }
+  if (bodyEl) bodyEl.style.transform = '';
+  if (scrim) {
+    scrim.classList.remove('on');
+    scrim.style.opacity = '';
+  }
+  if (coverEl) {
+    coverEl.classList.remove('on');
+    coverEl.style.opacity = '';
+    coverEl.style.width = '';
+    coverEl.style.height = '';
+    coverEl.innerHTML = '';
+  }
+}
+
+function startDetailMorph(dir, origin, startRect = null) {
+  const detailEl = $('detail'), scrim = $('detailScrim'), coverEl = $('detailMorphCover'), bodyEl = $('detailBody');
+  if (!detailEl || !scrim || !coverEl) return;
+
+  if (reduceMotionEnabled()) {
+    cancelDetailMorph(dir === 'open');
+    if (dir === 'open') detailEl.classList.add('on');
+    return;
+  }
+
+  const mr = getMainViewportBounds();
+  const W = mr.width || innerWidth || 390;
+  const H = mr.height || innerHeight || 844;
+  const fullRect = { x: 0, y: 0, w: W, h: H, radius: 0 };
+  const fbW = W * 0.84, fbH = H * 0.84;
+  const fallbackRect = { x: (W - fbW) / 2, y: (H - fbH) / 2, w: fbW, h: fbH, radius: 26 };
+
+  let cardRect = null;
+  let hideEl = null;
+  let cover = origin?.cover || null;
+  if (origin) {
+    if (origin.el && origin.el.isConnected) {
+      cardRect = measureDetailRect(origin.el);
+      hideEl = origin.hideEl || origin.el;
+    }
+    if (!cardRect && origin.type) {
+      const fresh = findOriginByMeta(origin.type, origin.id);
+      if (fresh) {
+        cardRect = fresh.rect;
+        hideEl = fresh.hideEl || fresh.el;
+        cover = cover || fresh.cover;
+      }
+    }
+    if (!cardRect && dir === 'open' && origin.rect) {
+      cardRect = origin.rect;
+      hideEl = origin.hideEl || origin.el;
+    }
+  }
+
+  const hasCardOrigin = Boolean(cardRect);
+  const targetCardRect = cardRect || fallbackRect;
+  const fromRect = dir === 'open' ? targetCardRect : (startRect || fullRect);
+  const toRect = dir === 'open' ? fullRect : targetCardRect;
+
+  let duration = dir === 'open' ? DETAIL_OPEN_MS : DETAIL_CLOSE_MS;
+  if (dir === 'close' && startRect) {
+    const ratio = Math.min(1, Math.max(0.45, startRect.w / Math.max(1, W)));
+    duration = Math.max(250, Math.round(DETAIL_CLOSE_MS * ratio));
+  }
+
+  const prevScroll = dir === 'close' ? detailEl.scrollTop : 0;
+  detailEl.classList.add('on', 'morphing');
+  detailEl.classList.toggle('morph-closing', dir === 'close');
+  detailEl.scrollTop = 0;
+  if (bodyEl) {
+    bodyEl.style.transition = '';
+    bodyEl.style.transform = prevScroll > 0 ? `translate3d(0,${(-prevScroll).toFixed(2)}px,0)` : '';
+  }
+
+  scrim.classList.add('on');
+  const hasCover = hasCardOrigin && renderDetailMorphCover(cover);
+  if (!hasCover) {
+    coverEl.classList.remove('on');
+    coverEl.style.opacity = '0';
+  }
+
+  if (hideEl && hasCardOrigin) hideEl.style.opacity = '0';
+
+  const morph = {
+    dir,
+    raf: 0,
+    hideEl: hasCardOrigin ? hideEl : null,
+    hideRestored: false,
+    curRect: { ...fromRect }
+  };
+  activeDetailMorph = morph;
+
+  const applyFrame = (p) => {
+    const e = dir === 'open'
+      ? cubicBezierAt(p, 0.36, 0.06, 0.20, 1.0)
+      : cubicBezierAt(p, 0.28, 0.08, 0.16, 1.0);
+
+    const bx = detailLerp(fromRect.x, toRect.x, e);
+    const by = detailLerp(fromRect.y, toRect.y, e);
+    const bw = Math.max(16, detailLerp(fromRect.w, toRect.w, e));
+    const bh = Math.max(16, detailLerp(fromRect.h, toRect.h, e));
+    const baseR = detailLerp(fromRect.radius, toRect.radius, e);
+    const midR = hasCardOrigin ? 26 * Math.sin(Math.PI * p) : 0;
+    const br = Math.max(0, Math.min(Math.min(bw, bh) / 2, baseR + midR));
+
+    morph.curRect = { x: bx, y: by, w: bw, h: bh, radius: br };
+
+    const s = Math.max(0.05, Math.max(bw / W, bh / H));
+    const localW = Math.min(W, bw / s);
+    const localH = Math.min(H, bh / s);
+    const clipR = Math.max(0, W - localW);
+    const clipB = Math.max(0, H - localH);
+    const brLocal = br / s;
+
+    detailEl.style.transform = `translate3d(${bx.toFixed(2)}px,${by.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+    detailEl.style.clipPath = `inset(0px ${clipR.toFixed(2)}px ${clipB.toFixed(2)}px 0px round ${brLocal.toFixed(2)}px)`;
+
+    if (dir === 'open') {
+      scrim.style.opacity = String(Math.min(1, p / 0.32));
+      if (hasCover) {
+        coverEl.style.width = `${localW.toFixed(2)}px`;
+        coverEl.style.height = `${localH.toFixed(2)}px`;
+        coverEl.style.opacity = String(p >= 0.34 ? 0 : Math.max(0, 1 - p / 0.34));
+      }
+      detailEl.style.opacity = hasCardOrigin ? '1' : String(Math.min(1, p / 0.42));
+    } else {
+      scrim.style.opacity = String(Math.max(0, 1 - Math.pow(p, 0.90)));
+      if (hasCover) {
+        coverEl.style.width = `${localW.toFixed(2)}px`;
+        coverEl.style.height = `${localH.toFixed(2)}px`;
+        coverEl.style.opacity = String(p <= 0.48 ? 0 : Math.min(1, (p - 0.48) / 0.42));
+      }
+      if (!hasCardOrigin) {
+        detailEl.style.opacity = String(Math.max(0, 1 - Math.pow(p, 0.88)));
+      } else if (p >= 0.90) {
+        restoreDetailMorphHide(morph);
+        detailEl.style.opacity = String(Math.max(0, 1 - (p - 0.90) / 0.10));
+      } else {
+        detailEl.style.opacity = '1';
+      }
+    }
+  };
+
+  applyFrame(0);
+  const t0 = performance.now();
+  const step = (now) => {
+    if (activeDetailMorph !== morph) return;
+    const p = Math.min(1, (now - t0) / duration);
+    applyFrame(p);
+    if (p < 1) {
+      morph.raf = requestAnimationFrame(step);
+    } else {
+      activeDetailMorph = null;
+      restoreDetailMorphHide(morph);
+      cancelDetailMorph(dir === 'open');
+    }
+  };
+  morph.raf = requestAnimationFrame(step);
+}
+
 function swapScreen(fn) {
   const seq = ++veilSeq, v = $('veil');
   v.classList.remove('out');
@@ -1013,6 +1331,7 @@ function detailReq(type, id) {
 function popDetail() {
   const prev = detailStack.pop();
   if (!prev) return closeDetail();
+  cancelDetailMorph(false);
   detail = prev;
   swapScreen(() => {
     $('spTop').classList.remove('scrolled');
@@ -1022,37 +1341,52 @@ function popDetail() {
     if (prev.data) paintDetailView(); else renderDetail();
   });
 }
-function openDetail(type, id, replace) {
+function openDetail(type, id, replace, originEl = null) {
   const el = $('detail');
+  if (activeDetailMorph?.dir === 'close') cancelDetailMorph(false);
   const wasOpen = el.classList.contains('on');
+  const origin = !wasOpen ? captureDetailOrigin(originEl, type, id) : null;
   if (!replace) {
     if (wasOpen && detail) { detailStack.push(detail); pushLayer(popDetail); }
     else if (!wasOpen) { detailStack = []; pushLayer(closeDetail); }
   }
-  const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false };
+  const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false, origin };
   detail = me;
-  const req = detailReq(type, id);
-  swapScreen(() => {
+  if (type === 'own') {
+    const p = db.own.find(x => x.id === id);
+    if (p) me.data = p;
+  } else if (type === 'liked') {
+    me.data = { name:'Lieblingssongs', tracks: db.liked };
+  } else {
+    const cached = detailCached(type, id);
+    if (cached) me.data = cached;
+  }
+  const req = me.data ? null : detailReq(type, id);
+  const applyDetailContent = () => {
     if (detail !== me) return;
     $('spTop').classList.remove('scrolled');
     $('spTopTitle').textContent = '';
     $('spTopMore').hidden = type === 'genre';
     el.classList.add('on');
     el.scrollTop = 0;
-    if (type === 'own') {
-      const p = db.own.find(x => x.id === id);
-      if (p) { me.data = p; paintDetailView(); }
-    } else if (type === 'liked') {
-      me.data = { name:'Lieblingssongs', tracks: db.liked };
-      paintDetailView();
-    } else if (me.data) {
+    if (me.data) {
       paintDetailView();
     } else {
+      const preview = items.get(id);
+      const seedCover = preview?.cover || me.origin?.cover?.src || '';
+      const seedTitle = preview?.title || preview?.name || '';
       $('detailBody').innerHTML = type === 'genre'
         ? `<div class="spGenreHero"><h1>${esc(id)}</h1><p>Playlists & Künstler</p></div>${skel(4)}`
-        : `<div class="spHero"><div></div></div>${skel(5)}`;
+        : `<div class="spHero">${seedCover ? img(seedCover) : ''}<div>${seedTitle ? `<h1>${esc(seedTitle)}</h1>` : ''}</div></div>${skel(5)}`;
     }
-  });
+  };
+  if (wasOpen) {
+    swapScreen(applyDetailContent);
+  } else {
+    cancelDetailMorph(false);
+    applyDetailContent();
+    startDetailMorph('open', origin);
+  }
   if (req) {
     req.then(d => {
       if (detail !== me) return;
@@ -1065,13 +1399,26 @@ function openDetail(type, id, replace) {
   return { me, req };
 }
 function closeDetail() {
+  const closingDetail = detail;
+  const startRect = activeDetailMorph?.dir === 'open' ? activeDetailMorph.curRect : null;
+  let closingOrigin = closingDetail?.origin || detailStack[0]?.origin || null;
+  if (closingDetail?.type === 'own' && !db.own.some(x => x.id === closingDetail.id)) {
+    closingOrigin = null;
+  } else if (!closingOrigin && closingDetail?.type) {
+    closingOrigin = findOriginByMeta(closingDetail.type, closingDetail.id);
+  }
+  if (activeDetailMorph) {
+    if (activeDetailMorph.raf) cancelAnimationFrame(activeDetailMorph.raf);
+    restoreDetailMorphHide(activeDetailMorph);
+    activeDetailMorph = null;
+  }
   detail = null;
   detailStack = [];
-  swapScreen(() => {
-    $('detail').classList.remove('on');
-    $('spTop').classList.remove('scrolled');
-    $('spTopMore').hidden = false;
-  });
+  if (!$('detail').classList.contains('on')) {
+    cancelDetailMorph(false);
+    return;
+  }
+  startDetailMorph('close', closingOrigin, startRect);
 }
 $('detail').addEventListener('scroll', () => {
   $('spTop').classList.toggle('scrolled', $('detail').scrollTop > (detail?.type === 'genre' ? 80 : 170));
@@ -5302,9 +5649,9 @@ const srcOf = name => name === 'detail' && detail
 
 const A = {
   genre: e => { genre = e.dataset.name; bumpGenreHit(genre); renderHome(); if (genre !== 'Alle') $('v-home').scrollTop = 0; },
-  openGenre: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
+  openGenre: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name, false, e); },
   reloadHome: () => renderHome(),
-  browse: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name); },
+  browse: e => { bumpGenreHit(e.dataset.name); openDetail('genre', e.dataset.name, false, e); },
   lib: e => { libTab = (libTab === e.dataset.name && libTab !== 'Alle') ? 'Alle' : e.dataset.name; renderLibrary(); },
   toggleLibView: () => { libView = libView === 'list' ? 'grid' : 'list'; localStorage.setItem('youfy.libView', libView); renderLibrary(); },
   toggleLibSort: () => { libSort = libSort === 'recent' ? 'alpha' : 'recent'; localStorage.setItem('youfy.libSort', libSort); renderLibrary(); },
@@ -5316,9 +5663,9 @@ const A = {
   delHist: e => { db.history = db.history.filter(h => h !== e.dataset.q); save(); renderSearchRecent(); toast('Aus Suchverlauf entfernt'); },
   delRecent: e => { db.recent = db.recent.filter(t => t.id !== e.dataset.id); save(); paintHomeRecent(true); renderSearchRecent(); toast('Aus Hörverlauf entfernt'); },
   clearHist: () => { db.history = []; save(); renderSearchRecent(); toast('Suchverlauf geleert'); },
-  artist: e => openDetail('artist', e.dataset.id),
-  playlist: e => openDetail('playlist', e.dataset.id),
-  own: e => openDetail('own', e.dataset.id),
+  artist: e => openDetail('artist', e.dataset.id, false, e),
+  playlist: e => openDetail('playlist', e.dataset.id, false, e),
+  own: e => openDetail('own', e.dataset.id, false, e),
   retryDetail: () => renderDetail(),
   back: goBack,
   playList: e => {
@@ -5489,7 +5836,7 @@ const A = {
     }
   },
   goLib: () => setTab('library'),
-  openLiked: () => openDetail('liked', 'liked'),
+  openLiked: e => openDetail('liked', 'liked', false, e),
   spotMenu: e => {
     const p = items.get(e.dataset.id); if (!p) return;
     const on = db.saved.some(x => x.id === p.id);
@@ -6591,9 +6938,10 @@ $('v-search')?.addEventListener('scroll', syncTopHeadScroll, { passive: true });
 
 function setTab(name) {
   const same = tab === name;
-  const hadDetail = $('detail').classList.contains('on');
+  const hadDetail = $('detail').classList.contains('on') && Boolean(detail);
   const hadSettings = $('v-settings').classList.contains('on');
   tab = name; mark(name);
+  cancelDetailMorph(false);
   const applyTab = () => {
     TABS.forEach(t => $('v-' + t).classList.toggle('on', t === name));
     if (name === 'home' && getTasteSignature() !== lastHomeTasteSig) renderHome();
@@ -6606,6 +6954,7 @@ function setTab(name) {
   if (hadDetail || hadSettings) {
     const extra = (hadDetail ? detailStack.length + 1 : 0) + (hadSettings ? 1 : 0);
     if (extra > 1) layers.splice(-(extra - 1));
+    detail = null;
     detailStack = [];
     $('detail').classList.remove('on');
     $('v-settings').classList.remove('on');
@@ -6899,6 +7248,7 @@ window.__youfyAppBridge = {
     pendingListen = { total: 0, year: new Date().getFullYear(), q: [0, 0, 0, 0] };
     listenCarrySec = 0; lastListenTickMs = 0; lastListenFlushAt = 0;
     try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem(LISTEN_CACHE_KEY); localStorage.removeItem(LISTEN_PENDING_KEY); } catch (_) {}
+    cancelDetailMorph(false);
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
     if ($('connectPromoModal')) $('connectPromoModal').hidden = true;
