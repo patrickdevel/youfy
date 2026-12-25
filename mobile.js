@@ -81,7 +81,8 @@ const P = {
   jam:'<circle cx="9" cy="8.5" r="3"/><path d="M3 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16 14.8c2.8.3 5 1.8 5 4.7"/>',
   send:'<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
   up:'<path d="m6 15 6-6 6 6"/>',
-  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
+  logOut:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+  grip:'<circle cx="9" cy="6" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.35" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.35" fill="currentColor" stroke="none"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = ic(e.dataset.icon));
@@ -328,13 +329,15 @@ window.addEventListener('error', e => {
   el.dataset.covFallback = '1';
   el.src = BLANK_COVER;
 }, true);
-function trackRow(t, listName, i) {
+function trackRow(t, listName, i, opts = {}) {
   reg(t);
   const liked = db.liked.some(x => x.id === t.id);
-  return `<div class="row slim${uiCur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}" data-tid="${esc(t.id)}">
+  const drag = Boolean(opts.drag);
+  return `<div class="row slim${drag ? ' qRow' : ''}${uiCur()?.id === t.id ? ' playing' : ''}" role="button" tabindex="0" data-act="playList" data-list="${listName}" data-i="${i}"${drag ? ` data-q-idx="${i}"` : ''} data-tid="${esc(t.id)}">
     ${img(t.cover)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
     <button class="iconBtn${liked ? ' liked' : ''}" data-act="like" data-id="${esc(t.id)}" aria-label="Gefällt mir">${ic('heart')}</button>
-    <button class="iconBtn" data-act="more" data-id="${esc(t.id)}" data-list="${listName}" data-i="${i}" aria-label="Mehr">${ic('more')}</button></div>`;
+    <button class="iconBtn" data-act="more" data-id="${esc(t.id)}" data-list="${listName}" data-i="${i}" aria-label="Mehr">${ic('more')}</button>
+    ${drag ? `<button type="button" class="qDragHandle" data-q-drag="1" aria-label="Reihenfolge verschieben">${ic('grip')}</button>` : ''}</div>`;
 }
 const trackList = (arr, name) => { lists[name] = arr; return arr.map((t, i) => trackRow(t, name, i)).join(''); };
 const listRow = p => `<button class="row" data-act="playlist" data-id="${esc(reg(p))}">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Playlist')}</span></div>${ic('chev')}</button>`;
@@ -1350,7 +1353,7 @@ function openDetail(type, id, replace, originEl = null) {
     if (wasOpen && detail) { detailStack.push(detail); pushLayer(popDetail); }
     else if (!wasOpen) { detailStack = []; pushLayer(closeDetail); }
   }
-  const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false, origin };
+  const me = { type, id, data: null, tab: 'Musik', expanded: false, bioOpen: false, filterQuery: '', origin };
   detail = me;
   if (type === 'own') {
     const p = db.own.find(x => x.id === id);
@@ -1443,6 +1446,76 @@ function spReleaseRow(p) {
   return `<button class="spRelease" data-act="playlist" data-id="${esc(reg(p))}">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Album')}</span></div></button>`;
 }
 
+function filterPlaylistTracks(tracks, query) {
+  const raw = String(query || '').trim().toLowerCase();
+  if (!raw) return tracks.map((t, i) => ({ t, i }));
+  const terms = raw.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i];
+    const hay = `${t.title || ''} ${t.artist || ''}`.toLowerCase();
+    if (terms.every(term => hay.includes(term))) out.push({ t, i });
+  }
+  return out;
+}
+
+function renderFilteredDetailTracks(tracks, query, emptyHint = '') {
+  if (!tracks.length) return emptyHint;
+  const matched = filterPlaylistTracks(tracks, query);
+  if (!matched.length) {
+    return `<div class="spPlFilterEmpty"><p class="hint">Keine Songs gefunden für „${esc(String(query || '').trim())}“.</p><div class="spCenter"><button class="spOutlineBtn" data-act="clearDetailFilter">Filter zurücksetzen</button></div></div>`;
+  }
+  return matched.map(({ t, i }) => spTrackRow(t, 'detail', i)).join('');
+}
+
+function buildPlaylistFilterBar(tracks, query) {
+  if (!Array.isArray(tracks) || tracks.length < 5) return '';
+  const q = String(query || '');
+  const trimmed = q.trim();
+  const matchedLen = trimmed ? filterPlaylistTracks(tracks, q).length : tracks.length;
+  return `<div class="spPlFilterWrap">
+    <div class="spPlFilterBox">
+      <span class="spPlFilterIc">${ic('search')}</span>
+      <input id="detailFilterIn" type="search" value="${esc(q)}" placeholder="In Playlist suchen" autocomplete="off" enterkeyhint="search" aria-label="In Playlist suchen">
+      <span class="spPlFilterCount" id="detailFilterCount"${trimmed ? '' : ' hidden'}>${matchedLen} / ${tracks.length}</span>
+      <button type="button" class="spPlFilterClear" id="detailFilterClear" aria-label="Filter löschen"${q ? '' : ' hidden'}>${ic('close')}</button>
+    </div>
+  </div>`;
+}
+
+function wireDetailFilter(tracks, emptyHint = '') {
+  const inp = $('detailFilterIn');
+  const clr = $('detailFilterClear');
+  const cnt = $('detailFilterCount');
+  const listBox = $('detailTrackList');
+  if (!inp || !listBox) return;
+  const apply = (val) => {
+    if (detail) detail.filterQuery = val;
+    const trimmed = val.trim();
+    if (clr) clr.hidden = !val;
+    if (cnt) {
+      cnt.hidden = !trimmed;
+      if (trimmed) cnt.textContent = `${filterPlaylistTracks(tracks, val).length} / ${tracks.length}`;
+    }
+    listBox.innerHTML = renderFilteredDetailTracks(tracks, val, emptyHint);
+  };
+  inp.oninput = () => apply(inp.value);
+  inp.onkeydown = (e) => {
+    if (e.key === 'Escape' && inp.value) {
+      e.stopPropagation();
+      inp.value = '';
+      apply('');
+    }
+  };
+  if (clr) {
+    clr.onclick = () => {
+      inp.value = '';
+      apply('');
+      inp.focus();
+    };
+  }
+}
+
 function paintDetailView() {
   if (!detail || !detail.data) return;
   const me = detail, d = me.data, box = $('detailBody');
@@ -1463,6 +1536,7 @@ function paintDetailView() {
   if (me.type === 'liked') {
     $('spTopTitle').textContent = 'Lieblingssongs';
     lists.detail = db.liked;
+    const emptyLiked = '<p class="hint">Noch keine Lieblingssongs. Tippe bei einem Song auf + bzw. das Herz, dann erscheint er hier.</p>';
     box.innerHTML = `<div class="spHero spLikedHero"><span class="spLikedHeroHeart">${ic('heart')}</span><div><h1>Lieblingssongs</h1></div></div>
       <div class="spMeta">
         <div class="spCreator"><img src="icon.svg" alt=""><span>Youfy · Immer verfügbar</span></div>
@@ -1483,7 +1557,9 @@ function paintDetailView() {
         <button class="spPill" data-act="enqueueAll" data-list="detail">${ic('queue')}Zur Queue</button>
         <button class="spPill" data-act="playNextAll" data-list="detail">${ic('next')}Als Nächstes</button>
       </div>
-      ${spTrackList(db.liked, 'detail') || '<p class="hint">Noch keine Lieblingssongs. Tippe bei einem Song auf + bzw. das Herz, dann erscheint er hier.</p>'}`;
+      ${buildPlaylistFilterBar(db.liked, me.filterQuery)}
+      <div id="detailTrackList">${renderFilteredDetailTracks(db.liked, me.filterQuery, emptyLiked)}</div>`;
+    wireDetailFilter(db.liked, emptyLiked);
     return;
   }
   if (me.type === 'own') {
@@ -1491,6 +1567,7 @@ function paintDetailView() {
     $('spTopTitle').textContent = p.name;
     const cover = p.tracks[0]?.cover || 'icon.svg';
     lists.detail = p.tracks;
+    const emptyOwn = '<p class="hint">Noch leer. Über ⋮ bei einem Song kannst du ihn hinzufügen.</p>';
     box.innerHTML = `<div class="spHero">${img(cover)}<div><h1>${esc(p.name)}</h1></div></div>
       <div class="spMeta">
         <div class="spCreator"><img src="icon.svg" alt=""><span>Youfy · Eigene Playlist</span></div>
@@ -1512,7 +1589,9 @@ function paintDetailView() {
         <button class="spPill" data-act="rename" data-id="${esc(p.id)}">${ic('library')}Umbenennen</button>
         <button class="spPill" data-act="delList" data-id="${esc(p.id)}">${ic('close')}Löschen</button>
       </div>
-      ${spTrackList(p.tracks, 'detail') || '<p class="hint">Noch leer. Über ⋮ bei einem Song kannst du ihn hinzufügen.</p>'}`;
+      ${buildPlaylistFilterBar(p.tracks, me.filterQuery)}
+      <div id="detailTrackList">${renderFilteredDetailTracks(p.tracks, me.filterQuery, emptyOwn)}</div>`;
+    wireDetailFilter(p.tracks, emptyOwn);
     return;
   }
 
@@ -1604,7 +1683,9 @@ function paintDetailView() {
       <button class="spPill" data-act="playNextAll" data-list="detail">${ic('next')}Als Nächstes</button>
       <button class="spPill" data-act="dupPlaylist">${ic('dup')}Duplizieren</button>
     </div>
-    ${spTrackList(d.tracks, 'detail')}`;
+    ${buildPlaylistFilterBar(d.tracks, me.filterQuery)}
+    <div id="detailTrackList">${renderFilteredDetailTracks(d.tracks, me.filterQuery)}</div>`;
+  wireDetailFilter(d.tracks);
 }
 
 function renderArtistInfoCard(d, me, on) {
@@ -3891,6 +3972,18 @@ function applyConnectCommand(cmd) {
     modes();
     fails = 0;
     loadCurrent(seek);
+    return;
+  }
+  if (type === 'reorderQueue') {
+    const list = Array.isArray(cmd.queue) && cmd.queue.length ? cmd.queue : null;
+    if (!list) return;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(cmd.pos) || 0)));
+    queue = list.slice();
+    pos = idx;
+    queue.forEach(reg);
+    savePlayback();
+    renderQueue();
+    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   }
 }
 
@@ -5571,6 +5664,182 @@ function handleJamTypingList(list, jamId) {
   });
 })();
 
+let queueDragClickBlockUntil = 0;
+function moveQueueTrack(fromIdx, toIdx) {
+  const q = uiQueue(), p = uiPos();
+  if (!q.length || fromIdx <= p || toIdx <= p || fromIdx >= q.length || toIdx >= q.length || fromIdx === toIdx) return;
+  if (isConnectRemoteActive()) {
+    const cleanQ = q.map(t => ({ id: t.id, title: t.title || 'Song', artist: t.artist || '', cover: t.cover || '' })).filter(x => x.id);
+    if (fromIdx >= cleanQ.length || toIdx >= cleanQ.length) return;
+    const [moved] = cleanQ.splice(fromIdx, 1);
+    cleanQ.splice(toIdx, 0, moved);
+    connectState = { ...connectState, queue: cleanQ, pos: p, syncedAt: Date.now() };
+    renderQueue();
+    sendRemoteCmd('reorderQueue', { queue: cleanQ, pos: p });
+    return;
+  }
+  const [moved] = queue.splice(fromIdx, 1);
+  queue.splice(toIdx, 0, moved);
+  savePlayback();
+  renderQueue();
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('queueReorder', true); }
+}
+
+(function initQueueDrag() {
+  let state = null;
+  const cleanup = () => {
+    if (!state) return;
+    if (state.autoRaf) cancelAnimationFrame(state.autoRaf);
+    document.body.classList.remove('q-dragging');
+    state = null;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest('[data-q-drag]');
+    if (!handle || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const row = handle.closest('.qRow');
+    const list = row?.closest('.qDragList');
+    if (!row || !list) return;
+    const itemsEls = [...list.children].filter(el => el.classList.contains('qRow'));
+    if (itemsEls.length < 2) return;
+    const fromSlot = itemsEls.indexOf(row);
+    const fromIdx = Number(row.dataset.qIdx);
+    if (fromSlot < 0 || !Number.isFinite(fromIdx)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    cleanup();
+
+    const scrollEl = list.closest('#v-queue, #drawerQueue');
+    const rects = itemsEls.map(el => el.getBoundingClientRect());
+    const stepY = rects.length > 1 ? Math.max(24, rects[1].top - rects[0].top) : Math.max(24, rects[0].height);
+    const startScrollTop = scrollEl ? scrollEl.scrollTop : 0;
+
+    document.body.classList.add('q-dragging');
+    row.classList.add('dragging');
+    itemsEls.forEach(el => { if (el !== row) el.classList.add('qShiftAnim'); });
+    try { handle.setPointerCapture?.(e.pointerId); } catch (_) {}
+
+    state = {
+      pointerId: e.pointerId,
+      handle,
+      row,
+      list,
+      scrollEl,
+      itemsEls,
+      rects,
+      stepY,
+      fromSlot,
+      curSlot: fromSlot,
+      fromIdx,
+      startClientY: e.clientY,
+      curClientY: e.clientY,
+      startScrollTop,
+      autoRaf: 0
+    };
+
+    const updateLayout = () => {
+      if (!state) return;
+      const scrollDelta = state.scrollEl ? (state.scrollEl.scrollTop - state.startScrollTop) : 0;
+      const dy = (state.curClientY - state.startClientY) + scrollDelta;
+      state.row.style.transform = `translate3d(0,${dy.toFixed(1)}px,0) scale(1.015)`;
+
+      const origCenter = state.rects[state.fromSlot].top + state.rects[state.fromSlot].height * 0.5 + dy;
+      let nextSlot = state.fromSlot;
+      if (dy < 0) {
+        for (let s = state.fromSlot - 1; s >= 0; s--) {
+          if (origCenter < state.rects[s].top + state.rects[s].height * 0.5) nextSlot = s;
+        }
+      } else if (dy > 0) {
+        for (let s = state.fromSlot + 1; s < state.itemsEls.length; s++) {
+          if (origCenter > state.rects[s].top + state.rects[s].height * 0.5) nextSlot = s;
+        }
+      }
+      if (nextSlot !== state.curSlot) {
+        state.curSlot = nextSlot;
+        for (let k = 0; k < state.itemsEls.length; k++) {
+          if (k === state.fromSlot) continue;
+          let shift = 0;
+          if (nextSlot < state.fromSlot && k >= nextSlot && k < state.fromSlot) shift = state.stepY;
+          else if (nextSlot > state.fromSlot && k > state.fromSlot && k <= nextSlot) shift = -state.stepY;
+          state.itemsEls[k].style.transform = shift ? `translate3d(0,${shift.toFixed(1)}px,0)` : '';
+        }
+      }
+    };
+
+    const tickAutoScroll = () => {
+      if (!state || !state.scrollEl) return;
+      const sr = state.scrollEl.getBoundingClientRect();
+      const edge = 56;
+      let delta = 0;
+      if (state.curClientY < sr.top + edge) delta = -Math.ceil(((sr.top + edge - state.curClientY) / edge) * 9);
+      else if (state.curClientY > sr.bottom - edge) delta = Math.ceil(((state.curClientY - (sr.bottom - edge)) / edge) * 9);
+      if (delta !== 0) {
+        const before = state.scrollEl.scrollTop;
+        state.scrollEl.scrollTop += delta;
+        if (state.scrollEl.scrollTop !== before) updateLayout();
+      }
+      state.autoRaf = requestAnimationFrame(tickAutoScroll);
+    };
+    if (scrollEl) state.autoRaf = requestAnimationFrame(tickAutoScroll);
+  });
+
+  const onMove = (e) => {
+    if (!state || e.pointerId !== state.pointerId) return;
+    state.curClientY = e.clientY;
+    const scrollDelta = state.scrollEl ? (state.scrollEl.scrollTop - state.startScrollTop) : 0;
+    const dy = (state.curClientY - state.startClientY) + scrollDelta;
+    state.row.style.transform = `translate3d(0,${dy.toFixed(1)}px,0) scale(1.015)`;
+    const origCenter = state.rects[state.fromSlot].top + state.rects[state.fromSlot].height * 0.5 + dy;
+    let nextSlot = state.fromSlot;
+    if (dy < 0) {
+      for (let s = state.fromSlot - 1; s >= 0; s--) {
+        if (origCenter < state.rects[s].top + state.rects[s].height * 0.5) nextSlot = s;
+      }
+    } else if (dy > 0) {
+      for (let s = state.fromSlot + 1; s < state.itemsEls.length; s++) {
+        if (origCenter > state.rects[s].top + state.rects[s].height * 0.5) nextSlot = s;
+      }
+    }
+    if (nextSlot !== state.curSlot) {
+      state.curSlot = nextSlot;
+      for (let k = 0; k < state.itemsEls.length; k++) {
+        if (k === state.fromSlot) continue;
+        let shift = 0;
+        if (nextSlot < state.fromSlot && k >= nextSlot && k < state.fromSlot) shift = state.stepY;
+        else if (nextSlot > state.fromSlot && k > state.fromSlot && k <= nextSlot) shift = -state.stepY;
+        state.itemsEls[k].style.transform = shift ? `translate3d(0,${shift.toFixed(1)}px,0)` : '';
+      }
+    }
+  };
+
+  const onEnd = (e) => {
+    if (!state || e.pointerId !== state.pointerId) return;
+    const s = state;
+    const cancelled = e.type === 'pointercancel';
+    try { s.handle.releasePointerCapture?.(e.pointerId); } catch (_) {}
+    queueDragClickBlockUntil = Date.now() + 260;
+    cleanup();
+    const toIdx = Number(s.itemsEls[s.curSlot]?.dataset.qIdx);
+    if (!cancelled && s.curSlot !== s.fromSlot && Number.isFinite(toIdx)) {
+      s.itemsEls.forEach(el => { el.classList.remove('dragging', 'qShiftAnim'); el.style.transform = ''; });
+      moveQueueTrack(s.fromIdx, toIdx);
+    } else {
+      s.row.classList.remove('dragging');
+      s.row.classList.add('qShiftAnim');
+      s.row.style.transform = '';
+      s.itemsEls.forEach(el => { if (el !== s.row) el.style.transform = ''; });
+      setTimeout(() => {
+        s.itemsEls.forEach(el => el.classList.remove('qShiftAnim'));
+      }, 200);
+    }
+  };
+
+  document.addEventListener('pointermove', onMove, { passive: true });
+  document.addEventListener('pointerup', onEnd);
+  document.addEventListener('pointercancel', onEnd);
+})();
+
 function renderDrawerQueue() {
   const box = $('drawerQueue'), sub = $('drawerSub'), clr = $('drawerClear');
   if (!box) return;
@@ -5583,20 +5852,24 @@ function renderDrawerQueue() {
     return;
   }
   const upcoming = q.slice(p + 1);
-  const row = (t, idx, isCur) => `<div class="drawerRow${isCur ? ' playing' : ''}" role="button" tabindex="0" data-act="playDrawerQueue" data-i="${idx}">
+  const canDrag = upcoming.length > 1;
+  const row = (t, idx, isCur) => `<div class="drawerRow${!isCur && canDrag ? ' qRow' : ''}${isCur ? ' playing' : ''}" role="button" tabindex="0" data-act="playDrawerQueue" data-i="${idx}"${!isCur && canDrag ? ` data-q-idx="${idx}"` : ''}>
     ${img(hqCover(t.cover, 200, true))}
     <div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
+    ${!isCur && canDrag ? `<button type="button" class="qDragHandle" data-q-drag="1" aria-label="Reihenfolge verschieben">${ic('grip')}</button>` : ''}
   </div>`;
   box.innerHTML = `<div class="drawerSec">Läuft gerade</div>${row(curT, p, true)}`
-    + (upcoming.length ? `<div class="drawerSec" style="margin-top:8px">Als Nächstes (${upcoming.length})</div>${upcoming.map((t, i) => row(t, p + 1 + i, false)).join('')}` : '');
+    + (upcoming.length ? `<div class="drawerSec" style="margin-top:8px">Als Nächstes (${upcoming.length})</div><div class="qDragList" data-q-list="drawer">${upcoming.map((t, i) => row(t, p + 1 + i, false)).join('')}</div>` : '');
 }
 
 function renderQueue() {
   const q = uiQueue(), p = uiPos(), curT = uiCur();
   lists.queue = q;
+  const upcoming = q.slice(p + 1);
+  const canDrag = upcoming.length > 1;
   $('queueBody').innerHTML = !q.length || !curT ? '<p class="hint" style="margin-top:14px">Die Queue ist leer. Spiel einen Song ab.</p>'
     : section('Läuft gerade', trackRow(curT, 'queue', p))
-    + (q.length > p + 1 ? section('Als Nächstes', q.slice(p + 1).map((t, i) => trackRow(t, 'queue', p + 1 + i)).join('')) : '');
+    + (upcoming.length ? section('Als Nächstes', `<div class="qDragList" data-q-list="main">${upcoming.map((t, i) => trackRow(t, 'queue', p + 1 + i, { drag: canDrag })).join('')}</div>`) : '');
   const nextT = q[p + 1], nc = $('nowNextCard');
   if (nc) {
     nc.hidden = !nextT;
@@ -5666,6 +5939,15 @@ const A = {
   artist: e => openDetail('artist', e.dataset.id, false, e),
   playlist: e => openDetail('playlist', e.dataset.id, false, e),
   own: e => openDetail('own', e.dataset.id, false, e),
+  clearDetailFilter: () => {
+    const inp = $('detailFilterIn');
+    if (detail) detail.filterQuery = '';
+    if (inp) {
+      inp.value = '';
+      inp.dispatchEvent(new Event('input'));
+      inp.focus();
+    }
+  },
   retryDetail: () => renderDetail(),
   back: goBack,
   playList: e => {
@@ -6428,6 +6710,7 @@ function closeAllOverlays(done) {
 }
 
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-q-drag]') || Date.now() < queueDragClickBlockUntil) return;
   const el = e.target.closest('[data-act]');
   if (el) A[el.dataset.act]?.(el, e);
 });
@@ -6500,7 +6783,7 @@ function attachListRubberScroll(el) {
     }, 380);
   };
   el.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, [data-q-drag]') || document.body.classList.contains('q-dragging')) return;
     clearTimeout(resetTimer);
     sx = e.touches[0].clientX;
     sy = ly = e.touches[0].clientY;
@@ -6511,7 +6794,7 @@ function attachListRubberScroll(el) {
     applyPull(0, false);
   }, { passive: true });
   el.addEventListener('touchmove', e => {
-    if (e.touches.length !== 1 || e.target.closest('input[type=range], .scroller, .drawerFriends')) return;
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, .scroller, .drawerFriends, [data-q-drag]') || document.body.classList.contains('q-dragging')) return;
     const cx = e.touches[0].clientX, cy = e.touches[0].clientY, dy = cy - ly;
     ly = cy;
     if (!lock && (Math.abs(cx - sx) > 5 || Math.abs(cy - sy) > 5)) {

@@ -1240,3 +1240,30 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
 .spConnAddStepText{font-size:13.5px;line-height:1.48;color:#c4c4cc;margin-top:4px}
 .spConnAddUrl{color:#1ed760;font-weight:750;word-break:break-all}
 .spConnAddDone{width:100%}
+
+/* Playlist-Suche & Queue Drag-and-Drop */
+.spPlFilterWrap{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.spPlFilterBox{flex:1;min-width:0;height:38px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:9px;padding:0 6px 0 12px;transition:background .18s,border-color .18s}
+.spPlFilterBox:focus-within{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
+.spPlFilterIc{color:#a7a7b0;display:grid;place-items:center;flex:none}
+.spPlFilterIc svg{width:17px;height:17px}
+.spPlFilterBox input{flex:1;min-width:0;height:100%;font-size:14px;font-weight:550;color:#fff;background:transparent}
+.spPlFilterBox input::placeholder{color:#9b9ba4;font-weight:550}
+.spPlFilterBox input::-webkit-search-cancel-button{display:none}
+.spPlFilterCount{font-size:12px;font-weight:650;color:#a7a7b0;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;padding-right:2px}
+.spPlFilterClear{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#c0c0ca;flex:none;transition:background .15s,transform .15s}
+.spPlFilterClear:active{background:rgba(255,255,255,.12);transform:scale(.9)}
+.spPlFilterClear svg{width:16px;height:16px}
+.spPlFilterEmpty{padding:26px 8px;text-align:center}
+
+.qDragList{position:relative}
+.qRow{position:relative;will-change:transform}
+.qRow.qShiftAnim{transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.qDragHandle{width:34px;height:36px;border-radius:10px;display:grid;place-items:center;color:#8c8c98;flex:none;touch-action:none;cursor:grab;margin-left:-4px;transition:color .15s,background .15s}
+.qDragHandle svg{width:19px;height:19px}
+.qDragHandle:active{color:#fff;background:rgba(255,255,255,.1);cursor:grabbing}
+.drawerRow .qDragHandle{width:30px;height:34px;margin-left:auto}
+.qRow.dragging{z-index:20!important;background:#262630!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 14px 34px rgba(0,0,0,.55);transition:none!important}
+.drawerRow.qRow.dragging{box-shadow:0 10px 26px rgba(0,0,0,.5)}
+body.q-dragging,body.q-dragging *{user-select:none;-webkit-user-select:none}
+
