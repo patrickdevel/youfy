@@ -2454,6 +2454,47 @@ const keep = on => {
 // In der Android-App bedeutet eine unerwartete Pause: eine andere App will den Ton
 const IN_APP = !!window.YoufyAndroid;
 let lastLoadAt = 0;
+let bufferStartedAt = 0;
+let lastBufferProbeAt = 0;
+let offlineAbortBusy = false;
+let mediaOfflineSoundArmedUntil = 0;
+let lastMediaArmAt = 0;
+let lastMediaSeekAt = 0;
+function armMediaOfflineSound(ms = 18000, isSeek = false) {
+  const now = Date.now();
+  mediaOfflineSoundArmedUntil = now + ms;
+  lastMediaArmAt = now;
+  if (isSeek) lastMediaSeekAt = now;
+}
+function disarmMediaOfflineSound() {
+  mediaOfflineSoundArmedUntil = 0;
+}
+function isMediaOfflineSoundArmed() {
+  return Date.now() < mediaOfflineSoundArmedUntil;
+}
+async function handleOfflineBufferAbort() {
+  if (offlineAbortBusy || activeEngine !== 'yt' || !wantPlay || userPaused) return;
+  const t = cur();
+  if (!t || !isNetOfflineNow()) return;
+  offlineAbortBusy = true;
+  const seq = localLoadSeq;
+  try {
+    const seekSec = resumeSeek > 0 ? resumeSeek : (pendingSeek > 0 ? pendingSeek : Math.max(0, getCurTime()));
+    if (await tryPlayLocalAudio(t, seekSec, seq)) return;
+    if (cur() !== t || seq !== localLoadSeq || !wantPlay || userPaused) return;
+    trackLoading = false;
+    wantPlay = false;
+    userPaused = true;
+    bufferStartedAt = 0;
+    try { yt?.pauseVideo?.(); } catch (_) {}
+    keep(false);
+    setPlaying();
+    toast(`„${t.title}“ ist offline nicht verfügbar.`);
+    playNoInternetSound();
+  } finally {
+    offlineAbortBusy = false;
+  }
+}
 
 function kickPlayback() {
   if (!wantPlay || userPaused || !cur()) return;
@@ -2510,6 +2551,7 @@ function setNowFrom(from, src) {
     : 'Wiedergabe aus';
 }
 function play(list, index = 0, from = 'Youfy', src = null) {
+  disarmMediaOfflineSound();
   if (!list?.length) return;
   if (isRemoteTargetOnlineForAutoPlay()) {
     const cleanQ = list.map(t => ({
@@ -2595,12 +2637,13 @@ function loadCurrent(startAt = 0) {
   keep(true);
   lastLoadAt = Date.now();
   const isOffline = isNetOfflineNow();
+  bufferStartedAt = isOffline ? 0 : Date.now();
   if (isOffline) {
     activeEngine = 'local';
     try { yt?.pauseVideo?.(); } catch (_) {}
     tryPlayLocalAudio(t, startAt, seq).then(ok => {
       if (!ok && seq === localLoadSeq && cur()?.id === t.id) {
-        trackLoading = false; wantPlay = false; userPaused = true; activeEngine = 'yt';
+        trackLoading = false; wantPlay = false; userPaused = true; activeEngine = 'yt'; bufferStartedAt = 0;
         setPlaying();
         toast(`„${t.title}“ ist offline nicht verfügbar.`);
         playNoInternetSound();
@@ -2654,6 +2697,11 @@ function toggle() {
 }
 function resume() {
   if (isConnectRemoteActive()) {
+    if (isNetOfflineNow()) {
+      toast('Du bist offline.');
+      playNoInternetSound();
+      return;
+    }
     if (!isConnectSessionOnline(connectState.activeDeviceId)) {
       takeOverConnectPlayback(true);
       return;
@@ -2750,6 +2798,11 @@ function pause(byUser = true) {
 }
 function next(auto) {
   if (isConnectRemoteActive() && !auto) {
+    if (isNetOfflineNow()) {
+      toast('Du bist offline.');
+      playNoInternetSound();
+      return;
+    }
     remoteSlideDir = 1;
     remoteOptimisticPos = 0;
     remoteOptimisticPosUntil = Date.now() + 2000;
@@ -2785,6 +2838,11 @@ function next(auto) {
 }
 function prev() {
   if (isConnectRemoteActive()) {
+    if (isNetOfflineNow()) {
+      toast('Du bist offline.');
+      playNoInternetSound();
+      return;
+    }
     if (uiCurTime() > 4 || uiPos() === 0) {
       setRemoteOptimisticSeek(0);
     } else {
@@ -2797,6 +2855,11 @@ function prev() {
   const curPos = loadedId === cur()?.id ? getAuthoritativePositionSec() : pendingSeek;
   if (curPos > 4 || pos === 0) {
     pendingSeek = 0; resumeSeek = 0; markSeekHold(0); lastExplicitZeroSeekAt = Date.now();
+    if (activeEngine !== 'local' && isNetOfflineNow()) {
+      if (!jamApplyingSync) jamSyncSuppressUntil = 0;
+      loadCurrent(0);
+      return;
+    }
     if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) {
       seekPlayerTo(0);
       if (!wantPlay || userPaused) resume();
@@ -2845,11 +2908,17 @@ async function fillQueue() {
 function onState(e) {
   if (activeEngine !== 'yt') return;
   if (e.data === YT.PlayerState.BUFFERING) {
-    if (wantPlay && !userPaused) { trackLoading = true; setPlaying(); }
+    if (wantPlay && !userPaused) {
+      trackLoading = true;
+      if (!bufferStartedAt) bufferStartedAt = Date.now();
+      setPlaying();
+      if (isNetOfflineNow()) handleOfflineBufferAbort();
+    }
   }
   else if (e.data === YT.PlayerState.ENDED) {
     tickListeningTime();
     trackLoading = false;
+    bufferStartedAt = 0;
     lastListenTickMs = 0;
     flushListeningTime(true);
     if (sleepMode === 'end') {
@@ -2862,7 +2931,8 @@ function onState(e) {
     next(true);
   }
   else if (e.data === YT.PlayerState.PLAYING) {
-    trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
+    trackLoading = false; bufferStartedAt = 0; wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
+    if (Date.now() - lastMediaSeekAt > 350 && Date.now() - lastMediaArmAt > 350) disarmMediaOfflineSound();
     tickListeningTime();
     let hadResumeSeek = false;
     if (resumeSeek > 0) {
@@ -2885,6 +2955,7 @@ function onState(e) {
   }
   else if (e.data === YT.PlayerState.PAUSED) {
     tickListeningTime();
+    bufferStartedAt = 0;
     lastListenTickMs = 0;
     flushListeningTime(true);
     if (IN_APP && Date.now() - lastLoadAt > 1500) {
@@ -2899,9 +2970,14 @@ function onState(e) {
       if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
     }
   } else if (e.data === YT.PlayerState.CUED && wantPlay && !userPaused) {
-    kickPlayback();
+    if (!bufferStartedAt) bufferStartedAt = Date.now();
+    if (isNetOfflineNow()) handleOfflineBufferAbort();
+    else kickPlayback();
   } else if (e.data === -1 && wantPlay && !userPaused) {
-    trackLoading = true; setPlaying();
+    trackLoading = true;
+    if (!bufferStartedAt) bufferStartedAt = Date.now();
+    setPlaying();
+    if (isNetOfflineNow()) handleOfflineBufferAbort();
   }
 }
 async function onError() {
@@ -2912,6 +2988,7 @@ async function onError() {
   if (cur() !== t || seq !== localLoadSeq) return;
   if (isNetOfflineNow()) {
     trackLoading = false;
+    bufferStartedAt = 0;
     toast(`„${t.title}“ ist offline nicht verfügbar.`);
     playNoInternetSound();
     pause(true);
@@ -3766,18 +3843,63 @@ function emitMediaBridge(force = false) {
   try { window.YoufyAndroid?.onMediaState?.(JSON.stringify(payload)); } catch (_) {}
   try { window.dispatchEvent(new CustomEvent('youfy:media', { detail: payload })); } catch (_) {}
 }
+async function performMediaSeek(sec) {
+  armMediaOfflineSound(18000, true);
+  const tSec = Math.max(0, Number(sec) || 0);
+  if (isConnectRemoteActive()) {
+    if (isNetOfflineNow()) {
+      toast('Du bist offline.');
+      playNoInternetSound();
+      return;
+    }
+    setRemoteOptimisticSeek(tSec);
+    sendRemoteCmd('seek', { seekSec: tSec });
+    return;
+  }
+  const t = cur();
+  if (!t) return;
+  if (activeEngine !== 'local' && isNetOfflineNow()) {
+    const seq = ++localLoadSeq;
+    wantPlay = true; userPaused = false;
+    if (await tryPlayLocalAudio(t, tSec, seq)) {
+      if (tSec < 1) { lastExplicitZeroSeekAt = Date.now(); pendingSeek = 0; resumeSeek = 0; markSeekHold(0); }
+      else { markSeekHold(tSec); pendingSeek = 0; resumeSeek = 0; }
+      savePlayback(tSec);
+      emitMediaBridge(true);
+      return;
+    }
+    if (cur() !== t || seq !== localLoadSeq) return;
+    trackLoading = false; wantPlay = false; userPaused = true; bufferStartedAt = 0;
+    try { yt?.pauseVideo?.(); } catch (_) {}
+    keep(false); setPlaying();
+    toast(`„${t.title}“ ist offline nicht verfügbar.`);
+    playNoInternetSound();
+    return;
+  }
+  if (tSec < 1) { lastExplicitZeroSeekAt = Date.now(); pendingSeek = 0; resumeSeek = 0; markSeekHold(0); }
+  else { markSeekHold(tSec); if (loadedId !== t.id || !wantPlay || userPaused) { pendingSeek = tSec; resumeSeek = tSec; } else { pendingSeek = 0; resumeSeek = 0; } }
+  if (loadedId === t.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(tSec);
+  else { pendingSeek = tSec; progress(tSec, restoredDur); }
+  savePlayback(tSec);
+  emitMediaBridge(true);
+  if (activeEngine === 'yt') {
+    bufferStartedAt = Date.now();
+    if (window.YoufyNet?.probe && Date.now() - lastBufferProbeAt > 1200) {
+      lastBufferProbeAt = Date.now();
+      window.YoufyNet.probe();
+    }
+  }
+  if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
+  if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
+}
+
 window.youfyControl = {
-  play: () => resume(),
+  play: () => { armMediaOfflineSound(); resume(); },
   pause: () => pause(true),
-  toggle: () => toggle(),
-  next: () => next(false),
-  prev: () => prev(),
-  seekTo: s => {
-    const target = Math.max(0, Number(s) || 0);
-    if (loadedId === cur()?.id && (activeEngine === 'local' || yt?.seekTo)) seekPlayerTo(target);
-    else { pendingSeek = target; progress(target, restoredDur); }
-    savePlayback(target); emitMediaBridge(true);
-  },
+  toggle: () => { if (!uiIsPlaying()) armMediaOfflineSound(); toggle(); },
+  next: () => { armMediaOfflineSound(); next(false); },
+  prev: () => { armMediaOfflineSound(); prev(); },
+  seekTo: s => { performMediaSeek(s); },
   getState: getMediaPayload
 };
 
@@ -4324,6 +4446,17 @@ setInterval(() => {
   if (activeEngine === 'yt' && !yt?.getDuration) return;
   if (wantPlay && !userPaused && activeEngine === 'yt') {
     const st = yt.getPlayerState?.();
+    if (trackLoading || st === YT.PlayerState.BUFFERING || st === -1 || st === YT.PlayerState.CUED) {
+      if (!bufferStartedAt) bufferStartedAt = Date.now();
+      if (isNetOfflineNow() && Date.now() - bufferStartedAt >= 900) {
+        handleOfflineBufferAbort();
+      } else if (!isNetOfflineNow() && Date.now() - bufferStartedAt >= 2500 && Date.now() - lastBufferProbeAt >= 3000) {
+        lastBufferProbeAt = Date.now();
+        window.YoufyNet?.probe?.();
+      }
+    } else if (st === YT.PlayerState.PLAYING) {
+      bufferStartedAt = 0;
+    }
     if (st === YT.PlayerState.PAUSED || st === YT.PlayerState.CUED) kickPlayback();
   }
   const d = getCurDur(), c = Math.min(getCurTime(), d);
@@ -4337,6 +4470,7 @@ setInterval(() => {
 }, 500);
 for (const sId of ['seek', 'lyrSeek']) {
   $(sId).addEventListener('input', () => {
+    disarmMediaOfflineSound();
     seeking = true;
     const v = $(sId).value / 1000;
     const d = uiCurDur();
@@ -4346,6 +4480,7 @@ for (const sId of ['seek', 'lyrSeek']) {
     $('tCur').textContent = $('lyrCur').textContent = fmt(v * d);
   });
   $(sId).addEventListener('change', () => {
+    disarmMediaOfflineSound();
     const d = uiCurDur();
     const target = ($(sId).value / 1000) * d;
     if (isConnectRemoteActive()) {
@@ -4374,20 +4509,15 @@ for (const sId of ['seek', 'lyrSeek']) {
 $('lyrFullBody').addEventListener('scroll', () => { lyrScrollLock = Date.now(); });
 
 if ('mediaSession' in navigator) {
-  const applyMediaSeek = sec => {
-    const tSec = Math.max(0, Number(sec) || 0);
-    if (tSec < 1) { lastExplicitZeroSeekAt = Date.now(); pendingSeek = 0; resumeSeek = 0; markSeekHold(0); }
-    else { markSeekHold(tSec); if (loadedId !== cur()?.id || !wantPlay || userPaused) { pendingSeek = tSec; resumeSeek = tSec; } else { pendingSeek = 0; resumeSeek = 0; } }
-    seekPlayerTo(tSec);
-    if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
-    if (isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('seek', true); }
-  };
   const h = {
-    play: resume, pause: () => pause(true), stop: () => pause(true),
-    previoustrack: prev, nexttrack: () => next(false),
-    seekto: e => applyMediaSeek(e.seekTime),
-    seekbackward: e => applyMediaSeek(Math.max(0, getAuthoritativePositionSec() - (e.seekOffset || 10))),
-    seekforward: e => applyMediaSeek(getAuthoritativePositionSec() + (e.seekOffset || 10))
+    play: () => { armMediaOfflineSound(); resume(); },
+    pause: () => pause(true),
+    stop: () => pause(true),
+    previoustrack: () => { armMediaOfflineSound(); prev(); },
+    nexttrack: () => { armMediaOfflineSound(); next(false); },
+    seekto: e => performMediaSeek(e.seekTime),
+    seekbackward: e => performMediaSeek(Math.max(0, getAuthoritativePositionSec() - (e.seekOffset || 10))),
+    seekforward: e => performMediaSeek(getAuthoritativePositionSec() + (e.seekOffset || 10))
   };
   for (const [k, f] of Object.entries(h)) try { navigator.mediaSession.setActionHandler(k, f); } catch (_) {}
 }
@@ -5143,6 +5273,8 @@ function ensureNoInternetSoundPreloaded() {
   return entry.promise;
 }
 async function playNoInternetSound() {
+  if (!isMediaOfflineSoundArmed()) return;
+  disarmMediaOfflineSound();
   const now = Date.now();
   if (now - lastNoInternetSoundAt < 2200) return;
   lastNoInternetSoundAt = now;
@@ -6712,7 +6844,10 @@ function closeAllOverlays(done) {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-q-drag]') || Date.now() < queueDragClickBlockUntil) return;
   const el = e.target.closest('[data-act]');
-  if (el) A[el.dataset.act]?.(el, e);
+  if (el) {
+    disarmMediaOfflineSound();
+    A[el.dataset.act]?.(el, e);
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') goBack();
@@ -7827,6 +7962,9 @@ window.__youfyStartClassic = () => {
     renderMobileBottomBanner();
     const off = st.status === 'offline';
     if (!off) ensureNoInternetSoundPreloaded();
+    else if (activeEngine === 'yt' && wantPlay && !userPaused && (trackLoading || yt?.getPlayerState?.() === YT.PlayerState.BUFFERING || yt?.getPlayerState?.() === -1)) {
+      handleOfflineBufferAbort();
+    }
     if (tab === 'library') renderLibrary();
     if (!off && !homeOfflineLoadedWhenOnline && tab === 'home') renderHome();
   });
