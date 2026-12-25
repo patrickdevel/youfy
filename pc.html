@@ -41,24 +41,35 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 /* App Shell */
 .pcApp{height:100vh;display:flex;flex-direction:column;background:#000;padding:8px 8px 0;gap:8px}
-.pcTop{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 6px}
-.pcTopL{display:flex;align-items:center;gap:10px;min-width:200px}
+.pcTopL{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 6px}
 .pcBrand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:850;letter-spacing:-.4px}
 .pcBrand img{width:32px;height:32px;border-radius:50%;background:transparent}
 .pcNavBtns{display:flex;align-items:center;gap:6px;margin-left:8px}
-.pcCircleBtn{width:34px;height:34px;border-radius:50%;background:#18181b;color:#d6d6de;display:grid;place-items:center;transition:background .15s,color .15s,transform .12s}
+.pcCircleBtn{width:34px;height:34px;flex:none;border-radius:50%;background:#18181b;color:#d6d6de;display:grid;place-items:center;transition:background .15s,color .15s,transform .12s}
 .pcCircleBtn:hover{background:#26262b;color:#fff}
 .pcCircleBtn:active{transform:scale(.93)}
 .pcCircleBtn.on{background:#282830;color:var(--acc)}
 .pcCircleBtn:disabled{opacity:.35;pointer-events:none}
 
-.pcTopC{flex:1;max-width:540px;display:flex;align-items:center;gap:8px}
-.pcHomeBtn{width:40px;height:40px;border-radius:50%;background:#1f1f24;color:#fff;display:grid;place-items:center;flex:none;transition:background .15s,transform .12s}
-.pcHomeBtn:hover{background:#2a2a30}
-.pcHomeBtn.on{background:#fff;color:#000}
-.pcSearchBox{flex:1;min-width:0;height:40px;border-radius:99px;background:#1f1f24;border:1px solid transparent;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;transition:background .16s,border-color .16s}
-.pcSearchBox:hover{background:#27272d}
-.pcSearchBox:focus-within{background:#27272d;border-color:rgba(255,255,255,.32)}
+/* Center Top Floating Search + Top-to-Bottom Progressive Blur */
+.pcSearchDock{position:absolute;left:0;right:0;top:0;z-index:20;padding:16px 18px 12px;display:flex;justify-content:center;pointer-events:none}
+.pcSearchDock::before,.pcSearchDock::after{content:"";position:absolute;left:0;right:0;top:0;pointer-events:none}
+.pcSearchDock::before{bottom:-38px;z-index:0;
+  background:linear-gradient(to bottom,rgba(18,18,18,.56) 0%,rgba(18,18,18,.34) 36%,rgba(18,18,18,.12) 68%,rgba(18,18,18,.03) 86%,rgba(18,18,18,0) 100%);
+  backdrop-filter:blur(5px) saturate(1.18);-webkit-backdrop-filter:blur(5px) saturate(1.18);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%)}
+.pcSearchDock::after{bottom:-10px;z-index:1;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%)}
+.pcTopC{position:relative;z-index:2;pointer-events:auto;width:min(540px,100%);height:40px;display:flex;align-items:center;gap:8px}
+.pcHomeBtn{width:40px;height:40px;border-radius:50%;background:rgba(31,31,36,.62);backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);box-shadow:0 6px 20px rgba(0,0,0,.34),inset 0 0 0 .5px rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;flex:none;transition:background .15s,transform .12s}
+.pcHomeBtn:hover{background:rgba(44,44,52,.78)}
+.pcHomeBtn.on{background:#fff;color:#000;box-shadow:0 6px 20px rgba(0,0,0,.34)}
+.pcSearchBox{flex:1;min-width:0;height:40px;border-radius:99px;background:rgba(31,31,36,.62);backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.34);display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;transition:background .16s,border-color .16s}
+.pcSearchBox:hover{background:rgba(42,42,50,.76)}
+.pcSearchBox:focus-within{background:rgba(42,42,50,.84);border-color:rgba(255,255,255,.34)}
 .pcSearchBox svg{width:18px;height:18px;color:#b3b3bc}
 .pcSearchBox input{flex:1;min-width:0;font-size:14px;font-weight:500;color:#fff}
 .pcSearchBox input::placeholder{color:#9b9ba4}
@@ -66,7 +77,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcSearchClr{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc}
 .pcSearchClr:hover{background:rgba(255,255,255,.1);color:#fff}
 
-.pcTopR{display:flex;align-items:center;gap:8px;min-width:200px;justify-content:flex-end}
+.pcTopR{height:48px;flex:none;display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:0 6px}
 .pcFriendsToggle{position:relative}
 .pcFriendsDot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--acc);border:1.5px solid #18181b}
 .pcUserPill{height:34px;border-radius:99px;background:#1f1f24;padding:3px 12px 3px 4px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;transition:background .15s}
@@ -75,11 +86,13 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 /* 3-Column Workspace */
 .pcStage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;margin-bottom:8px;overflow:hidden;border-radius:10px}
-.pcWorkspace{flex:1;min-height:0;display:flex;gap:8px}
+.pcWorkspace{flex:1;min-height:0;display:flex;gap:8px;position:relative}
+.pcColL{width:278px;flex:none;display:flex;flex-direction:column;gap:8px;min-height:0}
+.pcColR{width:320px;flex:none;display:flex;flex-direction:column;gap:8px;min-height:0}
 .pcPanel{background:var(--panel);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
 /* Left Sidebar */
-.pcSideL{width:278px;flex:none}
+.pcSideL{flex:1;min-height:0;width:100%}
 .pcLibHead{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pcLibHeadTitle{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:#d6d6de}
 .pcLibAddBtn{height:30px;padding:0 11px;border-radius:99px;background:#222228;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px}
@@ -103,7 +116,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 /* Center Stage */
 .pcCenter{flex:1;min-width:0;position:relative;background:var(--panel)}
-.pcCenterScroll{flex:1;overflow-y:auto;padding:18px 24px 118px;position:relative}
+.pcCenterScroll{flex:1;overflow-y:auto;padding:84px 24px 118px;position:relative}
 .pcCenterGlow{position:absolute;left:0;right:0;top:0;height:260px;pointer-events:none;
   background:radial-gradient(80% 100% at 15% 0%,rgba(110,107,245,.2),transparent 72%),radial-gradient(60% 80% at 90% 0%,rgba(30,215,96,.12),transparent 70%)}
 .pcHomeChips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;position:relative;z-index:1}
@@ -173,8 +186,12 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcArtistInfoBody p{font-size:13.5px;color:#c9c9d2;line-height:1.5;margin-top:8px}
 
 /* Right Sidebar (Now / Queue / Friends) */
-.pcSideR{width:320px;flex:none;position:relative}
+.pcSideR{flex:1;min-height:0;width:100%;position:relative}
 .pcSideR.hidden{display:none}
+.pcColR:has(#pcSideR.hidden){position:absolute;top:12px;right:6px;width:auto;height:48px;z-index:25;pointer-events:none}
+.pcColR:has(#pcSideR.hidden) .pcTopR{pointer-events:auto;padding:0}
+.pcColR:has(#pcSideR.hidden) .pcCircleBtn,.pcColR:has(#pcSideR.hidden) .pcUserPill{background:rgba(24,24,28,.72);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+.pcWorkspace:has(#pcSideR.hidden) .pcSearchDock{padding-right:228px}
 .pcRHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
 .pcRTab{flex:1;height:32px;border-radius:8px;font-size:12.5px;font-weight:750;color:var(--sub);transition:background .15s,color .15s}
 .pcRTab:hover{color:#fff;background:rgba(255,255,255,.06)}
@@ -423,7 +440,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcPlayer{position:relative;z-index:2;pointer-events:auto;width:min(1160px,100%);height:76px;flex:none;border-radius:999px;
   background:rgba(20,20,24,.54);backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);
   box-shadow:0 14px 40px rgba(0,0,0,.52),inset 0 0 0 .5px rgba(255,255,255,.18);
-  display:grid;grid-template-columns:minmax(190px,1fr) minmax(270px,1.35fr) minmax(190px,1fr);align-items:center;padding:0 18px 0 13px;gap:14px}
+  display:grid;grid-template-columns:minmax(160px,1fr) minmax(260px,1.3fr) minmax(max-content,1fr);align-items:center;padding:0 18px 0 13px;gap:14px}
 .pcPlayer::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.075) 0%,transparent 55%);pointer-events:none}
 .pcPlayer>*{position:relative;z-index:1}
 .pcMiniSnow{position:absolute;top:-5px;left:32px;right:32px;height:14px;pointer-events:none;z-index:4;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
@@ -438,21 +455,21 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 .pcPlayC{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:580px;width:100%;justify-self:center}
 .pcCtrls{display:flex;align-items:center;gap:12px}
-.pcCtrlBtn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;position:relative;transition:color .14s,transform .12s,background .14s}
+.pcCtrlBtn{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;position:relative;transition:color .14s,transform .12s,background .14s}
 .pcCtrlBtn:hover{color:#fff;background:rgba(255,255,255,.08)}
 .pcCtrlBtn.on{color:var(--acc)}
 .pcCtrlBtn.one::after{content:"1";position:absolute;font-size:9px;font-weight:900;top:3px;right:4px}
 .pcPlayMain{width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;transition:transform .12s}
 .pcPlayMain:hover{transform:scale(1.06)}
 .pcSeekRow{width:100%;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums}
-.pcRange{flex:1;-webkit-appearance:none;appearance:none;height:14px;background:transparent;cursor:pointer}
+.pcRange{flex:1;min-width:0;width:100%;-webkit-appearance:none;appearance:none;height:14px;background:transparent;cursor:pointer}
 .pcRange::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#fff var(--v,0%),rgba(255,255,255,.22) var(--v,0%))}
 .pcRange:hover::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--acc) var(--v,0%),rgba(255,255,255,.26) var(--v,0%))}
 .pcRange::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4px;opacity:0;transition:opacity .12s}
 .pcRange:hover::-webkit-slider-thumb{opacity:1}
 
-.pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:4px}
-.pcVolWrap{display:flex;align-items:center;gap:5px;width:98px}
+.pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0}
+.pcVolWrap{display:flex;align-items:center;gap:5px;width:96px;flex:none}
 .pcCtrlBtn.conn{position:relative}
 .pcCtrlBtn.conn.on{color:var(--acc)}
 .pcCtrlBtn.conn.on::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--acc)}
@@ -653,11 +670,15 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none}
 
 @media (max-width:1080px){
-  .pcSideR{width:280px}
-  .pcSideL{width:236px}
+  .pcColR{width:280px}
+  .pcColL{width:236px}
 }
 @media (max-width:860px){
   .pcSideL{display:none}
+  .pcColL{position:absolute;top:12px;left:6px;width:auto;height:48px;z-index:25;pointer-events:none}
+  .pcTopL{pointer-events:auto;padding:0}
+  .pcTopL .pcCircleBtn{background:rgba(24,24,28,.72);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+  .pcSearchDock{padding-left:214px}
   .pcVolWrap{display:none}
 }
 </style>
@@ -665,62 +686,65 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
 <body>
 
 <div class="pcApp">
-  <header class="pcTop">
-    <div class="pcTopL">
-      <button class="pcBrand" data-act="goHome"><img src="icon.svg" alt="Youfy"><span>Youfy</span></button>
-      <div class="pcNavBtns">
-        <button class="pcCircleBtn" id="pcBackBtn" data-act="navBack" title="Zurück" aria-label="Zurück"></button>
-        <button class="pcCircleBtn" id="pcFwdBtn" data-act="navFwd" title="Vorwärts" aria-label="Vorwärts"></button>
-      </div>
-    </div>
-    <div class="pcTopC">
-      <button class="pcHomeBtn on" id="pcHomeBtn" data-act="goHome" title="Startseite" aria-label="Startseite"></button>
-      <form class="pcSearchBox" id="pcSearchForm" role="search">
-        <span data-ic="search"></span>
-        <input id="pcSearchInput" type="search" placeholder="Was möchtest du hören?" autocomplete="off" spellcheck="false">
-        <span class="pcSearchKbd">/</span>
-        <button type="button" class="pcSearchClr" id="pcSearchClr" hidden aria-label="Leeren"></button>
-      </form>
-    </div>
-    <div class="pcTopR">
-      <button class="pcCircleBtn pcFriendsToggle" id="pcFriendsTopBtn" data-act="openFriendsTab" title="Freunde-Aktivität" aria-label="Freunde-Aktivität">
-        <span data-ic="users"></span>
-        <span class="pcFriendsDot" id="pcFriendsDot" hidden></span>
-      </button>
-      <button class="pcCircleBtn" id="pcSettingsTopBtn" data-act="openSettings" title="Einstellungen" aria-label="Einstellungen"></button>
-      <button class="pcUserPill" id="pcUserPill" data-act="openSettings">
-        <span class="pcUserAv" id="pcUserAv">Y</span>
-        <span id="pcUserName">Konto</span>
-      </button>
-    </div>
-  </header>
   <div id="pcNetBar" class="pcNetBar" role="status" aria-live="polite"></div>
 
   <div class="pcStage">
   <div class="pcWorkspace">
-    <aside class="pcPanel pcSideL" aria-label="Bibliothek">
-      <div class="pcLibHead">
-        <span class="pcLibHeadTitle"><span data-ic="library"></span><span>Bibliothek</span></span>
-        <button class="pcLibAddBtn" data-act="newPlaylist"><span data-ic="plus"></span><span>Erstellen</span></button>
+    <div class="pcColL">
+      <div class="pcTopL">
+        <button class="pcBrand" data-act="goHome"><img src="icon.svg" alt="Youfy"><span>Youfy</span></button>
+        <div class="pcNavBtns">
+          <button class="pcCircleBtn" id="pcBackBtn" data-act="navBack" title="Zurück" aria-label="Zurück"></button>
+          <button class="pcCircleBtn" id="pcFwdBtn" data-act="navFwd" title="Vorwärts" aria-label="Vorwärts"></button>
+        </div>
       </div>
-      <div class="pcLibChips" id="pcLibChips"></div>
-      <div class="pcLibScroll" id="pcLibList"></div>
-    </aside>
+      <aside class="pcPanel pcSideL" aria-label="Bibliothek">
+        <div class="pcLibHead">
+          <span class="pcLibHeadTitle"><span data-ic="library"></span><span>Bibliothek</span></span>
+          <button class="pcLibAddBtn" data-act="newPlaylist"><span data-ic="plus"></span><span>Erstellen</span></button>
+        </div>
+        <div class="pcLibChips" id="pcLibChips"></div>
+        <div class="pcLibScroll" id="pcLibList"></div>
+      </aside>
+    </div>
 
     <main class="pcPanel pcCenter">
+      <div class="pcSearchDock">
+        <div class="pcTopC">
+          <button class="pcHomeBtn on" id="pcHomeBtn" data-act="goHome" title="Startseite" aria-label="Startseite"></button>
+          <form class="pcSearchBox" id="pcSearchForm" role="search">
+            <span data-ic="search"></span>
+            <input id="pcSearchInput" type="search" placeholder="Was möchtest du hören?" autocomplete="off" spellcheck="false">
+            <span class="pcSearchKbd">/</span>
+            <button type="button" class="pcSearchClr" id="pcSearchClr" hidden aria-label="Leeren"></button>
+          </form>
+        </div>
+      </div>
       <div class="pcCenterScroll" id="pcCenterScroll">
         <div class="pcCenterGlow" id="pcCenterGlow"></div>
         <div id="pcCenterBody"></div>
       </div>
     </main>
 
-    <aside class="pcPanel pcSideR" id="pcSideR" aria-label="Aktivität & Queue">
-      <div class="pcRHead">
-        <button class="pcRTab on" data-rtab="now">Aktuell</button>
-        <button class="pcRTab" data-rtab="queue">Warteschlange</button>
-        <button class="pcRTab" data-rtab="friends">Freunde</button>
+    <div class="pcColR">
+      <div class="pcTopR">
+        <button class="pcCircleBtn pcFriendsToggle" id="pcFriendsTopBtn" data-act="openFriendsTab" title="Freunde-Aktivität" aria-label="Freunde-Aktivität">
+          <span data-ic="users"></span>
+          <span class="pcFriendsDot" id="pcFriendsDot" hidden></span>
+        </button>
+        <button class="pcCircleBtn" id="pcSettingsTopBtn" data-act="openSettings" title="Einstellungen" aria-label="Einstellungen"></button>
+        <button class="pcUserPill" id="pcUserPill" data-act="openSettings">
+          <span class="pcUserAv" id="pcUserAv">Y</span>
+          <span id="pcUserName">Konto</span>
+        </button>
       </div>
-      <div class="pcRScroll" id="pcRBody"></div>
+      <aside class="pcPanel pcSideR" id="pcSideR" aria-label="Aktivität & Queue">
+        <div class="pcRHead">
+          <button class="pcRTab on" data-rtab="now">Aktuell</button>
+          <button class="pcRTab" data-rtab="queue">Warteschlange</button>
+          <button class="pcRTab" data-rtab="friends">Freunde</button>
+        </div>
+        <div class="pcRScroll" id="pcRBody"></div>
       <div id="pcJamChat" class="pcJamChatDock" hidden>
         <div class="pcJamChatInner">
           <div class="pcJamChatMsgsWrap" id="pcJamChatMsgsWrap">
@@ -769,7 +793,8 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
           </form>
         </div>
       </div>
-    </aside>
+      </aside>
+    </div>
   </div>
 
   <div class="pcPlayerDock">
