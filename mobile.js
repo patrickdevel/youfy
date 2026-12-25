@@ -1153,12 +1153,14 @@ function sleepMenuRow() {
 function trackMenu(t, listName, i, opts = {}) {
   const d = `data-id="${esc(t.id)}"`;
   const own = detail?.type === 'own' && listName === 'detail';
-  openSheet(`<h2>${esc(t.title)}</h2>`
-    + item('playNext', 'next', 'Als Nächstes spielen', d)
-    + item('enqueue', 'queue', 'Zur Queue hinzufügen', d)
-    + item('pickList', 'plus', 'Zu Playlist hinzufügen', d)
+  openSheet(`<div class="spSheetHead">${img(t.cover)}<div class="meta"><b>${esc(t.title)}</b><span>by ${esc(t.artist)}</span></div></div>`
+    + `<div class="sheetGrid">`
+      + item('playNext', 'next', 'Als Nächstes spielen', d)
+      + item('pickList', 'plus', 'Zu Playlist hinzufügen', d)
+      + item('enqueue', 'queue', 'Zur Queue hinzufügen', d)
+      + item('shareTrack', 'share', 'Teilen', d)
+    + `</div>`
     + (opts.fromPlayer ? sleepMenuRow() : '')
-    + item('shareTrack', 'share', 'Teilen', d)
     + item('toArtist', 'search', 'Zum Künstler', d)
     + (own ? item('removeFromList', 'close', 'Aus Playlist entfernen', `data-i="${i}"`, 'danger') : '')
     + (listName === 'queue' ? item('removeQueue', 'close', 'Aus Queue entfernen', `data-i="${i}"`, 'danger') : ''));
@@ -5175,7 +5177,16 @@ const A = {
     if ($('sheet').classList.contains('on')) closeAllOverlays(openPrompt);
     else openPrompt();
   },
-  listMenu: e => openSheet('<h2>Playlist</h2>' + item('shareDetail', 'share', 'Teilen') + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`) + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger')),
+  listMenu: e => {
+    const p = db.own.find(x => x.id === e.dataset.id);
+    const cov = p?.tracks?.[0]?.cover;
+    openSheet(`<div class="spSheetHead"><span class="spLibArt" style="width:50px;height:50px;border-radius:10px">${cov ? img(cov) : `<span class="spLibEmpty">${ic('music')}</span>`}</span><div class="meta"><b>${esc(p?.name || 'Playlist')}</b><span>${p ? `${p.tracks.length} ${p.tracks.length === 1 ? 'Song' : 'Songs'}` : 'Playlist'}</span></div></div>`
+      + `<div class="sheetGrid">`
+        + item('shareDetail', 'share', 'Teilen')
+        + item('rename', 'library', 'Umbenennen', `data-id="${esc(e.dataset.id)}"`)
+      + `</div>`
+      + item('delList', 'close', 'Playlist löschen', `data-id="${esc(e.dataset.id)}"`, 'danger'));
+  },
   rename: e => { const p = db.own.find(x => x.id === e.dataset.id); nameSheet('Umbenennen', p.name, n => { p.name = n; save(); toast('Playlist umbenannt'); }); },
   delList: e => openSheet('<h2>Wirklich löschen?</h2>' + item('delYes', 'check', 'Ja, löschen', `data-id="${esc(e.dataset.id)}"`, 'danger') + item('back', 'close', 'Abbrechen')),
   delYes: e => {
@@ -5262,10 +5273,12 @@ const A = {
     const p = items.get(e.dataset.id); if (!p) return;
     const on = db.saved.some(x => x.id === p.id);
     openSheet(`<div class="spSheetHead">${img(p.cover)}<div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subtitle || 'Playlist')}</span></div></div>`
-      + item('openPlFromSheet', 'library', 'Playlist öffnen', `data-id="${esc(p.id)}"`)
-      + item('shareSpot', 'share', 'Teilen', `data-id="${esc(p.id)}"`)
-      + item('playPlNow', 'play', 'Abspielen', `data-id="${esc(p.id)}"`)
-      + item('enqueuePlNow', 'queue', 'Zur Warteschlange hinzufügen', `data-id="${esc(p.id)}"`)
+      + `<div class="sheetGrid">`
+        + item('openPlFromSheet', 'library', 'Playlist öffnen', `data-id="${esc(p.id)}"`)
+        + item('playPlNow', 'play', 'Abspielen', `data-id="${esc(p.id)}"`)
+        + item('enqueuePlNow', 'queue', 'Zur Warteschlange hinzufügen', `data-id="${esc(p.id)}"`)
+        + item('shareSpot', 'share', 'Teilen', `data-id="${esc(p.id)}"`)
+      + `</div>`
       + item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(p.id)}"`, on ? 'saved' : ''));
   },
   shareSpot: e => { if (e.closest('#sheet')) goBack(); const p = items.get(e.dataset.id); if (p) shareLinkUrl(buildShareUrl('playlist', p.id)); },
@@ -5347,30 +5360,36 @@ const A = {
     const me = detail, d = me.data;
     if (me.type === 'genre') return;
     if (me.type === 'liked') {
-      openSheet(`<div class="spSheetHead"><span class="spLibArt" style="width:48px;height:48px"><span class="spLibHeart">${ic('heart')}</span></span><div class="meta"><b>Lieblingssongs</b><span>Playlist · ${db.liked.length} Songs</span></div></div>`
-        + item('shareDetail', 'share', 'Teilen')
-        + item('playAll', 'play', 'Abspielen', 'data-list="detail"')
-        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
-        + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"'));
+      openSheet(`<div class="spSheetHead"><span class="spLibArt" style="width:50px;height:50px;border-radius:10px"><span class="spLibHeart">${ic('heart')}</span></span><div class="meta"><b>Lieblingssongs</b><span>Playlist · ${db.liked.length} Songs</span></div></div>`
+        + `<div class="sheetGrid">`
+          + item('playAll', 'play', 'Abspielen', 'data-list="detail"')
+          + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"')
+          + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
+          + item('shareDetail', 'share', 'Teilen')
+        + `</div>`);
       return;
     }
     if (me.type === 'own') return A.listMenu({ dataset: { id: me.id } });
     if (me.type === 'artist') {
       const on = db.follows.some(a => a.id === me.id);
       openSheet(`<div class="spSheetHead">${img(d.cover)}<div class="meta"><b>${esc(d.name)}</b><span>${esc(d.subscribers ? d.subscribers + ' Abonnenten' : 'Künstler')}</span></div></div>`
-        + item('shareDetail', 'share', 'Teilen')
-        + item('follow', on ? 'checkCircle' : 'plusCircle', on ? 'Entfolgen' : 'Folgen', `data-id="${esc(me.id)}"`, on ? 'saved' : '')
-        + item('playAll', 'play', 'Top-Songs abspielen', 'data-list="detail"')
-        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"'));
+        + `<div class="sheetGrid">`
+          + item('playAll', 'play', 'Top-Songs abspielen', 'data-list="detail"')
+          + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
+          + item('follow', on ? 'checkCircle' : 'plusCircle', on ? 'Entfolgen' : 'Folgen', `data-id="${esc(me.id)}"`, on ? 'saved' : '')
+          + item('shareDetail', 'share', 'Teilen')
+        + `</div>`);
     } else {
       const isShared = me.type === 'shared';
       const on = !isShared && db.saved.some(p => p.id === me.id);
       openSheet(`<div class="spSheetHead">${img(d.cover)}<div class="meta"><b>${esc(d.title)}</b><span>${esc(d.subtitle || 'Playlist')} · ${d.tracks.length} Songs</span></div></div>`
-        + item('shareDetail', 'share', 'Teilen')
-        + (isShared ? '' : item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(me.id)}"`, on ? 'saved' : ''))
-        + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
-        + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"')
-        + item('dupPlaylist', 'dup', 'Playlist duplizieren'));
+        + `<div class="sheetGrid">`
+          + (isShared ? item('dupPlaylist', 'dup', 'Playlist duplizieren') : item('savePl', on ? 'checkCircle' : 'plusCircle', on ? 'Aus Bibliothek entfernen' : 'Zur Bibliothek hinzufügen', `data-id="${esc(me.id)}"`, on ? 'saved' : ''))
+          + item('playNextAll', 'next', 'Als Nächstes spielen', 'data-list="detail"')
+          + item('enqueueAll', 'queue', 'Zur Warteschlange hinzufügen', 'data-list="detail"')
+          + item('shareDetail', 'share', 'Teilen')
+        + `</div>`
+        + (isShared ? '' : item('dupPlaylist', 'dup', 'Playlist duplizieren')));
     }
   },
   togglePickLiked: e => { const t = items.get(e.dataset.id); if (t) { like(t); pickList(t); } },
