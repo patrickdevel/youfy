@@ -387,18 +387,18 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .mq.scroll .mqDup{display:inline-block;padding-left:44px}
 @keyframes mqLoop{0%,14%{transform:translateX(0)}100%{transform:translateX(var(--mq-x,0px))}}
 
-#mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 28px));bottom:calc(var(--sab) + var(--netH,0px) + 80px);height:58px;border-radius:999px;
+#mini{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 28px));bottom:calc(var(--sab) + var(--netH,0px) + 80px);height:58px;border-radius:14px;
   display:none;align-items:center;gap:8px;padding:0 10px 0 9px;background:rgba(22,22,26,.48);background:color-mix(in srgb,var(--mini-c,#24242a) 22%,rgba(18,18,22,.46));
   border:0;backdrop-filter:blur(13px) saturate(1.4);-webkit-backdrop-filter:blur(13px) saturate(1.4);
   box-shadow:0 12px 32px rgba(0,0,0,.44),inset 0 0 0 .5px rgba(255,255,255,.18);overflow:visible;cursor:pointer}
 #mini::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.07) 0%,transparent 55%);pointer-events:none}
 #mini>*{position:relative;z-index:1}
-#mini>.miniSnow{position:absolute;top:-5px;left:24px;right:24px;height:15px;pointer-events:none;z-index:3;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
+#mini>.miniSnow{position:absolute;top:-5px;left:14px;right:14px;height:15px;pointer-events:none;z-index:3;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
 #mini>.miniSnow.on{opacity:1;visibility:visible}
 #mini>.miniSnow svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
 #mini.on{display:flex;animation:miniIn .32s var(--ease)}
 @keyframes miniIn{from{opacity:0;transform:translate(-50%,16px)}}
-#mini img{width:40px;height:40px;border-radius:12px;flex:none}
+#mini img{width:40px;height:40px;border-radius:6px;flex:none}
 .miniSwipeClip{flex:1;min-width:0;overflow:hidden}
 #miniMeta{width:100%;will-change:transform,opacity}
 #mini .meta>b{font-size:14px;font-weight:750;color:#fff;overflow:hidden;text-overflow:clip}
@@ -418,7 +418,7 @@ h2{font-size:21px;font-weight:750;letter-spacing:-.3px}
 .spMiniPlay{width:36px;height:36px;display:grid;place-items:center;color:#fff;flex:none;transition:transform .14s}
 .spMiniPlay:active{transform:scale(.85)}
 .spMiniPlay svg{width:22px;height:22px}
-#mini i{position:absolute;left:29px;right:29px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;z-index:2}
+#mini i{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;z-index:2}
 #mini i::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
 
 #tabs{position:fixed;z-index:8;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 28px));bottom:calc(var(--sab) + var(--netH,0px) + 10px);height:60px;padding:5px;border-radius:999px;
@@ -1046,10 +1046,10 @@ body.drawer-open #drawerEdge{opacity:1;visibility:visible;pointer-events:auto}
   .tab svg{width:20px;height:20px}
   body.create-open #createTabBtn .tabCreateClose{width:36px;height:36px}
   body.create-open #createTabBtn .tabCreateClose svg{width:18px;height:18px}
-  #mini{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 62px);height:50px;padding:0 10px 0 8px}
-  #mini img{width:34px;height:34px;border-radius:10px}
-  #mini i{left:25px;right:25px}
-  #mini>.miniSnow{left:22px;right:22px}
+  #mini{width:min(580px,calc(100% - 28px - var(--sal) - var(--sar)));bottom:calc(var(--sab) + var(--netH,0px) + 62px);height:50px;padding:0 10px 0 8px;border-radius:13px}
+  #mini img{width:34px;height:34px;border-radius:5px}
+  #mini i{left:13px;right:13px}
+  #mini>.miniSnow{left:13px;right:13px}
   #mini .meta>b{font-size:13.5px}
   #mini .meta>span{font-size:11.5px}
   #featureBanner{bottom:calc(var(--sab) + var(--netH,0px) + 62px);width:min(520px,calc(100% - 28px - var(--sal) - var(--sar)))}
