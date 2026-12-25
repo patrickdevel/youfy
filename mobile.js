@@ -93,6 +93,8 @@ $('newBtn').innerHTML = ic('plus'); $('qClear').innerHTML = ic('close'); $('qBac
 /* ---------- Speicher ---------- */
 const KEY = 'youfy.v1';
 const PLAY_KEY = 'youfy.playback.v1';
+const LISTEN_CACHE_KEY = 'youfy.listening.v1';
+const LISTEN_PENDING_KEY = 'youfy.pendingListen.v1';
 const DEF_SET = { dataSaver:false, autoplay:true, privateSession:false, lyricsCard:true, artistCard:true, coverQuality:'high', keepAlive:true, reduceMotion:false };
 const DEF = { liked:[], follows:[], saved:[], own:[], history:[], recent:[], shuffle:false, repeat:'off', settings:{ ...DEF_SET } };
 let db = { ...DEF, settings:{ ...DEF_SET } };
@@ -110,6 +112,186 @@ function save() {
 }
 function applyRuntimeSettings() { document.body.classList.toggle('reduce-motion', !!db.settings.reduceMotion); }
 applyRuntimeSettings();
+
+/* ---------- Hörzeit (Gesamt & Quartale) ---------- */
+const getCurQuarterIdx = (d = new Date()) => Math.min(3, Math.max(0, Math.floor(d.getMonth() / 3)));
+function sanitizeListenStats(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const fallbackYear = new Date().getFullYear();
+  const year = Math.max(2024, Math.min(2100, Math.round(Number(raw.year || fallbackYear))));
+  return {
+    totalSeconds: Math.max(0, Math.round(Number(raw.totalSeconds || 0))),
+    year,
+    q1Seconds: Math.max(0, Math.round(Number(raw.q1Seconds || 0))),
+    q2Seconds: Math.max(0, Math.round(Number(raw.q2Seconds || 0))),
+    q3Seconds: Math.max(0, Math.round(Number(raw.q3Seconds || 0))),
+    q4Seconds: Math.max(0, Math.round(Number(raw.q4Seconds || 0)))
+  };
+}
+function sanitizePendingListen(raw) {
+  const nowYear = new Date().getFullYear();
+  const year = Math.max(2024, Math.min(2100, Math.round(Number(raw?.year || nowYear))));
+  const qRaw = Array.isArray(raw?.q) ? raw.q : [0, 0, 0, 0];
+  const q = [0, 1, 2, 3].map(i => Math.max(0, Math.round(Number(qRaw[i] || 0))));
+  const qSum = q[0] + q[1] + q[2] + q[3];
+  const total = Math.max(qSum, Math.max(0, Math.round(Number(raw?.total || 0))));
+  return { total, year, q };
+}
+let remoteListenStats = (() => {
+  try { return sanitizeListenStats(JSON.parse(localStorage.getItem(LISTEN_CACHE_KEY) || 'null')); } catch (_) { return null; }
+})();
+let pendingListen = (() => {
+  try { return sanitizePendingListen(JSON.parse(localStorage.getItem(LISTEN_PENDING_KEY) || 'null')); } catch (_) { return { total: 0, year: new Date().getFullYear(), q: [0, 0, 0, 0] }; }
+})();
+let listenCarrySec = 0;
+let lastListenTickMs = 0;
+let lastListenFlushAt = 0;
+let listenFlushBusy = false;
+function saveRemoteListen(st) {
+  remoteListenStats = sanitizeListenStats(st);
+  try {
+    if (remoteListenStats) localStorage.setItem(LISTEN_CACHE_KEY, JSON.stringify(remoteListenStats));
+    else localStorage.removeItem(LISTEN_CACHE_KEY);
+  } catch (_) {}
+}
+function savePendingListen() {
+  try {
+    if (pendingListen.total > 0) localStorage.setItem(LISTEN_PENDING_KEY, JSON.stringify(pendingListen));
+    else localStorage.removeItem(LISTEN_PENDING_KEY);
+  } catch (_) {}
+}
+function getCombinedListeningStats() {
+  const nowYear = new Date().getFullYear();
+  const base = remoteListenStats ? { ...remoteListenStats } : {
+    totalSeconds: 0, year: nowYear, q1Seconds: 0, q2Seconds: 0, q3Seconds: 0, q4Seconds: 0
+  };
+  let total = base.totalSeconds;
+  let q = base.year === nowYear
+    ? [base.q1Seconds, base.q2Seconds, base.q3Seconds, base.q4Seconds]
+    : [0, 0, 0, 0];
+  if (pendingListen.total > 0) {
+    total += pendingListen.total;
+    if (pendingListen.year === nowYear) {
+      q = q.map((v, i) => v + (pendingListen.q[i] || 0));
+    }
+  }
+  return {
+    totalSeconds: total,
+    year: nowYear,
+    q1Seconds: q[0],
+    q2Seconds: q[1],
+    q3Seconds: q[2],
+    q4Seconds: q[3]
+  };
+}
+function fmtListenDuration(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  if (s === 0) return '0 Min.';
+  if (s < 60) return `${s} Sek.`;
+  const totalMins = Math.floor(s / 60);
+  if (totalMins < 60) return `${totalMins} Min.`;
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return mins > 0 ? `${hours} Std. ${mins} Min.` : `${hours} Std.`;
+}
+function renderListeningStatsCardInner() {
+  const st = getCombinedListeningStats();
+  const curQ = getCurQuarterIdx();
+  const qs = [st.q1Seconds, st.q2Seconds, st.q3Seconds, st.q4Seconds];
+  return `<div class="spListenHead">
+      <b>Bisher gehört</b>
+      <span>${esc(fmtListenDuration(st.totalSeconds))}</span>
+    </div>
+    <div class="spListenQTitle">Quartale ${esc(String(st.year))}</div>
+    <div class="spListenQGrid">${qs.map((sec, idx) => `<div class="spListenQ${idx === curQ ? ' cur' : ''}"><span>Q${idx + 1}</span><b>${esc(fmtListenDuration(sec))}</b></div>`).join('')}</div>`;
+}
+function renderListeningStatsCard() {
+  return `<div class="spListenCard" id="listenStatsCard">${renderListeningStatsCardInner()}</div>`;
+}
+function paintListeningStatsCard() {
+  const card = $('listenStatsCard');
+  if (card && $('sheet')?.classList.contains('on')) {
+    card.innerHTML = renderListeningStatsCardInner();
+  }
+}
+function isLocallyPlayingAudio() {
+  if (typeof isConnectRemoteActive === 'function' && isConnectRemoteActive()) return false;
+  const t = typeof cur === 'function' ? cur() : null;
+  if (!t || loadedId !== t.id || !wantPlay || userPaused || trackLoading) return false;
+  if (activeEngine === 'local') {
+    return Boolean(localAudioEl && !localAudioEl.paused && !localAudioEl.ended && localAudioEl.readyState >= 2);
+  }
+  if (activeEngine === 'yt') {
+    return Boolean(typeof YT !== 'undefined' && yt?.getPlayerState?.() === YT.PlayerState.PLAYING);
+  }
+  return false;
+}
+async function flushListeningTime(force = false) {
+  if (listenFlushBusy) return false;
+  if (pendingListen.total <= 0) return true;
+  if (!force && pendingListen.total < 20 && Date.now() - lastListenFlushAt < 25000) return false;
+  const recorder = window.YoufyFB?.recordListeningTime;
+  if (typeof recorder !== 'function') return false;
+  const snap = {
+    total: pendingListen.total,
+    year: pendingListen.year,
+    q: pendingListen.q.slice()
+  };
+  listenFlushBusy = true;
+  try {
+    const ok = await recorder(snap);
+    if (ok) {
+      lastListenFlushAt = Date.now();
+      pendingListen.total = Math.max(0, pendingListen.total - snap.total);
+      if (pendingListen.year === snap.year) {
+        for (let i = 0; i < 4; i++) {
+          pendingListen.q[i] = Math.max(0, pendingListen.q[i] - (snap.q[i] || 0));
+        }
+      }
+      const qSum = pendingListen.q[0] + pendingListen.q[1] + pendingListen.q[2] + pendingListen.q[3];
+      if (pendingListen.total < qSum) pendingListen.total = qSum;
+      savePendingListen();
+      paintListeningStatsCard();
+      return true;
+    }
+    return false;
+  } finally {
+    listenFlushBusy = false;
+  }
+}
+function tickListeningTime() {
+  const now = Date.now();
+  if (!isLocallyPlayingAudio()) {
+    lastListenTickMs = 0;
+    return;
+  }
+  if (!lastListenTickMs) {
+    lastListenTickMs = now;
+    return;
+  }
+  const deltaMs = now - lastListenTickMs;
+  lastListenTickMs = now;
+  if (deltaMs <= 0) return;
+  listenCarrySec += Math.min(3, deltaMs / 1000);
+  const wholeSec = Math.floor(listenCarrySec);
+  if (wholeSec < 1) return;
+  listenCarrySec -= wholeSec;
+
+  const nowYear = new Date().getFullYear();
+  const qIdx = getCurQuarterIdx();
+  if (pendingListen.year !== nowYear) {
+    pendingListen.year = nowYear;
+    pendingListen.q = [0, 0, 0, 0];
+  }
+  pendingListen.total += wholeSec;
+  pendingListen.q[qIdx] += wholeSec;
+  savePendingListen();
+  paintListeningStatsCard();
+
+  if (pendingListen.total >= 20 || (now - lastListenFlushAt >= 25000 && pendingListen.total >= 5)) {
+    flushListeningTime(false);
+  }
+}
 
 /* Alles, was gerendert wird, landet hier und ist per ID wiederfindbar */
 const items = new Map();
@@ -1579,11 +1761,17 @@ if (localAudioEl) {
   });
   localAudioEl.addEventListener('pause', () => {
     if (activeEngine !== 'local' || localAudioEl.ended) return;
+    tickListeningTime();
     trackLoading = false; wantPlay = false; keep(false); setPlaying(); savePlayback();
+    lastListenTickMs = 0;
+    flushListeningTime(true);
   });
   localAudioEl.addEventListener('ended', () => {
     if (activeEngine !== 'local') return;
+    tickListeningTime();
     trackLoading = false;
+    lastListenTickMs = 0;
+    flushListeningTime(true);
     if (sleepMode === 'end') {
       clearSleepTimer(false);
       pause(true);
@@ -1869,6 +2057,8 @@ function scheduleBgResume() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
+    tickListeningTime();
+    flushListeningTime(true);
     savePlayback();
     pauseAnimatedCover();
   } else if ($('now')?.classList.contains('on')) {
@@ -1876,8 +2066,8 @@ document.addEventListener('visibilitychange', () => {
   }
   if (wantPlay && !userPaused) scheduleBgResume();
 });
-addEventListener('pagehide', () => { savePlayback(); if (wantPlay && !userPaused) scheduleBgResume(); });
-addEventListener('beforeunload', () => { savePlayback(); });
+addEventListener('pagehide', () => { tickListeningTime(); flushListeningTime(true); savePlayback(); if (wantPlay && !userPaused) scheduleBgResume(); });
+addEventListener('beforeunload', () => { tickListeningTime(); flushListeningTime(true); savePlayback(); });
 addEventListener('pageshow', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 addEventListener('focus', () => { if (wantPlay && !userPaused) scheduleBgResume(); });
 
@@ -1963,6 +2153,9 @@ async function tryPlayLocalAudio(t, startAt, seq) {
 }
 function loadCurrent(startAt = 0) {
   const t = cur(); if (!t) return;
+  tickListeningTime();
+  lastListenTickMs = 0;
+  flushListeningTime(true);
   cancelSleepFade(true);
   connectOwner = true;
   lastLocalClaimAt = Date.now();
@@ -2108,9 +2301,11 @@ function pause(byUser = true) {
     sendRemoteCmd('pause');
     return;
   }
+  tickListeningTime();
   const curPosBeforePause = getAuthoritativePositionSec();
   if (byUser) userPaused = true;
   trackLoading = false; wantPlay = false;
+  lastListenTickMs = 0;
   if (loadedId === cur()?.id && curPosBeforePause > 0.5 && getCurTime() < 0.5) {
     pendingSeek = curPosBeforePause;
     resumeSeek = curPosBeforePause;
@@ -2120,6 +2315,7 @@ function pause(byUser = true) {
   try { localAudioEl?.pause?.(); } catch (_) {}
   keep(false); setPlaying();
   savePlayback(curPosBeforePause);
+  flushListeningTime(true);
   window.YoufyFB?.publishActivity?.();
   if (connectOwner) window.YoufyFB?.publishConnectPlayback?.(true);
   if (byUser && isJamActive() && !jamApplyingSync) { jamSyncSuppressUntil = 0; publishJamAfterAction('pause', true); }
@@ -2224,7 +2420,10 @@ function onState(e) {
     if (wantPlay && !userPaused) { trackLoading = true; setPlaying(); }
   }
   else if (e.data === YT.PlayerState.ENDED) {
+    tickListeningTime();
     trackLoading = false;
+    lastListenTickMs = 0;
+    flushListeningTime(true);
     if (sleepMode === 'end') {
       clearSleepTimer(false);
       pause(true);
@@ -2236,6 +2435,7 @@ function onState(e) {
   }
   else if (e.data === YT.PlayerState.PLAYING) {
     trackLoading = false; wantPlay = true; userPaused = false; fails = 0; keep(true); setPlaying();
+    tickListeningTime();
     let hadResumeSeek = false;
     if (resumeSeek > 0) {
       hadResumeSeek = true;
@@ -2256,6 +2456,9 @@ function onState(e) {
     }
   }
   else if (e.data === YT.PlayerState.PAUSED) {
+    tickListeningTime();
+    lastListenTickMs = 0;
+    flushListeningTime(true);
     if (IN_APP && Date.now() - lastLoadAt > 1500) {
       trackLoading = false;
       while (bgTimers.length) clearTimeout(bgTimers.pop());
@@ -3670,6 +3873,7 @@ function progress(c, d) {
 }
 setInterval(() => {
   if (sleepMode === 'timer' && sleepEndAt && Date.now() >= sleepEndAt) triggerSleepTimer();
+  tickListeningTime();
   if (isConnectRemoteActive()) {
     const d = uiCurDur(), c = uiCurTime();
     if (d > 0 || c > 0) progress(c, d);
@@ -5662,7 +5866,7 @@ const A = {
     else toast('Export nicht unterstützt');
   },
   resetAllConfirm: () => openSheet('<h2>Alle Daten zurücksetzen?</h2>' + item('resetAllYes', 'check', 'Ja, alles zurücksetzen', '', 'danger') + item('back', 'close', 'Abbrechen')),
-  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.connectPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); sessionStorage.removeItem('youfy.pendingJamInvite'); sessionStorage.removeItem('youfy.activeJamId'); } catch (_) {} location.reload(); },
+  resetAllYes: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(PLAY_KEY); localStorage.removeItem(LISTEN_CACHE_KEY); localStorage.removeItem(LISTEN_PENDING_KEY); localStorage.removeItem('youfy.libView'); localStorage.removeItem('youfy.libSort'); localStorage.removeItem('youfy.account'); localStorage.removeItem('youfy.accountBannerDismissed'); localStorage.removeItem('youfy.friendsPromoSeen'); localStorage.removeItem('youfy.connectPromoSeen'); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem('youfy.cacheLimitMb'); sessionStorage.removeItem('youfy.pendingFriendInvite'); sessionStorage.removeItem('youfy.pendingJamInvite'); sessionStorage.removeItem('youfy.activeJamId'); } catch (_) {} location.reload(); },
   logoutConfirm: () => openSheet('<h2>Abmelden?</h2>' + item('logoutYes', 'check', 'Auf diesem Gerät abmelden', '', 'danger') + item('back', 'close', 'Abbrechen')),
   logoutYes: async () => {
     if ($('sheet').classList.contains('on')) goBack();
@@ -5815,6 +6019,7 @@ function openSettingsGroup(gid, refreshOnly = false) {
     const acc = window.YoufyFB?.getAccount?.() || {};
     html = '<h2>Konto & Geräte</h2>'
       + `<div class="spSetOpt"><div class="meta"><b>${esc(acc.displayName || 'Youfy Konto')}</b><span>@${esc(acc.username || '')} · Mit Firestore synchronisiert</span></div><span class="spSetVal">Aktiv</span></div>`
+      + renderListeningStatsCard()
       + `<div class="spSetOpt"><div class="meta"><b>Gespeicherte Inhalte</b><span>${db.own.length} Playlists · ${db.liked.length} Lieblingssongs · ${db.follows.length} Künstler</span></div><span class="spSetVal">Sync</span></div>`
       + item('logoutConfirm', 'close', 'Auf diesem Gerät abmelden', '', 'danger');
   } else if (gid === 'playback') {
@@ -6690,7 +6895,10 @@ window.__youfyAppBridge = {
     lastRemoteDisplayedId = ''; lastUiTrackId = '';
     A.clearQueue();
     db = { ...DEF, settings: { ...DEF_SET } };
-    try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); } catch (_) {}
+    remoteListenStats = null;
+    pendingListen = { total: 0, year: new Date().getFullYear(), q: [0, 0, 0, 0] };
+    listenCarrySec = 0; lastListenTickMs = 0; lastListenFlushAt = 0;
+    try { localStorage.removeItem(KEY); localStorage.removeItem('youfy.dirtySync'); localStorage.removeItem(LISTEN_CACHE_KEY); localStorage.removeItem(LISTEN_PENDING_KEY); } catch (_) {}
     ['v-settings', 'detail', 'now', 'lyricsModal', 'sheet', 'createModal', 'scrim'].forEach(id => $(id)?.classList.remove('on'));
     document.body.classList.remove('drawer-open', 'create-open');
     if ($('connectPromoModal')) $('connectPromoModal').hidden = true;
@@ -6701,6 +6909,11 @@ window.__youfyAppBridge = {
     refresh();
     setTab('home');
   },
+  setListeningStats: (stats) => {
+    saveRemoteListen(stats);
+    paintListeningStatsCard();
+  },
+  flushListeningTime: (force = true) => flushListeningTime(force),
   toast,
   shareLinkUrl,
   getJamSeedState: getJamSeedSnapshot,

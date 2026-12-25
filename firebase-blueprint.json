@@ -371,6 +371,42 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["accountId", "username", "displayName", "deviceId", "isTyping", "updatedAt"]
+    },
+    "ListeningStats": {
+      "title": "ListeningStats",
+      "description": "Cumulative all-time listening seconds and per-quarter listening seconds for the tracked calendar year.",
+      "type": "object",
+      "properties": {
+        "totalSeconds": {
+          "type": "number",
+          "description": "Total listening duration in whole seconds across all time."
+        },
+        "year": {
+          "type": "number",
+          "description": "Calendar year for the q1Seconds..q4Seconds quarterly breakdown."
+        },
+        "q1Seconds": {
+          "type": "number",
+          "description": "Seconds listened in Q1 (Jan-Mar) of the tracked year."
+        },
+        "q2Seconds": {
+          "type": "number",
+          "description": "Seconds listened in Q2 (Apr-Jun) of the tracked year."
+        },
+        "q3Seconds": {
+          "type": "number",
+          "description": "Seconds listened in Q3 (Jul-Sep) of the tracked year."
+        },
+        "q4Seconds": {
+          "type": "number",
+          "description": "Seconds listened in Q4 (Oct-Dec) of the tracked year."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["totalSeconds", "year", "q1Seconds", "q2Seconds", "q3Seconds", "q4Seconds", "updatedAt"]
     }
   },
   "firestore": {
@@ -428,6 +464,10 @@
     "/accounts/{accountId}/connect/{docId}": {
       "schema": { "$ref": "#/entities/ConnectPlayback" },
       "description": "Real-time cross-device playback state ('playback') and remote control command channel ('command')."
+    },
+    "/accounts/{accountId}/stats/{statId}": {
+      "schema": { "$ref": "#/entities/ListeningStats" },
+      "description": "Cumulative all-time and per-quarter listening duration statistics for an account."
     }
   }
 }

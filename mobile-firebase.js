@@ -171,6 +171,8 @@ let unsubSessions = null;
 let unsubConnectPlayback = null;
 let unsubConnectCommand = null;
 let unsubJamInvites = null;
+let unsubListeningStats = null;
+let currentListeningStats = null;
 const jamInvitesMap = new Map();
 const jamDocUnsubs = new Map();
 const jamDocsMap = new Map();
@@ -309,6 +311,8 @@ function stopListeners(clearFriendModal = false) {
   if (unsubConnectPlayback) { unsubConnectPlayback(); unsubConnectPlayback = null; }
   if (unsubConnectCommand) { unsubConnectCommand(); unsubConnectCommand = null; }
   if (unsubJamInvites) { unsubJamInvites(); unsubJamInvites = null; }
+  if (unsubListeningStats) { unsubListeningStats(); unsubListeningStats = null; }
+  currentListeningStats = null;
   for (const unsub of jamDocUnsubs.values()) { try { unsub(); } catch (_) {} }
   jamDocUnsubs.clear();
   stopJamChatListeners(true);
@@ -320,6 +324,7 @@ function stopListeners(clearFriendModal = false) {
   if ($('jamHostReadyModal')) $('jamHostReadyModal').hidden = true;
   window.__youfyAppBridge?.setConnectDevices?.([], auth.currentUser?.uid || '');
   window.__youfyAppBridge?.setJamList?.([], '');
+  window.__youfyAppBridge?.setListeningStats?.(null);
   stopFriendsListeners();
   $('loginAlertModal').hidden = true;
   currentAlertReqId = null;
@@ -1772,10 +1777,106 @@ function attachAccountListeners(acc) {
 
   if (activeJamId) subscribeJamDoc(activeJamId);
 
+  unsubListeningStats = onSnapshot(doc(fsDb, 'accounts', acc.accountId, 'stats', 'listening'), (snap) => {
+    currentListeningStats = snap.exists() ? normalizeListeningStats(snap.data()) : null;
+    window.__youfyAppBridge?.setListeningStats?.(currentListeningStats);
+  }, (err) => {
+    handleFirestoreError(err, OperationType.GET, `accounts/${acc.accountId}/stats/listening`);
+  });
+
   touchOwnSession();
   sessionHeartbeatTimer = setInterval(() => {
     if (document.visibilityState === 'visible') touchOwnSession();
   }, 120 * 1000);
+}
+
+function normalizeListeningStats(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const fallbackYear = new Date().getFullYear();
+  const year = Math.max(2024, Math.min(2100, Math.round(Number(raw.year || fallbackYear))));
+  return {
+    totalSeconds: Math.max(0, Math.min(1000000000, Math.round(Number(raw.totalSeconds || 0)))),
+    year,
+    q1Seconds: Math.max(0, Math.min(100000000, Math.round(Number(raw.q1Seconds || 0)))),
+    q2Seconds: Math.max(0, Math.min(100000000, Math.round(Number(raw.q2Seconds || 0)))),
+    q3Seconds: Math.max(0, Math.min(100000000, Math.round(Number(raw.q3Seconds || 0)))),
+    q4Seconds: Math.max(0, Math.min(100000000, Math.round(Number(raw.q4Seconds || 0))))
+  };
+}
+
+async function recordListeningTime(deltaObj) {
+  if (!currentAccount?.accountId || !auth.currentUser) return false;
+  const totalDelta = Math.max(0, Math.min(86400, Math.round(Number(deltaObj?.total || 0))));
+  const rawQ = Array.isArray(deltaObj?.q) ? deltaObj.q : [0, 0, 0, 0];
+  const qDelta = [0, 1, 2, 3].map(i => Math.max(0, Math.min(86400, Math.round(Number(rawQ[i] || 0)))));
+  const qSum = qDelta[0] + qDelta[1] + qDelta[2] + qDelta[3];
+  const addTotal = Math.max(totalDelta, qSum);
+  if (addTotal <= 0) return true;
+  const nowYear = new Date().getFullYear();
+  const targetYear = Math.max(2024, Math.min(2100, Math.round(Number(deltaObj?.year || nowYear))));
+  const accId = currentAccount.accountId;
+  const ref = doc(fsDb, 'accounts', accId, 'stats', 'listening');
+  try {
+    const savedStats = await runTransaction(fsDb, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        const next = {
+          totalSeconds: Math.min(1000000000, addTotal),
+          year: targetYear,
+          q1Seconds: Math.min(100000000, qDelta[0]),
+          q2Seconds: Math.min(100000000, qDelta[1]),
+          q3Seconds: Math.min(100000000, qDelta[2]),
+          q4Seconds: Math.min(100000000, qDelta[3])
+        };
+        tx.set(ref, { ...next, updatedAt: serverTimestamp() });
+        return next;
+      }
+      const cur = normalizeListeningStats(snap.data()) || {
+        totalSeconds: 0, year: targetYear, q1Seconds: 0, q2Seconds: 0, q3Seconds: 0, q4Seconds: 0
+      };
+      const nextTotal = Math.min(1000000000, cur.totalSeconds + addTotal);
+      if (targetYear > cur.year) {
+        const next = {
+          totalSeconds: nextTotal,
+          year: targetYear,
+          q1Seconds: Math.min(100000000, qDelta[0]),
+          q2Seconds: Math.min(100000000, qDelta[1]),
+          q3Seconds: Math.min(100000000, qDelta[2]),
+          q4Seconds: Math.min(100000000, qDelta[3])
+        };
+        tx.update(ref, { ...next, updatedAt: serverTimestamp() });
+        return next;
+      }
+      if (targetYear === cur.year) {
+        const next = {
+          totalSeconds: nextTotal,
+          year: cur.year,
+          q1Seconds: Math.min(100000000, cur.q1Seconds + qDelta[0]),
+          q2Seconds: Math.min(100000000, cur.q2Seconds + qDelta[1]),
+          q3Seconds: Math.min(100000000, cur.q3Seconds + qDelta[2]),
+          q4Seconds: Math.min(100000000, cur.q4Seconds + qDelta[3])
+        };
+        tx.update(ref, {
+          totalSeconds: next.totalSeconds,
+          q1Seconds: next.q1Seconds,
+          q2Seconds: next.q2Seconds,
+          q3Seconds: next.q3Seconds,
+          q4Seconds: next.q4Seconds,
+          updatedAt: serverTimestamp()
+        });
+        return next;
+      }
+      const next = { ...cur, totalSeconds: nextTotal };
+      tx.update(ref, { totalSeconds: nextTotal, updatedAt: serverTimestamp() });
+      return next;
+    });
+    currentListeningStats = savedStats;
+    window.__youfyAppBridge?.setListeningStats?.(savedStats);
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `accounts/${accId}/stats/listening`);
+    return false;
+  }
 }
 
 let appEntered = false;
@@ -1817,6 +1918,7 @@ async function enterApp(acc, opts = {}) {
     if (currentAccount?.accountId !== acc.accountId) return;
     attachAccountListeners(acc);
     if (isDirtySync()) pushToCloud();
+    window.__youfyAppBridge?.flushListeningTime?.(true);
     publishActivity(true);
   }
 }
@@ -1843,6 +1945,7 @@ async function resumeCloudSync() {
     refreshFriendsActivity(false);
     touchOwnSession();
   }
+  window.__youfyAppBridge?.flushListeningTime?.(true);
   publishActivity(true);
   publishConnectPlayback(true);
 }
@@ -1977,7 +2080,9 @@ window.YoufyFB = {
   sendJamChatMessage,
   setJamTyping,
   getActiveJamId: () => activeJamId,
-  getJamDeviceId
+  getJamDeviceId,
+  recordListeningTime,
+  getListeningStats: () => currentListeningStats
 };
 
 /* ---------- UI Event Handlers ---------- */

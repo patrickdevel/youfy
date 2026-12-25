@@ -331,6 +331,26 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidListeningStats(data) {
+      return data.keys().hasAll([
+          'totalSeconds', 'year',
+          'q1Seconds', 'q2Seconds', 'q3Seconds', 'q4Seconds',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalSeconds', 'year',
+          'q1Seconds', 'q2Seconds', 'q3Seconds', 'q4Seconds',
+          'updatedAt'
+        ])
+        && data.totalSeconds is int && data.totalSeconds >= 0 && data.totalSeconds <= 1000000000
+        && data.year is int && data.year >= 2024 && data.year <= 2100
+        && data.q1Seconds is int && data.q1Seconds >= 0 && data.q1Seconds <= 100000000
+        && data.q2Seconds is int && data.q2Seconds >= 0 && data.q2Seconds <= 100000000
+        && data.q3Seconds is int && data.q3Seconds >= 0 && data.q3Seconds <= 100000000
+        && data.q4Seconds is int && data.q4Seconds >= 0 && data.q4Seconds <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
     // Connectivity check path
     match /test/{docId} {
       allow get: if isSignedIn();
@@ -608,6 +628,37 @@ service cloud.firestore {
             || (docId == 'command' && isValidConnectCommand(incoming()))
           );
         allow delete: if isAccountMember(accountId) && docId in ['playback', 'command'];
+      }
+
+      // Cumulative all-time & quarterly listening duration stats
+      match /stats/{statId} {
+        allow get: if isAccountMember(accountId) && statId == 'listening';
+        allow list: if false;
+        allow create: if isAccountMember(accountId)
+          && statId == 'listening'
+          && isValidListeningStats(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isAccountMember(accountId)
+          && statId == 'listening'
+          && isValidListeningStats(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().totalSeconds >= existing().totalSeconds
+          && incoming().year >= existing().year
+          && (
+            (incoming().year == existing().year
+              && incoming().q1Seconds >= existing().q1Seconds
+              && incoming().q2Seconds >= existing().q2Seconds
+              && incoming().q3Seconds >= existing().q3Seconds
+              && incoming().q4Seconds >= existing().q4Seconds
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'totalSeconds', 'q1Seconds', 'q2Seconds', 'q3Seconds', 'q4Seconds', 'updatedAt'
+              ]))
+            || (incoming().year > existing().year
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'totalSeconds', 'year', 'q1Seconds', 'q2Seconds', 'q3Seconds', 'q4Seconds', 'updatedAt'
+              ]))
+          );
+        allow delete: if false;
       }
     }
   }
