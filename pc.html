@@ -74,6 +74,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcUserAv{width:26px;height:26px;border-radius:50%;background:#1ed760;color:#000;display:grid;place-items:center;font-size:12px;font-weight:850}
 
 /* 3-Column Workspace */
+.pcStage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;margin-bottom:8px;overflow:hidden;border-radius:10px}
 .pcWorkspace{flex:1;min-height:0;display:flex;gap:8px}
 .pcPanel{background:var(--panel);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
@@ -88,7 +89,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcChip{padding:6px 12px;border-radius:99px;background:#222228;color:#d6d6de;font-size:12.5px;font-weight:650;white-space:nowrap;transition:background .15s,color .15s}
 .pcChip:hover{background:#2c2c34;color:#fff}
 .pcChip.on{background:#fff;color:#000}
-.pcLibScroll{flex:1;overflow-y:auto;padding:2px 8px 14px}
+.pcLibScroll{flex:1;overflow-y:auto;padding:2px 8px 108px}
 .pcLibItem{display:flex;align-items:center;gap:11px;width:100%;padding:7px 8px;border-radius:8px;text-align:left;transition:background .14s}
 .pcLibItem:hover{background:rgba(255,255,255,.07)}
 .pcLibItem.on{background:rgba(255,255,255,.12)}
@@ -102,7 +103,7 @@ img{display:block;object-fit:cover;background:#1e1e24}
 
 /* Center Stage */
 .pcCenter{flex:1;min-width:0;position:relative;background:var(--panel)}
-.pcCenterScroll{flex:1;overflow-y:auto;padding:18px 24px 36px;position:relative}
+.pcCenterScroll{flex:1;overflow-y:auto;padding:18px 24px 118px;position:relative}
 .pcCenterGlow{position:absolute;left:0;right:0;top:0;height:260px;pointer-events:none;
   background:radial-gradient(80% 100% at 15% 0%,rgba(110,107,245,.2),transparent 72%),radial-gradient(60% 80% at 90% 0%,rgba(30,215,96,.12),transparent 70%)}
 .pcHomeChips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;position:relative;z-index:1}
@@ -178,8 +179,8 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcRTab{flex:1;height:32px;border-radius:8px;font-size:12.5px;font-weight:750;color:var(--sub);transition:background .15s,color .15s}
 .pcRTab:hover{color:#fff;background:rgba(255,255,255,.06)}
 .pcRTab.on{background:#25252d;color:#fff}
-.pcRScroll{flex:1;overflow-y:auto;padding:12px 14px 18px}
-#pcSideR.jam-chat-on .pcRScroll{padding-bottom:92px}
+.pcRScroll{flex:1;overflow-y:auto;padding:12px 14px 108px}
+#pcSideR.jam-chat-on .pcRScroll{padding-bottom:196px}
 
 /* Right Panel: Now & Lyrics */
 .pcNowArtWrap{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.48);background:#1c1c22;cursor:pointer}
@@ -251,9 +252,9 @@ img{display:block;object-fit:cover;background:#1e1e24}
 }
 
 /* Jam Chat Dock (PC Right Sidebar - Aktuell) */
-.pcJamChatDock{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0;pointer-events:none}
+.pcJamChatDock{position:absolute;left:0;right:0;bottom:96px;z-index:8;padding:0;pointer-events:none}
 .pcJamChatDock[hidden]{display:none!important}
-.pcJamChatDock.expanded{top:53px;display:flex;flex-direction:column;justify-content:flex-end}
+.pcJamChatDock.expanded{top:53px;bottom:96px;display:flex;flex-direction:column;justify-content:flex-end}
 .pcJamChatDock::before{content:"";position:absolute;left:0;right:0;bottom:0;height:128px;
   background:linear-gradient(to top,#121212 0%,rgba(18,18,18,.9) 46%,rgba(18,18,18,.34) 78%,transparent 100%);
   pointer-events:none;z-index:0;transition:height .34s cubic-bezier(.22,1,.36,1),background .28s ease}
@@ -407,25 +408,41 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcQRow img{width:40px;height:40px;border-radius:5px;flex:none}
 .pcQRow.playing b{color:var(--acc)}
 
-/* Bottom Player Bar */
-.pcPlayer{position:relative;height:84px;flex:none;background:#000;display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.4fr) minmax(220px,1fr);align-items:center;padding:0 14px;gap:14px}
-.pcMiniSnow{position:absolute;top:-5px;left:0;right:0;height:14px;pointer-events:none;z-index:4;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
+/* Bottom Floating Pill Player + Bottom-to-Top Progressive Blur */
+.pcPlayerDock{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:0 16px 14px;display:flex;justify-content:center;pointer-events:none}
+.pcPlayerDock::before,.pcPlayerDock::after{content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+.pcPlayerDock::before{top:-48px;z-index:0;
+  background:linear-gradient(to top,rgba(18,18,18,.56) 0%,rgba(18,18,18,.34) 36%,rgba(18,18,18,.12) 68%,rgba(18,18,18,.03) 86%,rgba(18,18,18,0) 100%);
+  backdrop-filter:blur(5px) saturate(1.18);-webkit-backdrop-filter:blur(5px) saturate(1.18);
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%);
+  mask-image:linear-gradient(to top,#000 0%,#000 28%,rgba(0,0,0,.78) 46%,rgba(0,0,0,.48) 64%,rgba(0,0,0,.2) 82%,rgba(0,0,0,.05) 93%,transparent 100%)}
+.pcPlayerDock::after{top:-12px;z-index:1;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%);
+  mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.76) 36%,rgba(0,0,0,.35) 64%,rgba(0,0,0,.08) 86%,transparent 100%)}
+.pcPlayer{position:relative;z-index:2;pointer-events:auto;width:min(1160px,100%);height:76px;flex:none;border-radius:999px;
+  background:rgba(20,20,24,.54);backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);
+  box-shadow:0 14px 40px rgba(0,0,0,.52),inset 0 0 0 .5px rgba(255,255,255,.18);
+  display:grid;grid-template-columns:minmax(190px,1fr) minmax(270px,1.35fr) minmax(190px,1fr);align-items:center;padding:0 18px 0 13px;gap:14px}
+.pcPlayer::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.075) 0%,transparent 55%);pointer-events:none}
+.pcPlayer>*{position:relative;z-index:1}
+.pcMiniSnow{position:absolute;top:-5px;left:32px;right:32px;height:14px;pointer-events:none;z-index:4;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s ease}
 .pcMiniSnow.on{opacity:1;visibility:visible}
 .pcMiniSnow svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .pcPlayL{display:flex;align-items:center;gap:12px;min-width:0}
-.pcPlayL img{width:54px;height:54px;border-radius:6px;flex:none;cursor:pointer}
+.pcPlayL img{width:50px;height:50px;border-radius:50%;flex:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.38)}
 .pcPlayLMeta{min-width:0;flex:1}
 .pcPlayLMeta b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcPlayLMeta span{display:block;font-size:12px;color:var(--sub);margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcPlayLMeta span:hover{text-decoration:underline;color:#fff}
 
-.pcPlayC{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:620px;width:100%;justify-self:center}
-.pcCtrls{display:flex;align-items:center;gap:16px}
-.pcCtrlBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;position:relative;transition:color .14s,transform .12s}
-.pcCtrlBtn:hover{color:#fff}
+.pcPlayC{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:580px;width:100%;justify-self:center}
+.pcCtrls{display:flex;align-items:center;gap:12px}
+.pcCtrlBtn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#b3b3bc;position:relative;transition:color .14s,transform .12s,background .14s}
+.pcCtrlBtn:hover{color:#fff;background:rgba(255,255,255,.08)}
 .pcCtrlBtn.on{color:var(--acc)}
 .pcCtrlBtn.one::after{content:"1";position:absolute;font-size:9px;font-weight:900;top:3px;right:4px}
-.pcPlayMain{width:36px;height:36px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;transition:transform .12s}
+.pcPlayMain{width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;transition:transform .12s}
 .pcPlayMain:hover{transform:scale(1.06)}
 .pcSeekRow{width:100%;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums}
 .pcRange{flex:1;-webkit-appearance:none;appearance:none;height:14px;background:transparent;cursor:pointer}
@@ -434,8 +451,8 @@ img{display:block;object-fit:cover;background:#1e1e24}
 .pcRange::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4px;opacity:0;transition:opacity .12s}
 .pcRange:hover::-webkit-slider-thumb{opacity:1}
 
-.pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.pcVolWrap{display:flex;align-items:center;gap:6px;width:118px}
+.pcPlayR{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.pcVolWrap{display:flex;align-items:center;gap:5px;width:98px}
 .pcCtrlBtn.conn{position:relative}
 .pcCtrlBtn.conn.on{color:var(--acc)}
 .pcCtrlBtn.conn.on::after{content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--acc)}
@@ -630,7 +647,7 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
 .friendModalAv{width:60px;height:60px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:24px;font-weight:850;color:#fff}
 .friendModalAv.jamHost{background:#1ed760!important;color:#000}
 
-#toast{position:fixed;z-index:110;left:50%;bottom:98px;transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;
+#toast{position:fixed;z-index:110;left:50%;bottom:104px;transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;
   padding:11px 18px;border-radius:8px;background:#ede8ee;color:#1d1b20;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0);visibility:visible}
 #ytWrap{position:fixed;left:-200px;top:-200px;width:1px;height:1px;overflow:hidden;opacity:.001;pointer-events:none}
@@ -679,6 +696,7 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
   </header>
   <div id="pcNetBar" class="pcNetBar" role="status" aria-live="polite"></div>
 
+  <div class="pcStage">
   <div class="pcWorkspace">
     <aside class="pcPanel pcSideL" aria-label="Bibliothek">
       <div class="pcLibHead">
@@ -754,6 +772,7 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
     </aside>
   </div>
 
+  <div class="pcPlayerDock">
   <footer class="pcPlayer" aria-label="Wiedergabeleiste">
     <div class="pcMiniSnow" id="pcMiniSnow" aria-hidden="true">
       <svg viewBox="0 0 1200 18" preserveAspectRatio="none">
@@ -803,6 +822,8 @@ html.splash-prep .pcBrand img,html.splash-revealing .pcBrand img{opacity:0!impor
       <button class="pcCtrlBtn" data-act="openFull" id="pcFullBtn" title="Vollbild-Player"></button>
     </div>
   </footer>
+  </div>
+  </div>
   <button type="button" class="pcConnectBanner" id="pcConnectBanner" data-act="toggleConnect" hidden>
     <span class="pcConnBannerR">
       <span class="pcConnBannerIc" data-ic="speakerBadge"></span>
