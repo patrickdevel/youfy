@@ -84,11 +84,20 @@ def track(item, fallback_cover="", fallback_album_id="", fallback_album=""):
     )
     if not artists and isinstance(item.get("artist"), dict):
         artists = _clean_text(item["artist"].get("name"))
+    first_artist_id = ""
+    for a in (item.get("artists") or []):
+        if isinstance(a, dict) and (a.get("id") or a.get("artistId") or a.get("browseId")):
+            first_artist_id = a.get("id") or a.get("artistId") or a.get("browseId")
+            break
+    if not first_artist_id and isinstance(item.get("artist"), dict):
+        first_artist_id = item["artist"].get("id") or item["artist"].get("artistId") or item["artist"].get("browseId") or ""
     album_obj = item.get("album")
     album_id = (album_obj.get("id") or album_obj.get("albumId") or "") if isinstance(album_obj, dict) else ""
     album_id = album_id or fallback_album_id or ""
     album_name = (_clean_text(album_obj.get("name")) if isinstance(album_obj, dict) else "") or _clean_text(fallback_album)
     res = {"id": vid, "title": _clean_text(item.get("title") or item.get("name")), "artist": artists, "cover": cover}
+    if first_artist_id:
+        res["artistId"] = first_artist_id
     if album_id:
         res["albumId"] = album_id
     if album_name:
@@ -101,11 +110,12 @@ def _artist_card(a):
     name = _clean_text(a.get("artist") or a.get("name") or a.get("title"))
     if not aid or not name:
         return None
+    is_profile = a.get("resultType") == "profile"
     return {
         "id": aid,
         "name": name,
         "cover": _best_cover(a.get("thumbnails"), 720),
-        "subtitle": "Künstler",
+        "subtitle": "Community-Profil" if is_profile else "Künstler",
     }
 
 
@@ -271,15 +281,27 @@ def _interleave(primary, extra, limit):
     return out[:limit]
 
 
+def _merge_artists_and_profiles(q, artists, profiles):
+    qn = _norm_q(q)
+    artist_exact = any(_norm_q(a.get("name") or "") == qn for a in artists)
+    if artist_exact or not profiles:
+        return _unique_by_id(artists + profiles)
+    exact_profiles = [p for p in profiles if _norm_q(p.get("name") or "") == qn]
+    if not exact_profiles:
+        return _unique_by_id(artists + profiles)
+    return _unique_by_id(exact_profiles + artists + profiles)
+
+
 def search_all(q):
     yt = client()
     alt_q = _expand_query(q)
-    workers = 7 if alt_q else 4
+    workers = 8 if alt_q else 5
     with ThreadPoolExecutor(max_workers=workers) as pool:
         f_top = pool.submit(_safe, lambda: yt.search(q, limit=15), [])
         f_songs = pool.submit(_safe, lambda: yt.search(q, filter="songs", limit=14), [])
         f_videos = pool.submit(_safe, lambda: yt.search(q, filter="videos", limit=6), [])
         f_artists = pool.submit(_safe, lambda: yt.search(q, filter="artists", limit=6), [])
+        f_profiles = pool.submit(_safe, lambda: yt.search(q, filter="profiles", limit=4), [])
         f_playlists = pool.submit(_safe, lambda: yt.search(q, filter="playlists", limit=12), [])
         if alt_q:
             f_alt_songs = pool.submit(_safe, lambda: yt.search(alt_q, filter="songs", limit=10), [])
@@ -289,13 +311,19 @@ def search_all(q):
         top_raw = f_top.result() or []
         top_songs = [track(x) for x in top_raw if x.get("resultType") in ("song", "video")]
         top_artists = [_artist_card(x) for x in top_raw if x.get("resultType") == "artist"]
+        top_profiles = [_artist_card({**x, "resultType": "profile"}) for x in top_raw if x.get("resultType") == "profile"]
         top_playlists = [
             (_album_card(x, "Album") if x.get("resultType") == "album" else _playlist_card(x))
             for x in top_raw if x.get("resultType") in ("playlist", "album")
         ]
 
         pri_songs = _unique_by_id([track(x) for x in (f_songs.result() or [])] + top_songs + [track(x) for x in (f_videos.result() or [])])
-        pri_artists = _unique_by_id([_artist_card(x) for x in (f_artists.result() or [])] + top_artists)
+        searched_profiles = [_artist_card({**x, "resultType": "profile"}) for x in (f_profiles.result() or [])]
+        pri_artists = _merge_artists_and_profiles(
+            q,
+            _unique_by_id([_artist_card(x) for x in (f_artists.result() or [])] + top_artists),
+            _unique_by_id(top_profiles + searched_profiles),
+        )
         pri_playlists = _unique_by_id([_playlist_card(x) for x in (f_playlists.result() or [])] + top_playlists)
 
         if alt_q:
@@ -315,11 +343,18 @@ def search_all(q):
 
 def home(q, artist_names):
     yt = client()
+    def _find_artist_or_profile(name):
+        hits = _safe(lambda: yt.search(name, filter="artists", limit=1), [])
+        if hits:
+            return _artist_card(hits[0])
+        p_hits = _safe(lambda: yt.search(name, filter="profiles", limit=1), [])
+        return _artist_card({**p_hits[0], "resultType": "profile"}) if p_hits else None
+
     with ThreadPoolExecutor(max_workers=min(8, max(2, len(artist_names) + 1))) as pool:
         f_pl = pool.submit(_safe, lambda: yt.search(q, filter="playlists", limit=10), [])
-        f_ar = [pool.submit(_safe, lambda name=n: yt.search(name, filter="artists", limit=1), []) for n in artist_names]
+        f_ar = [pool.submit(_find_artist_or_profile, n) for n in artist_names]
         playlists = _unique_by_id([_playlist_card(x) for x in (f_pl.result() or [])])[:10]
-        artists = _unique_by_id([_artist_card(hits[0]) if hits else None for hits in (f.result() for f in f_ar)])
+        artists = _unique_by_id([f.result() for f in f_ar])
     return {"artists": artists, "playlists": playlists}
 
 
@@ -363,51 +398,329 @@ def _find_first(obj, key):
     return None
 
 
-def _fetch_artist_meta(aid):
-    try:
-        j = _ytm_post("browse", {"browseId": aid}, timeout=3.5)
-        h = (j.get("header") or {}).get("musicImmersiveHeaderRenderer") or {}
-        sub_btn = ((h.get("subscriptionButton") or {}).get("subscribeButtonRenderer")) or {}
-        subs = _runs_text(sub_btn.get("subscriberCountText")) or _runs_text(sub_btn.get("longSubscriberCountText"))
-        monthly = _runs_text(h.get("monthlyListenerCount"))
-        desc = _runs_text(h.get("description"))
-        if not desc:
-            shelf = _find_first(j, "musicDescriptionShelfRenderer") or {}
-            desc = _runs_text(shelf.get("description"))
-        return {"subscribers": subs, "monthlyListeners": monthly, "description": desc}
-    except Exception:
-        return {"subscribers": "", "monthlyListeners": "", "description": ""}
+def _find_all(obj, key):
+    out = []
+    stack = [obj]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, dict):
+            if key in cur and isinstance(cur[key], dict):
+                out.append(cur[key])
+            for v in reversed(list(cur.values())):
+                if isinstance(v, (dict, list)):
+                    stack.append(v)
+        elif isinstance(cur, list):
+            for v in reversed(cur):
+                if isinstance(v, (dict, list)):
+                    stack.append(v)
+    return out
+
+
+def _nav_browse(nav):
+    if not isinstance(nav, dict):
+        return "", "", ""
+    ep = nav.get("browseEndpoint") or {}
+    if not isinstance(ep, dict):
+        return "", "", ""
+    bid = ep.get("browseId") or ""
+    params = ep.get("params") or ""
+    pt = (((ep.get("browseEndpointContextSupportedConfigs") or {}).get("browseEndpointContextMusicConfig") or {}).get("pageType")) or ""
+    return bid, params, pt
+
+
+def _extract_thumbs(obj):
+    if not isinstance(obj, dict):
+        return []
+    for path in (
+        ("foregroundThumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails"),
+        ("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails"),
+        ("thumbnail", "croppedSquareThumbnailRenderer", "thumbnail", "thumbnails"),
+        ("musicThumbnailRenderer", "thumbnail", "thumbnails"),
+        ("thumbnail", "thumbnails"),
+        ("avatar", "thumbnails"),
+    ):
+        cur = obj
+        for k in path:
+            if isinstance(cur, dict):
+                cur = cur.get(k)
+            else:
+                cur = None
+                break
+        if isinstance(cur, list) and cur:
+            return cur
+    return []
+
+
+def _parse_profile_shelves(root, aid, profile_name, profile_cover, tracks, albums, related, more_eps):
+    if not isinstance(root, (dict, list)):
+        return
+
+    def add_ep(nav):
+        bid, params, _ = _nav_browse(nav)
+        if not bid:
+            return
+        if (bid == aid and params) or bid.startswith(("VL", "PL", "MPLA")):
+            more_eps.append({"browseId": bid, "params": params} if params else {"browseId": bid})
+
+    for shelf in _find_all(root, "musicShelfRenderer"):
+        runs = ((shelf.get("title") or {}).get("runs") or [])
+        if runs:
+            add_ep(runs[0].get("navigationEndpoint"))
+        add_ep(shelf.get("bottomEndpoint"))
+
+    for shelf in _find_all(root, "musicCarouselShelfRenderer"):
+        hdr = (shelf.get("header") or {}).get("musicCarouselShelfBasicHeaderRenderer") or {}
+        add_ep(((hdr.get("moreContentButton") or {}).get("buttonRenderer") or {}).get("navigationEndpoint"))
+        runs = ((hdr.get("title") or {}).get("runs") or [])
+        if runs:
+            add_ep(runs[0].get("navigationEndpoint"))
+
+    for row in _find_all(root, "musicResponsiveListItemRenderer"):
+        vid = (row.get("playlistItemData") or {}).get("videoId") or ((_find_first(row, "watchEndpoint") or {}).get("videoId")) or ""
+        flex = row.get("flexColumns") or []
+        title_obj = ((flex[0] if len(flex) > 0 else {}).get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text")
+        title_txt = _clean_text(_runs_text(title_obj))
+        item_thumbs = _extract_thumbs(row)
+
+        if vid:
+            runs1 = (((flex[1] if len(flex) > 1 else {}).get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []
+            runs2 = (((flex[2] if len(flex) > 2 else {}).get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []
+            artist_parts = []
+            row_aid = ""
+            row_alb_id = ""
+            row_alb = ""
+            for r in runs1 + runs2:
+                if not isinstance(r, dict):
+                    continue
+                txt = _clean_text(r.get("text"))
+                if not txt or re.match(r"^[&,·•]+$", txt):
+                    continue
+                if re.match(r"^(\d{1,2}:)?\d{1,2}:\d{2}$", txt) or re.match(r"^\d{4}$", txt):
+                    continue
+                if re.search(r"\b(aufrufe|views|wiedergaben|plays|songs?|titel)\b", txt, re.I):
+                    continue
+                bid, _, pt = _nav_browse(r.get("navigationEndpoint"))
+                if bid.startswith(("MPRE", "OLAK")) or pt == "MUSIC_PAGE_TYPE_ALBUM":
+                    if not row_alb_id and bid:
+                        row_alb_id = bid
+                    if not row_alb:
+                        row_alb = txt
+                elif r in runs1:
+                    artist_parts.append(txt)
+                    if not row_aid and bid.startswith("UC"):
+                        row_aid = bid
+            tr = {
+                "id": vid,
+                "title": title_txt or "Song",
+                "artist": ", ".join(artist_parts) or profile_name,
+                "cover": _best_cover(item_thumbs, 1080) or profile_cover or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            }
+            if row_aid:
+                tr["artistId"] = row_aid
+            elif aid.startswith("UC"):
+                tr["artistId"] = aid
+            if row_alb_id:
+                tr["albumId"] = row_alb_id
+            if row_alb:
+                tr["album"] = row_alb
+            tracks.append(tr)
+            continue
+
+        runs0 = (title_obj or {}).get("runs") or []
+        nav = (runs0[0].get("navigationEndpoint") if runs0 else None) or row.get("navigationEndpoint")
+        bid, _, pt = _nav_browse(nav)
+        if not bid or not title_txt:
+            continue
+        sub_runs = (((flex[1] if len(flex) > 1 else {}).get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []
+        sub_parts = [_clean_text(r.get("text")) for r in sub_runs if _clean_text(r.get("text")) and not re.match(r"^[•·]+$", _clean_text(r.get("text")))]
+        if bid.startswith(("MPRE", "OLAK", "VL", "PL", "RDCLAK")) or pt in ("MUSIC_PAGE_TYPE_ALBUM", "MUSIC_PAGE_TYPE_PLAYLIST"):
+            albums.append({
+                "id": bid[2:] if bid.startswith("VL") else bid,
+                "title": title_txt,
+                "cover": _best_cover(item_thumbs, 544),
+                "subtitle": " · ".join(sub_parts) or ("Album" if pt == "MUSIC_PAGE_TYPE_ALBUM" else "Playlist"),
+            })
+        elif bid.startswith("UC") and bid != aid:
+            related.append({
+                "id": bid,
+                "name": title_txt,
+                "cover": _best_cover(item_thumbs, 720),
+                "subtitle": "Community-Profil" if pt == "MUSIC_PAGE_TYPE_USER_CHANNEL" else "Künstler",
+            })
+
+    for card in _find_all(root, "musicTwoRowItemRenderer"):
+        title_txt = _clean_text(_runs_text(card.get("title")))
+        if not title_txt:
+            continue
+        nav = card.get("navigationEndpoint") or {}
+        bid, _, pt = _nav_browse(nav)
+        watch_vid = ((nav.get("watchEndpoint") or {}).get("videoId")) or ""
+        sub_runs = (card.get("subtitle") or {}).get("runs") or []
+        sub_parts = [_clean_text(r.get("text")) for r in sub_runs if _clean_text(r.get("text")) and not re.match(r"^[•·]+$", _clean_text(r.get("text")))]
+        card_thumbs = _extract_thumbs(card)
+
+        if bid and (bid.startswith(("MPRE", "OLAK", "VL", "PL", "RDCLAK")) or pt in ("MUSIC_PAGE_TYPE_ALBUM", "MUSIC_PAGE_TYPE_PLAYLIST")):
+            albums.append({
+                "id": bid[2:] if bid.startswith("VL") else bid,
+                "title": title_txt,
+                "cover": _best_cover(card_thumbs, 544),
+                "subtitle": " · ".join(sub_parts) or ("Album" if pt == "MUSIC_PAGE_TYPE_ALBUM" else "Playlist"),
+            })
+        elif watch_vid:
+            artist_parts = [
+                t for t in sub_parts
+                if not re.search(r"\b(aufrufe|views|wiedergaben|plays|songs?|titel|video)\b", t, re.I)
+                and not re.match(r"^\d[\d.,\s]*$", t)
+                and not re.match(r"^(\d{1,2}:)?\d{1,2}:\d{2}$", t)
+            ]
+            tr = {
+                "id": watch_vid,
+                "title": title_txt,
+                "artist": ", ".join(artist_parts) or profile_name,
+                "cover": _best_cover(card_thumbs, 1080) or profile_cover or f"https://i.ytimg.com/vi/{watch_vid}/hqdefault.jpg",
+            }
+            if aid.startswith("UC"):
+                tr["artistId"] = aid
+            tracks.append(tr)
+        elif bid.startswith("UC") and bid != aid:
+            related.append({
+                "id": bid,
+                "name": title_txt,
+                "cover": _best_cover(card_thumbs, 720),
+                "subtitle": "Community-Profil" if pt == "MUSIC_PAGE_TYPE_USER_CHANNEL" else "Künstler",
+            })
+
+
+def _parse_profile_from_browse(data, aid):
+    if not isinstance(data, dict):
+        return None
+    hdr = data.get("header") or {}
+    immersive = hdr.get("musicImmersiveHeaderRenderer")
+    visual = hdr.get("musicVisualHeaderRenderer")
+    responsive = hdr.get("musicResponsiveHeaderRenderer")
+    basic = hdr.get("musicHeaderRenderer")
+    c4 = hdr.get("c4TabbedHeaderRenderer")
+    page_hdr = hdr.get("pageHeaderRenderer")
+    h = immersive or visual or responsive or basic or c4 or page_hdr or _find_first(data, "musicImmersiveHeaderRenderer") or _find_first(data, "musicVisualHeaderRenderer") or _find_first(data, "c4TabbedHeaderRenderer") or {}
+    is_community = bool(not immersive and (visual or c4 or page_hdr))
+
+    dyn = (_find_first(h, "dynamicTextViewModel") or {}).get("text") or {}
+    raw_title = h.get("title")
+    name = _clean_text(
+        _runs_text(raw_title)
+        or (raw_title if isinstance(raw_title, str) else "")
+        or (h.get("pageTitle") if isinstance(h.get("pageTitle"), str) else "")
+        or (dyn.get("content") if isinstance(dyn, dict) else "")
+    )
+    thumbs = _extract_thumbs(h)
+    if not thumbs:
+        av = (_find_first(h, "avatarViewModel") or {}).get("image") or {}
+        if isinstance(av.get("sources"), list):
+            thumbs = av["sources"]
+    cover = _best_cover(thumbs, 1440, preserve_ratio=True)
+
+    sub_btn = ((h.get("subscriptionButton") or {}).get("subscribeButtonRenderer")) or {}
+    subs = _runs_text(sub_btn.get("subscriberCountText")) or _runs_text(sub_btn.get("longSubscriberCountText")) or _runs_text(h.get("subscriberCountText"))
+    monthly = _runs_text(h.get("monthlyListenerCount"))
+    desc = _runs_text(h.get("description"))
+    if not desc:
+        shelf = _find_first(data, "musicDescriptionShelfRenderer") or {}
+        desc = _runs_text(shelf.get("description"))
+
+    tracks, albums, related, more_eps = [], [], [], []
+    _parse_profile_shelves(data.get("contents") or data, aid, name, cover, tracks, albums, related, more_eps)
+    return {
+        "name": name,
+        "cover": cover,
+        "subscribers": subs,
+        "monthlyListeners": monthly,
+        "description": desc,
+        "isCommunity": is_community,
+        "tracks": _unique_by_id(tracks),
+        "albums": _unique_by_id(albums),
+        "related": _unique_by_id(related),
+        "moreEndpoints": more_eps,
+    }
 
 
 def artist(aid):
     yt = client()
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_a = pool.submit(yt.get_artist, aid)
-        f_m = pool.submit(_fetch_artist_meta, aid)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_raw = pool.submit(_safe, lambda: _ytm_post("browse", {"browseId": aid}, timeout=5), None)
+        f_a = pool.submit(_safe, lambda: yt.get_artist(aid), None)
+        f_u = pool.submit(_safe, lambda: yt.get_user(aid), None)
+        raw_data = f_raw.result()
         a = f_a.result()
-        meta = f_m.result()
+        u = f_u.result()
 
-    songs_sec = a.get("songs") or {}
-    raw_tracks = songs_sec.get("results") or []
-    browse_songs = songs_sec.get("browseId")
-    if browse_songs and len(raw_tracks) < 10:
-        more_songs = _safe(lambda: yt.get_playlist(browse_songs, limit=30).get("tracks") or [], [])
-        if more_songs:
-            raw_tracks = more_songs
+    parsed = _parse_profile_from_browse(raw_data, aid) or {}
+    profile_name = _clean_text((a or {}).get("name") or (u or {}).get("name") or parsed.get("name"))
+    profile_cover = _best_cover((a or {}).get("thumbnails"), 1440, preserve_ratio=True) or parsed.get("cover") or ""
 
-    albums = _unique_by_id([_album_card(p, "Album") for p in ((a.get("albums") or {}).get("results") or [])])
-    singles = _unique_by_id([_album_card(p, "Single") for p in ((a.get("singles") or {}).get("results") or [])])
-    related = _unique_by_id([_artist_card(r) for r in ((a.get("related") or {}).get("results") or [])])
-    return {
-        "name": _clean_text(a.get("name")),
-        "cover": _best_cover(a.get("thumbnails"), 1440, preserve_ratio=True),
-        "subscribers": meta["subscribers"],
-        "monthlyListeners": meta["monthlyListeners"],
-        "description": meta["description"],
-        "tracks": _unique_by_id([track(t) for t in raw_tracks[:30]]),
-        "albums": albums + singles,
+    raw_tracks = []
+    if a:
+        songs_sec = a.get("songs") or {}
+        raw_tracks = songs_sec.get("results") or []
+        browse_songs = songs_sec.get("browseId")
+        if browse_songs and len(raw_tracks) < 10:
+            more_songs = _safe(lambda: yt.get_playlist(browse_songs, limit=30).get("tracks") or [], [])
+            if more_songs:
+                raw_tracks = more_songs
+
+    tracks = _unique_by_id([track(t) for t in raw_tracks[:30]] + (parsed.get("tracks") or []))
+    albums = _unique_by_id(
+        [_album_card(p, "Album") for p in (((a or {}).get("albums") or {}).get("results") or [])]
+        + [_album_card(p, "Single") for p in (((a or {}).get("singles") or {}).get("results") or [])]
+        + [_playlist_card(p) for p in (((u or {}).get("playlists") or {}).get("results") or [])]
+        + (parsed.get("albums") or [])
+    )
+    related = _unique_by_id(
+        [_artist_card(r) for r in (((a or {}).get("related") or {}).get("results") or [])]
+        + (parsed.get("related") or [])
+    )
+
+    if u and not tracks:
+        vids_sec = u.get("videos") or {}
+        if vids_sec.get("results"):
+            tracks = _unique_by_id([track(v, profile_cover) for v in vids_sec["results"]])
+
+    more_eps = parsed.get("moreEndpoints") or []
+    if more_eps and (len(tracks) < 6 or not albums):
+        seen_ep = set()
+        to_fetch = []
+        for ep in more_eps:
+            k = f"{ep.get('browseId')}|{ep.get('params', '')}"
+            if k not in seen_ep:
+                seen_ep.add(k)
+                to_fetch.append(ep)
+            if len(to_fetch) >= 2:
+                break
+        extra_tracks, extra_albums, extra_rel = [], [], []
+        for ep in to_fetch:
+            page = _safe(lambda b=ep: _ytm_post("browse", b, timeout=5), None)
+            if page:
+                _parse_profile_shelves(page.get("contents") or page, aid, profile_name, profile_cover, extra_tracks, extra_albums, extra_rel, [])
+        tracks = _unique_by_id(tracks + extra_tracks)
+        albums = _unique_by_id(albums + extra_albums)
+        related = _unique_by_id(related + extra_rel)
+
+    tracks = tracks[:35]
+    if not profile_name and not tracks and not albums and not related:
+        return None
+
+    res = {
+        "name": profile_name or "Profil",
+        "cover": profile_cover or (tracks[0]["cover"] if tracks else (albums[0]["cover"] if albums else "")),
+        "subscribers": parsed.get("subscribers") or "",
+        "monthlyListeners": parsed.get("monthlyListeners") or "",
+        "description": parsed.get("description") or "",
+        "tracks": tracks,
+        "albums": albums,
         "related": related,
     }
+    if parsed.get("isCommunity") and not a:
+        res["isCommunity"] = True
+    return res
 
 
 def playlist(pid):
@@ -455,6 +768,7 @@ def song(vid, q_hint=""):
     yt = client()
     title = ""
     artist_name = ""
+    artist_id = ""
     cover = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
     album_id = ""
     album_name = ""
@@ -487,6 +801,8 @@ def song(vid, q_hint=""):
                         album_name = txt
                 elif not sep and not re.match(r"^[&,·]+$", txt):
                     parts.append(txt)
+                    if not artist_id and bid.startswith("UC"):
+                        artist_id = bid
             artist_name = ", ".join(parts)
             if not album_id:
                 m = re.search(r"MPRE[A-Za-z0-9_-]+", json.dumps(panel))
@@ -499,6 +815,18 @@ def song(vid, q_hint=""):
     except Exception:
         pass
 
+    if not artist_id or not title:
+        s_info = _safe(lambda: yt.get_song(vid), None)
+        if isinstance(s_info, dict):
+            vd = s_info.get("videoDetails") or {}
+            if not title and vd.get("title"):
+                title = _clean_text(vd.get("title"))
+            if not artist_name and vd.get("author"):
+                artist_name = _clean_text(vd.get("author"))
+            cid = str(vd.get("channelId") or "")
+            if not artist_id and cid.startswith("UC"):
+                artist_id = cid
+
     sq = q_hint or " ".join(x for x in [title, artist_name] if x)
     if (not album_id or not album_name) and sq:
         hits = _safe(lambda: yt.search(sq, filter="songs", limit=3), [])
@@ -510,6 +838,8 @@ def song(vid, q_hint=""):
                     title = t_pick["title"]
                 if not artist_name:
                     artist_name = t_pick["artist"]
+                if not artist_id and pick.get("videoId") == vid and t_pick.get("artistId"):
+                    artist_id = t_pick["artistId"]
                 if not album_id and t_pick.get("albumId"):
                     album_id = t_pick["albumId"]
                 if not album_name and t_pick.get("album"):
@@ -517,9 +847,11 @@ def song(vid, q_hint=""):
                 if "ytimg.com" in cover and t_pick.get("cover"):
                     cover = t_pick["cover"]
 
-    if not title and not album_id:
+    if not title and not album_id and not artist_id:
         return None
     tr = {"id": vid, "title": title or "Song", "artist": artist_name, "cover": cover}
+    if artist_id:
+        tr["artistId"] = artist_id
     if album_id:
         tr["albumId"] = album_id
     if album_name:

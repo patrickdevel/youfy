@@ -699,7 +699,7 @@ async function homeArtists(g, taste, seq, expectedGenre) {
       const seedName = taste.seedArtist.name.toLowerCase();
       const matchedArtist = taste.seedArtist.id
         ? { id: taste.seedArtist.id }
-        : (artists.find(a => a.name?.toLowerCase() === seedName || a.name?.toLowerCase().includes(seedName)) || artists[0]);
+        : pickMatchingArtist(artists, taste.seedArtist.name);
       if (matchedArtist?.id) {
         api({ mode:'artist', id: matchedArtist.id }).then(ad => {
           if (seq !== homeRenderSeq || genre !== expectedGenre) return;
@@ -876,7 +876,7 @@ async function doSearch(q, remember) {
     const artistsHtml = (d.artists || []).length
       ? section('Künstler*innen', d.artists.slice(0, 6).map(a => `<button class="spResArtist" data-act="artist" data-id="${esc(reg(a))}">
           ${img(a.cover)}
-          <div class="meta"><div class="spResVerified"><b>${esc(a.name)}</b>${ic('verified')}</div><span>Künstler*in</span></div>
+          <div class="meta"><div class="spResVerified"><b>${esc(a.name)}</b>${a.isCommunity ? '' : ic('verified')}</div><span>${esc(a.subtitle || 'Künstler*in')}</span></div>
         </button>`).join(''))
       : '';
     const tracksHtml = (d.tracks || []).length ? section('Songs', spTrackList(d.tracks, 'search')) : '';
@@ -1631,7 +1631,7 @@ function paintDetailView() {
 
     box.innerHTML = `<div class="spHero">${img(d.cover)}<div>
         <h1>${esc(d.name)}</h1>
-        <div class="spVerified">${ic('verified')}<span>Verifizierter Künstler</span></div>
+        <div class="spVerified">${ic(d.isCommunity ? 'info' : 'verified')}<span>${d.isCommunity ? 'Community-Profil' : 'Verifizierter Künstler'}</span></div>
       </div></div>
       <div class="spMeta">
         <div class="spStats">${esc(d.subscribers ? d.subscribers + ' Abonnenten' : `${d.tracks.length} Top-Songs · ${d.albums.length} Releases`)}</div>
@@ -1694,10 +1694,10 @@ function renderArtistInfoCard(d, me, on) {
       ${img(d.cover)}
       <div class="spInfoBody">
         <div class="spInfoTop">
-          <div class="spInfoName"><span>${esc(d.name)}</span>${ic('verified')}</div>
+          <div class="spInfoName"><span>${esc(d.name)}</span>${d.isCommunity ? '' : ic('verified')}</div>
           <button class="spFollowBtn${on ? ' on' : ''}" data-act="follow" data-id="${esc(me.id)}">${on ? 'Gefolgt' : 'Folgen'}</button>
         </div>
-        <div class="spInfoSub">${esc([d.subscribers ? d.subscribers + ' Abonnenten' : '', d.monthlyListeners || ''].filter(Boolean).join(' · ') || 'Künstler auf Youfy')}</div>
+        <div class="spInfoSub">${esc([d.subscribers ? d.subscribers + ' Abonnenten' : '', d.monthlyListeners || ''].filter(Boolean).join(' · ') || (d.isCommunity ? 'Community-Profil auf Youfy' : 'Künstler auf Youfy'))}</div>
         ${d.description ? `<p class="spInfoDesc${me.bioOpen ? '' : ' clamp'}">${esc(d.description)}</p>
           <button class="link" style="color:#fff;margin-top:4px" data-act="toggleBio">${me.bioOpen ? 'weniger anzeigen' : 'mehr anzeigen'}</button>` : ''}
       </div>
@@ -3056,6 +3056,25 @@ const nowArtistCache = new Map();
 const nowArtistFullCache = new Map();
 let curLyrics = null, lyrActiveIdx = -1, lyrScrollLock = 0, nowBioOpen = false, curNowArtistFull = null;
 let lyrTranslated = false, lyrTransLoading = false;
+const normArtistName = s => String(s || '').replace(/\u200b/g, '').replace(/\s*-\s*Topic$/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+function pickMatchingArtist(list, name, directId = '') {
+  const arr = Array.isArray(list) ? list : [];
+  if (directId) {
+    const byId = arr.find(x => x && x.id === directId);
+    if (byId) return byId;
+  }
+  const key = normArtistName(name);
+  if (!key) return null;
+  const exact = arr.find(x => normArtistName(x?.name) === key);
+  if (exact) return exact;
+  const strip = s => normArtistName(s).replace(/[^\p{L}\p{N}]/gu, '');
+  const core = strip(key);
+  if (core.length >= 3) {
+    const near = arr.find(x => strip(x?.name) === core);
+    if (near) return near;
+  }
+  return null;
+}
 
 function hqCover(url, size = 1200, square = true) {
   if (!url || String(url).startsWith('icon')) return 'icon.svg';
@@ -3230,9 +3249,11 @@ async function fetchAnimatedArtworkUrl(t) {
       const res = await api({ mode: 'song', id: t.id, q: `${cleanTitle} ${artist}` });
       const fetchedAlbum = String(res?.track?.album || res?.album || '').trim();
       const fetchedAlbumId = String(res?.track?.albumId || res?.albumId || '').trim();
+      const fetchedArtistId = String(res?.track?.artistId || '').trim();
       trackAlbumCache.set(t.id, { album: fetchedAlbum, albumId: fetchedAlbumId });
       if (fetchedAlbum) { t.album = fetchedAlbum; album = fetchedAlbum; }
       if (fetchedAlbumId && !t.albumId) t.albumId = fetchedAlbumId;
+      if (fetchedArtistId && !t.artistId) t.artistId = fetchedArtistId;
       window.YoufyCache?.put?.(t.id, { track: t, songMeta: { album: fetchedAlbum, albumId: fetchedAlbumId } });
     } catch (_) {
       trackAlbumCache.set(t.id, null);
@@ -3756,13 +3777,13 @@ function paintNowArtistCard(a, full, t) {
     if (d.tracks?.length) subParts.push(`${d.tracks.length} Top-Songs`);
     if (d.albums?.length) subParts.push(`${d.albums.length} Releases`);
   }
-  const subText = subParts.join(' · ') || 'Künstler auf Youfy';
+  const subText = subParts.join(' · ') || (d.isCommunity ? 'Community-Profil auf Youfy' : 'Künstler auf Youfy');
   const coverSrc = hqCover(d.cover || a.cover || t?.cover || '', 1080, false);
   slot.innerHTML = `<div class="spInfoCard nowInfoCard" role="button" tabindex="0" data-act="openNowArtistProfile" data-id="${esc(a.id)}">
     <div class="nowInfoCardTop"><img src="${esc(coverSrc)}" alt="" referrerpolicy="no-referrer"><span>Infos zum*zur Künstler*in</span></div>
     <div class="spInfoBody">
       <div class="spInfoTop">
-        <div class="spInfoName"><span>${esc(d.name || a.name)}</span>${ic('verified')}</div>
+        <div class="spInfoName"><span>${esc(d.name || a.name)}</span>${d.isCommunity ? '' : ic('verified')}</div>
         <button class="spFollowBtn${on ? ' on' : ''}" data-act="follow" data-id="${esc(a.id)}">${on ? 'Gefolgt' : 'Folgen'}</button>
       </div>
       <div class="spInfoSub">${esc(subText)}</div>
@@ -3772,17 +3793,28 @@ function paintNowArtistCard(a, full, t) {
   </div>`;
 }
 
-async function resolveArtistByName(name) {
+async function resolveArtistByName(name, fallbackId = '', fallbackCover = '', trackId = '') {
   const clean = String(name || '').replace(/\s*-\s*Topic$/i, '').trim();
-  const key = clean.toLowerCase();
+  const key = normArtistName(clean);
+  const directId = fallbackId && /^UC[A-Za-z0-9_-]+$/.test(fallbackId) ? fallbackId : '';
   if (!key) return null;
-  if (nowArtistCache.has(key)) return nowArtistCache.get(key);
+  if (directId) return { id: directId, name: clean, cover: fallbackCover || '', subtitle: 'Künstler' };
+  const cached = nowArtistCache.get(key);
+  if (cached && normArtistName(cached.name) === key) return cached;
+  let a = null;
   try {
     const d = await api({ mode: 'search', q: clean });
-    const a = d.artists?.find(x => x.name.replace(/\u200b/g, '').trim().toLowerCase() === key) || d.artists?.[0] || null;
-    if (a) nowArtistCache.set(key, a);
-    return a;
-  } catch (_) { return null; }
+    a = pickMatchingArtist(d.artists, clean);
+  } catch (_) {}
+  if (!a && trackId) {
+    try {
+      const s = await api({ mode: 'song', id: trackId });
+      const aid = String(s?.track?.artistId || '').trim();
+      if (/^UC[A-Za-z0-9_-]+$/.test(aid)) a = { id: aid, name: clean, cover: fallbackCover || '', subtitle: 'Künstler' };
+    } catch (_) {}
+  }
+  if (a) nowArtistCache.set(key, a);
+  return a;
 }
 
 async function loadNowCards(t) {
@@ -3798,17 +3830,24 @@ async function loadNowCards(t) {
   const artistName = splitArtists(t.artist)[0];
   const slot = $('nowArtistSlot');
   if (!artistName || db.settings.artistCard === false) { slot.innerHTML = ''; return; }
+  const directId = t.artistId && /^UC[A-Za-z0-9_-]+$/.test(t.artistId) ? t.artistId : '';
   const disk = await window.YoufyCache?.get?.(tid);
   if (uiCur()?.id !== tid) return;
-  if (disk?.artistInfo?.a) {
+  const cachedA = disk?.artistInfo?.a;
+  const cachedMatches = cachedA && (
+    (directId && cachedA.id === directId) ||
+    normArtistName(cachedA.name) === normArtistName(artistName)
+  );
+  if (cachedMatches) {
     const { a, full } = disk.artistInfo;
-    nowArtistCache.set(artistName.toLowerCase(), a);
+    nowArtistCache.set(normArtistName(artistName), a);
     if (full) nowArtistFullCache.set(a.id, full);
     curNowArtistFull = { a, full: full || null };
     paintNowArtistCard(a, full || null, t);
     return;
   }
-  const a = await resolveArtistByName(artistName);
+  const a = await resolveArtistByName(artistName, t.artistId, t.cover, t.id);
+  if (a?.id && !t.artistId) t.artistId = a.id;
   if (uiCur()?.id !== tid) return;
   if (!a) { slot.innerHTML = ''; return; }
   paintNowArtistCard(a, nowArtistFullCache.get(a.id) || null, t);
@@ -6239,7 +6278,7 @@ const A = {
         return `<div class="spArtistPickRow">
           <button class="spArtistPickMain" data-act="openNowArtistProfile" data-id="${esc(artist.id)}">
             ${img(hqCover(artist.cover, 256, true))}
-            <div class="meta"><div class="spResVerified"><b>${esc(artist.name)}</b>${ic('verified')}</div><span>Künstler</span></div>
+            <div class="meta"><div class="spResVerified"><b>${esc(artist.name)}</b>${artist.isCommunity ? '' : ic('verified')}</div><span>${esc(artist.isCommunity ? 'Community-Profil' : 'Künstler')}</span></div>
           </button>
           <button class="spFollowBtn${on ? ' on' : ''}" data-act="follow" data-id="${esc(artist.id)}">${on ? 'Gefolgt' : 'Folgen'}</button>
         </div>`;
@@ -6252,9 +6291,9 @@ const A = {
       </div>`;
     }).join('');
 
-    const initial = names.map(name => ({ name, artist: nowArtistCache.get(name.toLowerCase()) || null }));
+    const initial = names.map(name => ({ name, artist: nowArtistCache.get(normArtistName(name)) || null }));
     openSheet(renderArtistRows(initial));
-    const resolved = await Promise.all(names.map(async name => ({ name, artist: await resolveArtistByName(name) })));
+    const resolved = await Promise.all(names.map(async (name, idx) => ({ name, artist: await resolveArtistByName(name, idx === 0 ? t.artistId : '', t.cover, idx === 0 ? t.id : '') })));
     if (!$('sheet').classList.contains('on')) return;
     const sheetEl = $('sheet');
     if (sheetEl.querySelector('h2')?.textContent === 'Künstler') {
@@ -6462,12 +6501,15 @@ const A = {
       try {
         const d = await api({ mode: 'song', id: t.id });
         if (d?.albumId) return openDetail('playlist', d.albumId);
+        const aid = String(d?.track?.artistId || t.artistId || '').trim();
+        if (/^UC[A-Za-z0-9_-]+$/.test(aid)) { t.artistId = aid; return openDetail('artist', aid); }
       } catch (_) {}
+      if (t.artistId && /^UC[A-Za-z0-9_-]+$/.test(t.artistId)) return openDetail('artist', t.artistId);
       const name = (t.artist || '').split(',')[0].trim();
       if (!name) return;
       try {
         const d = await api({ mode: 'search', q: name });
-        const a = d.artists?.find(x => x.name.toLowerCase() === name.toLowerCase()) || d.artists?.[0];
+        const a = pickMatchingArtist(d.artists, name);
         if (a) { reg(a); openDetail('artist', a.id); } else toast('Quelle nicht gefunden');
       } catch (e) { toast(e.message); }
     });
@@ -6839,14 +6881,25 @@ function openSettingsGroup(gid, refreshOnly = false) {
   if (hasCacheCard) wireMobileCacheCard();
 }
 
-/* Zum Künstlerprofil: erst offene Ebenen (Menü/Player) schließen */
+/* Zum Künstler- oder Community-Profil: erst offene Ebenen (Menü/Player) schließen */
 async function gotoArtist(t) {
-  const name = t.artist.split(',')[0].trim();
+  if (!t) return;
+  if (t.artistId && /^UC[A-Za-z0-9_-]+$/.test(t.artistId)) {
+    closeAllOverlays(() => openDetail('artist', t.artistId));
+    return;
+  }
+  const name = (t.artist || '').split(',')[0].trim();
   closeAllOverlays(async () => {
     try {
       const d = await api({ mode:'search', q:name });
-      const a = d.artists.find(x => x.name.toLowerCase() === name.toLowerCase()) || d.artists[0];
-      if (a) { reg(a); openDetail('artist', a.id); } else toast('Künstler nicht gefunden');
+      const a = pickMatchingArtist(d.artists, name);
+      if (a) { reg(a); openDetail('artist', a.id); return; }
+      if (t.id) {
+        const s = await api({ mode:'song', id:t.id });
+        const aid = String(s?.track?.artistId || '').trim();
+        if (/^UC[A-Za-z0-9_-]+$/.test(aid)) { t.artistId = aid; openDetail('artist', aid); return; }
+      }
+      toast('Profil nicht gefunden');
     } catch (e) { toast(e.message); }
   });
 }

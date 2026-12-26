@@ -2182,6 +2182,25 @@ const animCoverCache = new Map(), animCoverInflight = new Map(), trackAlbumCache
 let curLyrics = null, lyrActiveIdx = -1, lyrTranslated = false, lyrTransLoading = false, curRightArtist = null;
 let hlsLibPromise = null, pcAnimHls = null, pcAnimSeq = 0, pcAnimBoundId = '', pcAnimStreamUrl = '', pcAnimReady = false, pcAnimTargetId = '';
 const cleanSongTitle = s => String(s || '').replace(/\s*[\(\[](?:official|lyrics?|audio|video|slowed|reverb|feat\.?[^)\]]*|ft\.?[^)\]]*)[\)\]]/gi, '').replace(/\s*-\s*(?:slowed|remix|live|version).*$/i, '').trim();
+const normArtistName = s => String(s || '').replace(/\u200b/g, '').replace(/\s*-\s*Topic$/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+function pickMatchingArtist(list, name, directId = '') {
+  const arr = Array.isArray(list) ? list : [];
+  if (directId) {
+    const byId = arr.find(x => x && x.id === directId);
+    if (byId) return byId;
+  }
+  const key = normArtistName(name);
+  if (!key) return null;
+  const exact = arr.find(x => normArtistName(x?.name) === key);
+  if (exact) return exact;
+  const strip = s => normArtistName(s).replace(/[^\p{L}\p{N}]/gu, '');
+  const core = strip(key);
+  if (core.length >= 3) {
+    const near = arr.find(x => strip(x?.name) === core);
+    if (near) return near;
+  }
+  return null;
+}
 
 function loadHlsLib() {
   if (window.Hls) return Promise.resolve(window.Hls);
@@ -2246,9 +2265,11 @@ async function fetchAnimatedArtworkUrl(t) {
       const res = await api({ mode: 'song', id: t.id, q: `${cleanTitle} ${artist}` });
       const fetchedAlbum = String(res?.track?.album || res?.album || '').trim();
       const fetchedAlbumId = String(res?.track?.albumId || res?.albumId || '').trim();
+      const fetchedArtistId = String(res?.track?.artistId || '').trim();
       trackAlbumCache.set(t.id, { album: fetchedAlbum, albumId: fetchedAlbumId });
       if (fetchedAlbum) { t.album = fetchedAlbum; album = fetchedAlbum; }
       if (fetchedAlbumId && !t.albumId) t.albumId = fetchedAlbumId;
+      if (fetchedArtistId && !t.artistId) t.artistId = fetchedArtistId;
       window.YoufyCache?.put?.(t.id, { track: t, songMeta: { album: fetchedAlbum, albumId: fetchedAlbumId } });
     } catch (_) { trackAlbumCache.set(t.id, null); }
   }
@@ -2449,20 +2470,43 @@ async function loadRightMeta(t) {
   if (!curLyrics) fetchLyricsFor(t).then(res => { if (uiCur()?.id === tid) { curLyrics = res; if (rightTab === 'now') renderRightPanel(); renderFullLyrics(); } });
   const aName = (t.artist || '').split(',')[0].trim();
   if (aName && db.settings.artistCard !== false) {
+    const directId = t.artistId && /^UC[A-Za-z0-9_-]+$/.test(t.artistId) ? t.artistId : '';
     const disk = await window.YoufyCache?.get?.(tid);
     if (uiCur()?.id !== tid) return;
-    if (disk?.artistInfo?.a) {
-      reg(disk.artistInfo.a);
-      artistCache.set(aName.toLowerCase(), disk.artistInfo.a);
-      if (disk.artistInfo.full) artistFullCache.set(disk.artistInfo.a.id, disk.artistInfo.full);
+    const cachedA = disk?.artistInfo?.a;
+    const cachedMatches = cachedA && (
+      (directId && cachedA.id === directId) ||
+      normArtistName(cachedA.name) === normArtistName(aName)
+    );
+    if (cachedMatches) {
+      reg(cachedA);
+      artistCache.set(normArtistName(aName), cachedA);
+      if (disk.artistInfo.full) artistFullCache.set(cachedA.id, disk.artistInfo.full);
       curRightArtist = disk.artistInfo;
       if (rightTab === 'now') renderRightPanel();
       return;
     }
-    const key = aName.toLowerCase();
-    let a = artistCache.get(key) || null;
+    const key = normArtistName(aName);
+    let a = directId
+      ? { id: directId, name: aName, cover: t.cover || '', subtitle: 'Künstler' }
+      : (artistCache.get(key) || null);
+    if (a && !directId && normArtistName(a.name) !== key) a = null;
     if (!a) {
-      try { const d = await api({ mode:'search', q:aName }); a = d.artists?.find(x => x.name.toLowerCase() === key) || d.artists?.[0] || null; if (a) artistCache.set(key, a); } catch (_) {}
+      try {
+        const d = await api({ mode:'search', q:aName });
+        a = pickMatchingArtist(d.artists, aName);
+      } catch (_) {}
+      if (!a && t.id) {
+        try {
+          const s = await api({ mode:'song', id:t.id });
+          const aid = String(s?.track?.artistId || '').trim();
+          if (/^UC[A-Za-z0-9_-]+$/.test(aid)) {
+            t.artistId = aid;
+            a = { id: aid, name: aName, cover: t.cover || '', subtitle: 'Künstler' };
+          }
+        } catch (_) {}
+      }
+      if (a && !directId) artistCache.set(key, a);
     }
     if (uiCur()?.id === tid && a) {
       reg(a);
@@ -3177,7 +3221,7 @@ async function renderHome(recentOnly = false) {
           const sLower = taste.seedArtist.name.toLowerCase();
           const matchedArtist = taste.seedArtist.id
             ? { id: taste.seedArtist.id }
-            : (artists.find(a => a.name?.toLowerCase() === sLower || a.name?.toLowerCase().includes(sLower)) || artists[0]);
+            : pickMatchingArtist(artists, taste.seedArtist.name);
           if (matchedArtist?.id) {
             api({ mode:'artist', id: matchedArtist.id }).then(ad => {
               if (seq !== pcHomeSeq || activeGenre !== expectedGenre) return;
@@ -3274,7 +3318,7 @@ async function renderDetailView(type, id, sharedData = null) {
     body.innerHTML = `<div class="pcHero">
         ${imgTag(cover, `pcHeroCover${isArtist ? ' round' : ''}`, !isArtist)}
         <div class="pcHeroMeta">
-          <div class="pcHeroKind">${isArtist ? 'Künstler' : isOwn ? 'Eigene Playlist' : type === 'liked' ? 'Lieblingssongs' : 'Playlist'}</div>
+          <div class="pcHeroKind">${isArtist ? (d.isCommunity ? 'Community-Profil' : 'Künstler') : isOwn ? 'Eigene Playlist' : type === 'liked' ? 'Lieblingssongs' : 'Playlist'}</div>
           <h1>${esc(title)}</h1>
           <div class="pcHeroSub">${esc(d.subtitle || (d.subscribers ? d.subscribers + ' Abonnenten' : `${tracks.length} Songs`))}</div>
         </div>
@@ -3289,7 +3333,7 @@ async function renderDetailView(type, id, sharedData = null) {
         <button class="pcOutlineBtn" data-act="shareCurDetail">${ic('share')}<span>Teilen</span></button>
       </div>
       ${tracks.length ? renderTrackList(tracks, 'detail', isOwn) : '<p style="color:var(--sub)">Noch keine Titel in dieser Liste.</p>'}
-      ${d.albums?.length ? `<div class="pcSecHead"><h2>Alben & Singles</h2></div>${renderCardGrid(d.albums, false, 'playlist')}` : ''}
+      ${d.albums?.length ? `<div class="pcSecHead"><h2>${d.isCommunity ? 'Alben & Playlists' : 'Alben & Singles'}</h2></div>${renderCardGrid(d.albums, false, 'playlist')}` : ''}
       ${d.related?.length ? `<div class="pcSecHead"><h2>Ähnliche Künstler</h2></div>${renderCardGrid(d.related, true, 'artist')}` : ''}
       ${isArtist && d.description ? `<div class="pcArtistInfo">
         <div class="pcArtistInfoTop"><img src="${esc(hqCover(cover, 1080, false))}" alt="" referrerpolicy="no-referrer"><span>Über ${esc(title)}</span></div>
@@ -4670,7 +4714,7 @@ function renderRightPanel() {
     const ra = curRightArtist;
     const artistHtml = ra && db.settings.artistCard !== false ? `<div class="pcRArtistCard" data-act="openDetail" data-type="artist" data-id="${esc(ra.a.id)}">
       <div class="pcRArtistCardTop"><img src="${esc(hqCover(ra.full?.cover || ra.a.cover || t.cover, 720, false))}" alt="" referrerpolicy="no-referrer"><span>Infos zum*zur Künstler*in</span></div>
-      <div class="pcRArtistCardBody"><b>${esc(ra.full?.name || ra.a.name)}</b><span>${esc(ra.full?.subscribers ? ra.full.subscribers + ' Abonnenten' : 'Künstler auf Youfy')}</span></div>
+      <div class="pcRArtistCardBody"><b>${esc(ra.full?.name || ra.a.name)}</b><span>${esc(ra.full?.subscribers ? ra.full.subscribers + ' Abonnenten' : ra.full?.isCommunity ? 'Community-Profil' : 'Künstler auf Youfy')}</span></div>
     </div>` : '';
     const artSrc = window.YoufyCache?.getCachedCoverSync?.(t.id) || hqCover(t.cover, 720, true);
     box.innerHTML = `<div class="pcNowArtWrap" data-act="openFull" title="Vollbild-Player öffnen">
@@ -4988,8 +5032,26 @@ const A = {
   },
   openCurArtist: async () => {
     const t = uiCur(); if (!t) return;
+    if (t.artistId && /^UC[A-Za-z0-9_-]+$/.test(t.artistId)) {
+      pushNav({ view:'detail', type:'artist', id: t.artistId });
+      return;
+    }
     const name = (t.artist || '').split(',')[0].trim(); if (!name) return;
-    try { const d = await api({ mode:'search', q:name }); const a = d.artists?.find(x => x.name.toLowerCase() === name.toLowerCase()) || d.artists?.[0]; if (a) { reg(a); pushNav({ view:'detail', type:'artist', id: a.id }); } } catch (_) {}
+    try {
+      const d = await api({ mode:'search', q:name });
+      const a = pickMatchingArtist(d.artists, name);
+      if (a) { reg(a); pushNav({ view:'detail', type:'artist', id: a.id }); return; }
+      if (t.id) {
+        const s = await api({ mode:'song', id:t.id });
+        const aid = String(s?.track?.artistId || '').trim();
+        if (/^UC[A-Za-z0-9_-]+$/.test(aid)) {
+          t.artistId = aid;
+          pushNav({ view:'detail', type:'artist', id: aid });
+          return;
+        }
+      }
+      toast('Profil nicht gefunden');
+    } catch (e) { toast(e.message || 'Profil konnte nicht geladen werden'); }
   },
   seekLyr: e => {
     const target = +e.dataset.t;
